@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.0.0] - 2026-12-25
+
+**Into the Vale**: the game rebuilt in 3D, with a new economy, a new forge and champions made from scratch.
+
+### New
+- **3D top-down view.** A sculpted Vale with a dawn lane, a dusk lane and a lava gorge between them; dynamic light, shadows, weather and a night that falls late in the match.
+- **All 11 champions remade** as animated 3D characters with their own silhouettes, walks, idles and written remarks. Every ability has its own wind-up, effect and sound.
+- **All 14 monsters**, Korghul, wildlife, summons and 7 towers have their own models and animations.
+- **The War Drum.** Every 20 seconds income is paid and both warbands march. You can see what the enemy will send before it arrives.
+- **The Forge is a tree.** 12 basics, 9 forged pieces and 12 masterworks, with visible recipes, upgrade paths and one-click completion.
+- **Champion traits.** Tanks and bruisers hit harder in a crowd and draw monsters from further away; melee swings catch everything in front.
+- **The Gilded Grub**, a two-tone keep that shows its wounds, a scoreboard with a chronicle, first-match hints, and a mode to watch AI wars.
+- **Adaptive music** and about 340 sound effects.
+
+### Changed
+- Matches are shorter: most end between 11 and 16 minutes. Twilight now falls at 14:00.
+- Income grows in steady steps: monsters have a stock that refills, cheap ones pay back fastest, expensive ones break walls.
+- Big enemy blows are drawn on the ground before they land. Attacks connect when the weapon does.
+- Keeps have old wards that blunt rushes before 5:00.
+
+### After the first playtest (same day)
+- **Edge panning.** Push the mouse to any side or corner of the screen to look around; `Space` brings the camera back to your champion. Settings > Camera offers Follow, Free and Locked, `L` switches the lock, and a slider sets the speed. If your champion is out of the picture, his portrait on the border points the way.
+- **Ability effects redrawn** for Maelis, Seraphine, Thrainn, Gorvana and Sylri: holes in the road with stars in them, stained-glass windows of light, a real falling anvil and rune stones, molten ground, a full moon. No more thin outlines.
+- **Fixed: black picture during a Clash.** The arena's curtain of light could write invalid pixels, which some graphics cards spread over the whole screen. Fixed at the source and filtered a second time before the final picture.
+- **The picture heals itself.** If the browser drops the graphics context, or the screen turns black for any reason, the match pauses, everything is rebuilt and play continues from the same second. Settings has a report to copy.
+- **No more stutter at the first Clash.** All shaders are compiled and all models uploaded before the battle starts.
+- **Removed every synthetic voice**: spoken lines, shouts, grunts, chants and crowds. Ultimates announce themselves with a signature sound instead.
+- **Maelis: Astral Echo** now really repeats an ultimate, later, smaller and at 40% strength.
+- **Null Cage** and **Oathstrike** also hurt what stands near the target.
+- **3 against 3 has its own balance.** Bigger hordes rewarded wide spells too much: casters now deal less damage to monsters there and front-liners more (shown on the champion screen).
+- **Event Horizon** holds up to 14 monsters at full strength; the more it swallows, the weaker its grip.
+- **Faster start on Windows**: the effect shaders were folded together so the graphics driver has far less to compile.
+- Fixed: some of Vyrel's wind trails could stay alive for the whole match.
+- Champions rebalanced against each other over several thousand AI matches.
+
 ## [0.10.0] — 2026-06-18
 
 **Champions reforged** — every hero hand-painted from the ground up, plus a real kiting mechanic.

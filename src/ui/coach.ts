@@ -1,0 +1,46 @@
+// First-match coaching: one line at the right moment, next to the thing it talks about, and never twice.
+import type { GameEvent, GameState, PlayerState } from '../types';
+import { C } from '../data/constants';
+import { HERO_BY_ID } from '../data/heroes';
+import type { Ctx } from './ctx';
+import { el, q, store, type Html } from './dom';
+import { canRank, goal, keepPrice, nextStep } from './rules';
+
+type P = 'up' | 'left' | 'right' | 'down';
+interface Tip { id: string; at: string; p: P; when: (g: GameState, me: PlayerState) => boolean; title: string; text: (g: GameState, me: PlayerState) => string; pr?: number }
+export class Coach {
+  private box = el('coach parch'); private halo = el('halo'); private seen = new Set(store.get('coach').split(',').filter(Boolean)); private cur: Tip | null = null; private t = 0; private hold = 0; private flags = new Set<string>(); private tips: Tip[];
+  constructor(private c: Ctx) {
+    c.root.append(this.halo, this.box); this.box.addEventListener('click', e => { if ((e.target as Element).tagName === 'BUTTON') this.done(); }); const f = (n: string) => () => this.flags.has(n), K = () => c.keys(), wasd = () => c.host.settings.controls === 'wasd';
+    this.tips = [
+      { id: 'move', at: '', p: 'up', when: g => g.t > 1.5, title: 'Hold the road', text: () => `${wasd() ? 'Walk with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>' : 'Right-click to walk and to attack'}. Their monsters come down this lane toward your keep. Kill them; each one pays.` },
+      { id: 'rank', at: '.upg:not(.off)', p: 'up', when: (_g, p) => [0, 1, 2, 3].some(i => canRank(p.hero, i)), title: 'You have a skill point', text: () => `Click the green mark, or press <kbd>${K().rank}</kbd> + <kbd>${K().ab[0]}</kbd>, to learn an ability.`, pr: 2 },
+      { id: 'send', at: '.muster', p: 'left', when: (g, p) => g.t > 7 && p.gold >= 40 && p.sendQueue.length === 0, title: 'Send monsters', text: () => 'Each one marches on the enemy at the next drum, and raises your income for the rest of the battle. Cheap ones are the best investment.' },
+      { id: 'drum', at: '.drum', p: 'down', when: g => g.drumNum >= 1, title: 'The War Drum', text: () => `Blue and red climb the rim. When they meet, the drum sounds: income is paid and both warbands march. Every ${C.DRUM_PERIOD} seconds.` },
+      { id: 'look', at: '.mini', p: 'right', when: g => g.t > 22 && g.clashPhase === 'none' && c.host.settings.camera !== 'lock' && !c.phone, title: 'Look around', text: () => 'Push the mouse to any edge of the screen to move the camera, or click the map. <kbd>Space</kbd> brings you back to your champion. Rather not? <kbd>L</kbd> locks it.' },
+      { id: 'forge', at: '.shopb[data-p=forge]', p: 'left', when: (_g, p) => { const n = goal(p); return !!n && p.gold >= nextStep(p, n).price && p.hero.items.every(i => !i); }, title: 'You can afford an item', text: (_g, p) => `Open the Forge with <kbd>G</kbd>. It already knows the road for ${HERO_BY_ID[p.hero.defId].name}. The small picture beside your gold always buys the next step.` },
+      { id: 'tele', at: '', p: 'up', when: f('telegraph'), title: 'Red ground', text: () => 'A heavy blow is about to land there. Step out of it before it fills.', pr: 3 },
+      { id: 'low', at: '.itm.rc', p: 'up', when: (_g, p) => !p.hero.dead && p.hero.hp < (p.hero.d?.maxHp ?? 1) * 0.35, title: 'You are bleeding', text: () => `Press <kbd>${K().recall}</kbd> to return to the keep. Its fountain mends you in seconds.`, pr: 3 },
+      { id: 'scout', at: '.band.foe', p: 'left', when: g => g.t > 45 && g.teams[1].players.some(p => p.sendQueue.length > 2), title: 'Know what is coming', text: () => 'The red banner lists what they have called for the next drum. Priests, banners and necrothurges die first.' },
+      { id: 'keep', at: '.keepup', p: 'left', when: (_g, p) => p.baseLevel === 1 && p.gold >= keepPrice(p) * 0.8 && p.hero.items.some(Boolean), title: 'Raise the Keep', text: () => 'It opens stronger monsters, sends a larger free levy, and thickens the wall for your whole side.' },
+      { id: 'council', at: '.shopb[data-p=council]', p: 'left', when: (g, p) => g.t > 150 && p.gold > 220, title: 'Gold lying about?', text: () => 'The War Council (<kbd>V</kbd>) turns it into training that never wears off, for you and for your horde.' },
+      { id: 'ult', at: '.upg.q3', p: 'up', when: (_g, p) => canRank(p.hero, 3), title: 'Your ultimate awaits', text: () => `Learn it with <kbd>${K().rank}</kbd> + <kbd>${K().ab[3]}</kbd>. Save it for a full road.`, pr: 2 },
+      { id: 'clash', at: '', p: 'up', when: g => g.clashPhase === 'warn', title: 'The Clash', text: () => 'The lanes freeze and every champion is swept into the arena. Knockouts pay gold; the winning side hits harder afterwards.', pr: 4 },
+      { id: 'boss', at: '', p: 'up', when: (g, p) => g.bossPhase !== 'none' && g.bossLane === p.team, title: 'Korghul is coming for you', text: () => 'He hunts the stronger keep and eats walls. Keep off the red ground, and bring him down before he reaches the gate.', pr: 4 },
+      { id: 'grub', at: '', p: 'up', when: (g, p) => g.units.some(u => u.defId === 'grub' && u.lane === p.team), title: 'A Gilded Grub!', text: () => 'Hit it. Gold spills with every wound, and bursts out if you kill it in time.', pr: 3 },
+    ];
+  }
+  reset() { this.hide(); this.flags.clear(); this.hold = 1.5; }
+  hide() { this.cur = null; this.box.classList.remove('on'); this.halo.classList.remove('on'); }
+  forget() { this.seen.clear(); store.set('coach', ''); }
+  events(evs: GameEvent[], team: number) { for (const e of evs) if (e.t === 'telegraph' && e.tg.lane === team) this.flags.add('telegraph'); }
+  private done() { if (this.cur) { this.seen.add(this.cur.id); store.set('coach', [...this.seen].join()); } this.hide(); this.hold = 2.5; }
+  private place(t: Tip) {
+    const b = this.box, n = t.at ? q<Html>(this.c.root, t.at) : null, W = innerWidth, H = innerHeight, w = b.offsetWidth, h = b.offsetHeight, g = 16; if (!n || !n.getClientRects().length) { b.style.transform = `translate(${Math.round(W * 0.5 - w / 2)}px,${Math.round(H * (this.c.phone ? 0.3 : 0.62))}px)`; this.halo.classList.remove('on'); return; }
+    const r = n.getBoundingClientRect(); let x = r.left + r.width / 2 - w / 2, y = r.top - h - g; if (t.p === 'left') { x = r.left - w - g; y = r.top + Math.min(r.height / 2, 120) - h / 2; } if (t.p === 'right') { x = r.right + g; y = r.top + r.height / 2 - h / 2; } if (t.p === 'down') y = r.bottom + g; b.style.transform = `translate(${Math.round(Math.max(8, Math.min(W - w - 8, x)))}px,${Math.round(Math.max(8, Math.min(H - h - 8, y)))}px)`; const s = this.halo.style; s.width = r.width + 'px'; s.height = r.height + 'px'; s.transform = `translate(${r.left}px,${r.top}px)`; this.halo.classList.add('on');
+  }
+  tick(g: GameState, me: PlayerState, dt: number) {
+    if (this.hold > 0) { this.hold -= dt; return; } if (this.cur) { this.t += dt; const over = this.t > 11 || (this.t > 2.2 && this.cur.pr !== undefined && !this.cur.when(g, me) && this.cur.id !== 'tele'); if (over) this.done(); return; }
+    if (this.seen.size >= this.tips.length) return; const t = this.tips.filter(x => !this.seen.has(x.id) && x.when(g, me)).sort((a, b) => (b.pr ?? 1) - (a.pr ?? 1))[0]; if (!t) return; this.cur = t; this.t = 0; this.box.innerHTML = `<b>${t.title}</b>${t.text(g, me)}<button>Got it</button>`; this.place(t); this.box.classList.add('on'); this.c.sfx('tip');
+  }
+}

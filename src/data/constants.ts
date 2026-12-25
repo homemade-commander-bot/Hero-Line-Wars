@@ -1,183 +1,259 @@
 // ---------------------------------------------------------------------------
 // Balance knobs. The headless sim (npm run sim) is tuned against these.
+// Distances are engine px (the view divides by 26 for metres), times are seconds.
 // ---------------------------------------------------------------------------
 
 export const C = {
-  // map (logical units; renderer scales)
+  // map
   W: 1600,
-  H: 900,
+  H: 1300,
   LANES: [
     { x0: 95, x1: 565 },
     { x0: 1035, x1: 1505 },
   ],
-  SPAWN_Y: 120,
-  CASTLE_Y: 795,
-  FOUNTAIN: 735, // y of healing fountain (next to castle)
+  SPAWN_Y: 130,
+  CASTLE_Y: 1130,
+  FOUNTAIN: 1060, // y of the healing fountain (next to the keep)
+  HERO_MIN_Y: 175, // champions may not camp inside the enemy gate
+  HERO_MAX_Y: 1108,
+  WALL_GAP: 24, // a monster stops this far (plus its own body) from the wall
+
+  // the War Drum: income, then both warbands march
+  DRUM_FIRST: 12,
+  DRUM_PERIOD: 20,
+  INCOME_PERIOD: 20, // same beat, kept under its old name for the shop texts
+  QUEUE_CAP: 32, // bodies waiting for the next drum
+  ROW_W: 380, // width of a marching row
+  ROW_GAP: 38, // distance between rows
+  BAND_PACE: 0.62, // how strongly a warband keeps step (0 = everyone at their own speed)
+
+  // the free levy that marches with every drum
+  LEVY_SKEL: [2, 105], // base count, one more every N seconds
+  LEVY_GOB: [1, 150],
+  LEVY_PER_KEEP: 2, // extra bodies per keep tier above the first
+  LEVY_ALLY_MULT: 0.5, // 3v3: each commander's levy is smaller
+  LEVY_HP_PER_MIN: 0.18, // levies harden as the war drags on
+  LEVY_BOUNTY: 4,
 
   // economy
-  START_GOLD: 275,
-  START_INCOME: 30,
-  INCOME_PERIOD: 30,
-  GOLD_DRIP: 1.0, // passive gold per second
-  BOUNTY_PCT: 0.40,
-  XP_PCT: 0.8, // xp = bounty * this
-  HERO_KILL_GOLD: 60, // + 12/level, paid to opposing team
+  START_GOLD: 300,
+  START_INCOME: 50,
+  GOLD_DRIP: 1.6, // passive gold per second
+  BOUNTY_PCT: 0.4,
+  XP_PCT: 0.62, // xp per gold of a monster's price value
+  XP_LEVY: 6,
+  XP_DRIP: 1.1, // xp per second for a living champion
+  XP_KILLER: 0.6, // 3v3: the killer's share of a monster's xp...
+  XP_ASSIST: 0.3, // ...and every lane-mate's
+  HERO_KILL_GOLD: 50, // + 8/level, paid to the opposing team
 
   // castle
-  CASTLE_HP: 3500,
+  CASTLE_HP: 4200,
   CASTLE_HP_PER_ALLY: 0.55, // 3v3: castle hp scales with team size
   CASTLE_DPS_PER_ALLY: 0.4, // 3v3: castle archers scale too
-  CASTLE_DPS: [0, 22, 32, 46], // by keep level (index 1..3)
-  CASTLE_RANGE: 270,
+  CASTLE_DPS: [0, 26, 42, 64], // by keep level (index 1..3)
+  CASTLE_RANGE: 300,
   CASTLE_SHOT_PERIOD: 0.9,
-  KEEP_COSTS: [0, 0, 750, 2100], // cost to REACH level (index = target level)
-  KEEP_HP_BONUS: [0, 0, 1100, 1500],
-  KEEP_HEAL: [0, 0, 650, 850],
-  SPAWN_INTERVAL: [0, 0.85, 0.68, 0.52], // send-gate, by SENDER keep level
-  QUEUE_CAP: 40, // max units waiting at the gate
+  KEEP_COSTS: [0, 0, 500, 1400], // cost to REACH level (index = target level)
+  KEEP_HP_BONUS: [0, 0, 900, 1300],
+  KEEP_HEAL: [0, 0, 600, 850],
   REPAIR_COST: 160,
   REPAIR_GROWTH: 1.4, // each repair costs more than the last
-  REPAIR_AMOUNT: 320,
-  REPAIR_CD: 45,
+  REPAIR_AMOUNT: 380,
+  REPAIR_CD: 40,
+  CASTLE_DMG_BASE: 2.4, // monsters always menace castles - leaks must matter
+
+  WARD_START: 0.1, // the keep's old wards: at 0:00 monsters deal only this share of their damage to it...
+  WARD_FADE: 300, // ...and full damage from this time on
 
   // comeback mechanics
-  UNDERDOG_GAP_ON: 0.25, // castle hp% deficit to trigger
-  UNDERDOG_GAP_OFF: 0.10,
+  UNDERDOG_GAP_ON: 0.22, // castle hp% deficit to trigger
+  UNDERDOG_GAP_OFF: 0.08,
   UNDERDOG_INCOME: 1.25,
   UNDERDOG_DMG: 1.12,
   LASTSTAND_PCT: 0.25,
   VOLLEY_PERIOD: 5,
-  VOLLEY_DMG: 45,
-  VOLLEY_Y: 540, // volley hits units below this y
+  VOLLEY_DMG: 55,
+  VOLLEY_Y: 760, // volleys hit monsters below this y
 
-  // The Clash — periodic team-vs-team arena duel. Heroes are pulled to the
-  // chasm bridge, fight hero-vs-hero, the victors are rewarded, all return.
-  CLASH_FIRST: 200, // first clash ~3:20
-  CLASH_PERIOD: 200, // every ~3:20 after
-  CLASH_WARN: 6, // countdown before heroes are summoned
-  CLASH_DUR: 32, // max arena duration
-  CLASH_ARENA: { x: 800, y: 470, r: 220 },
-  CLASH_WIN_GOLD: 90, // gold to each winning commander
-  CLASH_KO_GOLD: 45, // gold for a knockout
-  CLASH_VICTOR_DUR: 45, // winning team's buff duration
-  CLASH_VICTOR_INCOME: 1.2, // +20% income while it lasts
-  CLASH_VICTOR_DMG: 0.15, // +15% hero damage
+  // The Clash: periodic arena duel over the chasm. 3:20, then every 3:20.
+  CLASH_FIRST: 200,
+  CLASH_PERIOD: 200,
+  CLASH_WARN: 6,
+  CLASH_DUR: 25,
+  CLASH_ARENA: { x: 800, y: 640, r: 215 },
+  CLASH_HERO_DMG: 0.45, // champions hurt each other for this share, so fights breathe
+  CLASH_WIN_GOLD: 90, // to each winning commander (+ CLASH_GOLD_PER_MIN)
+  CLASH_KO_GOLD: 45,
+  CLASH_GOLD_PER_MIN: 5,
+  CLASH_VICTOR_DUR: 45,
+  CLASH_VICTOR_DMG: 0.12,
 
-  // The Siege — a neutral boss is drawn to the mightiest keep. It marches the
-  // leading team's lane; that team must bring it down before it batters the
-  // gate. Slaying it pays a fat bounty. Failing to (it reaches the wall) hurts.
-  BOSS_FIRST: 240, // first siege ~4:00 (heroes have a few levels by now)
-  BOSS_PERIOD: 220, // a fresh beast every ~3:40 after the last resolves
-  BOSS_WARN: 7, // telegraph before it claws out of the ground
-  BOSS_HP_BASE: 2200, // tanky, but a fed hero can chew through it in the march
-  BOSS_HP_PER_MIN: 300, // grows with the game so it stays a real wall
-  BOSS_HP_PER_ALLY: 0.7, // 3v3: more defenders, tougher beast
-  BOSS_HP_PER_NUM: 0.16, // each successive siege is hardier
-  BOSS_DMG: 42, // per swing vs heroes/summons (it hits like a tier-3)
-  BOSS_SPEED: 34, // slow, deliberate, inexorable
-  BOSS_SLAM_DMG: 120, // periodic ground slam: AoE + stun
+  // The Siege: Korghul hunts the leader. 5:00, then every 3:20 (alternates with the Clash).
+  BOSS_FIRST: 300,
+  BOSS_PERIOD: 200,
+  BOSS_WARN: 7,
+  BOSS_HP_BASE: 1500,
+  BOSS_HP_PER_MIN: 600,
+  BOSS_HP_PER_ALLY: 0.75, // 3v3: more defenders, tougher beast
+  BOSS_SLAM_DMG: 130,
   BOSS_SLAM_R: 175,
-  BOSS_SLAM_CD: 5.5,
-  BOSS_SLAM_STUN: 0.7,
-  BOSS_ROAR_R: 440, // one-time fear when it drops below half
-  BOSS_LEAK_PCT: 0.15, // if it reaches the wall: a bounded chunk of max castle hp, then it leaves
-  BOSS_BOUNTY_BASE: 220, // gold to the slayer
-  BOSS_BOUNTY_PER_MIN: 26, // scales with the clock
+  BOSS_SLAM_CD: 6.5,
+  BOSS_SLAM_STUN: 0.8,
+  BOSS_CHARGE_DMG: 110,
+  BOSS_CHARGE_LEN: 330,
+  BOSS_CHARGE_W: 58,
+  BOSS_CHARGE_CD: 11,
+  BOSS_ROAR_R: 420,
+  BOSS_LEAK_PCT: 0.14, // share of max castle hp it eats when it reaches the wall
+  BOSS_BOUNTY_BASE: 160,
+  BOSS_BOUNTY_PER_MIN: 22,
   BOSS_VIGOR_DUR: 14, // slayer's reward buff (sustain, not raw power)
-  BOSS_VIGOR_LIFESTEAL: 0.3,
-  BOSS_VIGOR_REGEN: 18, // hp/s
+  BOSS_VIGOR_LIFESTEAL: 0.25,
+  BOSS_VIGOR_REGEN: 18,
 
-  // forced endgame: each Twilight stack escalates until somebody falls
-  TWILIGHT_AT: 35 * 60,
+  // The Gilded Grub: 10 seconds of greed
+  GRUB_FIRST: 120,
+  GRUB_PERIOD: 240,
+  GRUB_TIME: 10,
+  GRUB_HP_BASE: 260,
+  GRUB_HP_PER_MIN: 175,
+  GRUB_GOLD_BASE: 60,
+  GRUB_GOLD_PER_MIN: 13,
+  GRUB_SPILL: 0.6, // share of the purse that spills while it is hit; the rest bursts out on death
+  GRUB_SPILLS: 12,
+
+  // Twilight: a forced endgame that escalates each minute
+  TWILIGHT_AT: 14 * 60,
   TWILIGHT_PERIOD: 60,
-  TWILIGHT_INCOME: 1.3,
-  TWILIGHT_INCOME_CAP: 8, // income stops compounding after this many stacks
-  CASTLE_DMG_BASE: 1.8, // units always menace castles — leaks must matter
-  TWILIGHT_CASTLE_DMG: 0.35, // +35% unit damage vs castles per stack
-  TWILIGHT_GATE: 0.9, // spawn gate 10% faster per stack
-  TWILIGHT_GATE_MIN: 0.3,
+  TWILIGHT_INCOME: 1.12,
+  TWILIGHT_INCOME_CAP: 6,
+  TWILIGHT_CASTLE_DMG: 0.3, // +damage vs castles per stack
+  TWILIGHT_UNIT: 0.07, // +hp and damage of everything that marches, per stack
+  TWILIGHT_LEVY: 2, // extra levy bodies per stack
 
   // heroes
   MAX_LEVEL: 25,
-  XP_BASE: 80,
-  XP_GROW: 45,
-  RESPAWN_BASE: 8,
-  RESPAWN_PER_LVL: 0.45,
+  XP_BASE: 70,
+  XP_GROW: 58,
+  RESPAWN_BASE: 7,
+  RESPAWN_PER_LVL: 0.6,
   FOUNTAIN_R: 130,
-  FOUNTAIN_REGEN: 0.045, // % max per second
-  HP_PER_STR: 21,
+  FOUNTAIN_REGEN: 0.06, // % max per second
+  HP_BASE: 190,
+  HP_PER_STR: 20,
   REGEN_PER_STR: 0.055,
+  MANA_BASE: 90,
   MANA_PER_INT: 9,
-  MANA_BASE: 70,
-  HP_BASE: 150,
   MANA_REGEN_PER_INT: 0.05,
   AS_PER_AGI: 0.011,
   ARMOR_PER_AGI: 1 / 6,
   SP_PER_INT: 0.5,
+  CRIT_BASE_AGI: 0.05, // agility champions start with this crit chance...
+  CRIT_PER_AGI: 0.0012, // ...and gain this much per point
+  CRIT_MULT: 1.75,
   ARMOR_K: 0.055, // reduction = a*K/(1+a*K)
   ULT_LEVEL: 6,
+  THICK: { tank: [0.04, 0.6], bruiser: [0.03, 0.45] } as Record<string, [number, number]>, // in the thick of it: bonus damage per monster near a front-liner, and its cap
+  THICK_R: 230,
+  HORIZON_GRIP: 14, // Event Horizon holds this many monsters at full strength; beyond that its pull is shared out
+  // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
+  TRIO: { baldric: 1.33, gorvana: 1.55, thrainn: 1.43, joruun: 1.42, tarvek: 0.66, sylri: 0.9, vyrel: 1.12, korrigan: 1.07, maelis: 0.62, morrigan: 1.05, seraphine: 0.77 } as Record<string, number>,
+  SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
+  SWEEP_AGI: 0.35, // ...agility champions for this
+  SWEEP_ARC: 2.5, // radians
+  SWING_MS: 0.55, // move speed share while winding up a basic attack
+  CAST_MS: 0.35, // move speed share while winding up an ability
+  RECALL_TIME: 1.2,
+  RECALL_CD: 45,
 
-  // war council training
-  STAT_COST: 80,
-  STAT_COST_DMG: 90,
-  STAT_GROWTH: 1.18, // price multiplier per purchase
-  STAT_GAIN: 4, // attribute points per purchase
-  DMG_GAIN: 7,
-  ARMOR_GAIN: 1.5,
-  STAT_CAP: 12, // purchases per track — heroes cannot out-scale the horde forever
+  // war council
+  COUNCIL_CAP: { might: 10, arms: 10, guard: 10, plating: 8, fury: 8 },
+  COUNCIL_COST: { might: 90, arms: 95, guard: 85, plating: 130, fury: 120 },
+  COUNCIL_GROWTH: { might: 1.2, arms: 1.2, guard: 1.2, plating: 1.3, fury: 1.3 },
+  MIGHT_GAIN: 5, // primary attribute per rank
+  ARMS_GAIN: 8, // attack damage per rank
+  GUARD_ARMOR: 1.6,
+  GUARD_HP: 60,
+  PLATING_GAIN: 0.06, // your sends: +health per rank
+  FURY_GAIN: 0.06, // your sends: +damage per rank
 
   // item economy
-  SELL_PCT: 0.6, // refund fraction when selling an item
-  UNDO_WINDOW: 12, // seconds: a freshly-bought basic refunds in full (mistake undo)
+  SELL_PCT: 0.6,
+  UNDO_WINDOW: 12, // seconds: a freshly-bought basic refunds in full
 
   // engine
-  DT: 1 / 60,
-  UNIT_ENGAGE_SLOW: 0.45, // units move at this fraction while fighting a summon/blocker
-  UNIT_AGGRO_R: 120, // a champion this close pulls a unit off the march to fight it (kiting)
-  UNIT_ATK_PERIOD: 1.0,
-  UNIT_HP_MULT: 1.2, // sent monsters are beefier than they used to be — sends should matter
-  UNIT_DMG_MULT: 1.06,
-  UNIT_SPEED_MULT: 1.12, // brisker march — the lane was too sluggish at 1x
-  HERO_MS_MULT: 1.1, // heroes feel less leaden moving around the lane
+  DT: 1 / 30, // fixed simulation step; the view interpolates
+  KNOCK_DECAY: 6, // 1/s: a shove of N px is a launch speed of N * this
+  UNIT_AGGRO_R: 125, // a champion this close pulls a monster off the march
+  PRESENCE: { tank: 1.8, bruiser: 1.4 } as Record<string, number>, // ...and a tank or a bruiser pulls from much further
+  UNIT_CHASE_TIME: 3.2, // it gives up the chase after this long without landing a blow
+  UNIT_LEASH_TIME: 2.4, // ...and ignores champions out of reach for this long
+  UNIT_ATK_PERIOD: 1.15,
+  ECHO_ULT: 0.4, // Astral Echo on an ultimate: damage share of the repeat...
+  ECHO_ULT_SIZE: 0.7, ECHO_ULT_TIME: 0.45, // ...and how much of its width and length is left
+  UNIT_HERO_DMG0: 1.2, // monsters' blows against champions: gentle at 0:00...
+  UNIT_HERO_DMG: 2.5, // ...and this much from UNIT_HERO_RAMP seconds on
+  UNIT_HERO_RAMP: 600,
+  SEND_HP_PER_MIN: 0.38, // sent monsters harden as the war drags on...
+  SEND_DMG_PER_MIN: 0.15, // ...and hit harder
 
-  // towers / mazing
-  FLOW_CELL: 30, // flow-field grid resolution (px)
-  TOWER_CAP: 8, // max towers standing (ult Citadel exempt) — keep the wall breakable under late pressure
-  // towers scale with the OWNER's offence, not the hero's body:
-  TOWER_SP_SCALE: 0.26, // tower dmg += owner spell power × this
-  TOWER_DMG_SCALE: 0.21, // tower dmg += owner bonus attack dmg (items+training) × this
-  TOWER_RANGE_PER_LVL: 1.2, // tower range grows a little as the builder levels
-  TOWER_BOUNTY: 0.5, // towers pay half bounty — strong defence shouldn't also be free income
+  // towers
+  TOWER_CAP: 8, // standing towers per builder (the Citadel is exempt)
+  TOWER_SP_SCALE: 0.3, // tower damage += owner spell power x this
+  TOWER_LEVEL_SCALE: 0.11, // a tower's damage per level of its builder
+  TOWER_DMG_SCALE: 0.34, // tower damage += owner bonus attack damage (items + training) x this
+  TOWER_RANGE_PER_LVL: 2,
+  TOWER_BOUNTY: 0.85, // towers pay reduced bounty - a wall should not also be free income
+  TOWER_TUNE_DUR: 6, // recasting onto a standing tower repairs it and overcharges it for this long
+  TOWER_TUNE_RATE: 1.6,
 
-  // wildlife — fills the lulls. Neutral creeps wander your lane; farm them for gold.
-  WILD_PERIOD: [9, 13], // seconds between wild spawns, scales down as lane empties
-  WILD_MAX_PER_LANE: 4,
-  WILD_DESPAWN: 26,
-  WILD_QUIET_UNITS: 3, // only spawn wildlife when the lane has fewer than this many invaders
+  // wildlife: neutral creeps in the lulls
+  WILD_PERIOD: [13, 20],
+  WILD_MAX_PER_LANE: 3,
+  WILD_DESPAWN: 24,
+  WILD_QUIET_UNITS: 4,
 
-  // bounty relics — periodic mid-lane pickups
-  RUNE_PERIOD: 38,
+  // bounty relics
+  RUNE_PERIOD: 45,
   RUNE_LIFE: 16,
-  RUNE_BOUNTY: 75, // gold for a bounty relic (+8/min elapsed)
+  RUNE_BOUNTY: 50, // gold for a bounty relic (+ RUNE_BOUNTY_PER_MIN)
+  RUNE_BOUNTY_PER_MIN: 7,
 
-  // Forgemaster's Favor — team bonus for completing item recipes
-  FORGE_INCOME_PER: 0.02, // +2% income per distinct recipe the team has forged
-  FORGE_FULL_STATS: 6, // +N all-attributes to every hero when all recipes are made
-  FORGE_FULL_HEAL: 1200, // castle fortify on completion
+  // Forge-Mastery: a team bonus for every distinct T2/T3 recipe
+  FORGE_INCOME_PER: 0.01,
+  FORGE_FULL: [0, 9, 0, 15], // distinct recipes that complete the set, by team size
+  FORGE_FULL_STATS: 5,
+  FORGE_FULL_HEAL: 800,
+};
+
+export type CouncilKey = 'might' | 'arms' | 'guard' | 'plating' | 'fury';
+export const COUNCIL_KEYS: CouncilKey[] = ['might', 'arms', 'guard', 'plating', 'fury'];
+export const COUNCIL_INFO: Record<CouncilKey, { name: string; desc: string }> = {
+  might: { name: 'Might', desc: `+${C.MIGHT_GAIN} to your champion's primary attribute.` },
+  arms: { name: 'Arms', desc: `+${C.ARMS_GAIN} attack damage. Many abilities, and every tower, strike harder with it.` },
+  guard: { name: 'Guard', desc: `+${C.GUARD_ARMOR} armour and +${C.GUARD_HP} health.` },
+  plating: { name: 'Horde Plating', desc: `Every monster you send has +${Math.round(C.PLATING_GAIN * 100)}% health.` },
+  fury: { name: 'Horde Fury', desc: `Every monster you send deals +${Math.round(C.FURY_GAIN * 100)}% damage.` },
 };
 
 export type Difficulty = 'squire' | 'knight' | 'warlord';
 
 export const DIFFICULTY: Record<Difficulty, {
   label: string; desc: string;
-  thinkInterval: number; aimJitter: number; priceMult: number; ultThreshold: number;
-  skipChance: number; // chance AI "hesitates" on a think tick
-  retreatPct: number; // falls back to the fountain below this hp fraction
+  thinkInterval: number; // seconds between micro decisions
+  aimJitter: number; // px of aiming error
+  priceMult: number; // self-handicap: Squire overpays
+  ultThreshold: number; // gold value of a horde worth an ultimate
+  skipChance: number; // chance to hesitate on a decision
+  retreatPct: number; // falls back below this health fraction
   sendMult: number; // send-budget efficiency
+  react: number; // seconds before a telegraph is noticed
+  dodge: number; // chance to dodge a telegraph once noticed
 }> = {
-  squire: { label: 'Squire', desc: 'A green recruit. Slow to react, wasteful with gold, fights past the point of sense.', thinkInterval: 1.5, aimJitter: 70, priceMult: 1.15, ultThreshold: 500, skipChance: 0.3, retreatPct: 0.17, sendMult: 0.78 },
-  knight: { label: 'Knight', desc: 'A seasoned commander. Fair fight.', thinkInterval: 0.9, aimJitter: 28, priceMult: 1.0, ultThreshold: 360, skipChance: 0.08, retreatPct: 0.32, sendMult: 1.0 },
-  warlord: { label: 'Warlord', desc: 'A merciless tactician. Punishes every mistake.', thinkInterval: 0.5, aimJitter: 8, priceMult: 1.0, ultThreshold: 280, skipChance: 0, retreatPct: 0.26, sendMult: 1.06 },
+  squire: { label: 'Squire', desc: 'A green recruit. Slow to react, wasteful with gold, stands in the fire.', thinkInterval: 0.5, aimJitter: 60, priceMult: 1.15, ultThreshold: 520, skipChance: 0.35, retreatPct: 0.16, sendMult: 0.72, react: 0.6, dodge: 0.3 },
+  knight: { label: 'Knight', desc: 'A seasoned commander. A fair fight.', thinkInterval: 0.27, aimJitter: 26, priceMult: 1.0, ultThreshold: 380, skipChance: 0.1, retreatPct: 0.3, sendMult: 0.95, react: 0.34, dodge: 0.7 },
+  warlord: { label: 'Warlord', desc: 'A merciless tactician. Reads your queue, dodges your blows, punishes every mistake.', thinkInterval: 0.15, aimJitter: 7, priceMult: 1.0, ultThreshold: 320, skipChance: 0, retreatPct: 0.28, sendMult: 1.05, react: 0.18, dodge: 0.95 },
 };
 
 export function laneOf(team: number) {
@@ -192,15 +268,15 @@ export function castlePos(team: number) {
 }
 export function fountainPos(team: number) {
   const L = C.LANES[team];
-  // fountain sits at the lane's outer edge near the castle
+  // the fountain sits at the lane's outer edge near the keep
   return { x: team === 0 ? L.x0 + 55 : L.x1 - 55, y: C.FOUNTAIN };
 }
-export function clampToArena(p: { x: number; y: number }) {
+export function clampToArena(p: { x: number; y: number }, margin = 16) {
   const a = C.CLASH_ARENA;
   const dx = p.x - a.x, dy = p.y - a.y;
-  const d = Math.hypot(dx, dy);
-  if (d <= a.r - 14) return { x: p.x, y: p.y };
-  const k = (a.r - 14) / (d || 1);
+  const d = Math.sqrt(dx * dx + dy * dy);
+  if (d <= a.r - margin) return { x: p.x, y: p.y };
+  const k = (a.r - margin) / (d || 1);
   return { x: a.x + dx * k, y: a.y + dy * k };
 }
 export function xpNeed(level: number) {

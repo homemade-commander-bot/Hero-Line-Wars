@@ -1,6 +1,17 @@
 node_modules/
 dist/
+dist-single/
 *.local
 .DS_Store
 Thumbs.db
 .claude/
+.engine-ready
+__pycache__/
+*.so
+*.raw
+tools/viewer.*.html
+tools/viewer.*.js
+tools/lab.*
+art/icons/cache/
+shots/*
+!shots/.gitkeep

@@ -48,6 +48,7 @@ export interface AbilityDef {
   desc: string;
   cd: number;
   mana: number;
+  cast: number; // seconds of wind-up before the effect fires (0 = instant)
   p: Record<string, number>; // numeric parameters, by convention per kind
   theme: AbilityTheme;
 }
@@ -78,6 +79,8 @@ export interface HeroDef {
   palette: HeroPalette;
   slots: [AbilityDef[], AbilityDef[], AbilityDef[]]; // 2 choices per slot
   ult: AbilityDef;
+  role: 'bruiser' | 'tank' | 'marksman' | 'duelist' | 'mage' | 'support' | 'builder';
+  path: string[]; // recommended masterwork path, item ids in buying order
 }
 
 export interface Buff {
@@ -107,6 +110,19 @@ export interface Buff {
   drainDps?: number; // life drain aura (heals hero)
   drainR?: number;
   theme?: string; // render hint
+  // --- engine additions
+  root?: boolean; // cannot move
+  disarm?: boolean; // cannot make basic attacks
+  blind?: boolean; // basic attacks miss
+  from?: number; // player id that inflicted it
+  blinkR?: number; // blinkStrike: how far an attack may jump
+  reachAdd?: number; // extra attack reach px
+  haste?: number; // cooldowns run this much faster
+  drainHeal?: number; // share of drained damage returned as health
+  echoArrow?: number; // each shot is followed by a phantom arrow for this damage share
+  strikeDot?: number; // basic attacks poison for this dps
+  knock?: number; // basic attacks shove this far (px)
+  burst?: { dmg: number; pct: number; r: number; soaked: number }; // shield that explodes when it breaks or fades
 }
 
 export interface ItemState {
@@ -118,18 +134,27 @@ export interface ItemState {
 }
 
 export interface HeroState {
+  mob?: number; mobAt?: number; // monsters pressing in (tanks and bruisers hit harder in the thick of it)
   defId: string;
   team: TeamId;
   player: number; // owning player's global id
   pos: Vec;
-  facing: number; // -1 left, 1 right (visual)
+  facing: number; // -1 left, 1 right (legacy; prefer ang)
+  ang: number; // facing in radians, 0 = toward +y, positive toward +x
+  speed: number; // current ground speed px/s (view: run cycle)
+  r: number; // body radius px
+  swing: { t0: number; hitAt: number; end: number; target: number; n: number; hit?: boolean } | null; // basic attack in progress; n alternates attack1/attack2
+  cast: { slot: number; ab: string; t0: number; hitAt: number; end: number; aim: Vec; fired?: boolean; mana?: number; gold?: number } | null; // ability wind-up/recovery
+  motion: { kind: 'leap' | 'dash' | 'knock'; from: Vec; to: Vec; t0: number; t1: number; h: number; ab?: string } | null; // h = arc height px
+  recallAt: number; // >0 while channelling recall: game time it completes
+  recallReadyAt: number;
   level: number;
   xp: number;
   ranks: number[]; // skill rank per slot (0..5; 0 = unlearned). Ult ranks at 6/11/16.
   skillPoints: number; // unspent points to raise abilities
   hp: number;
   mana: number;
-  bonus: { str: number; agi: number; int: number; dmg: number; armor: number }; // from War Council training
+  bonus: { str: number; agi: number; int: number; dmg: number; armor: number; hp?: number }; // from War Council training
   items: (ItemState | null)[];
   loadout: string[]; // 4 ability ids: slots 0,1,2 + ult
   cds: number[]; // ready-at times, len 4
@@ -138,12 +163,25 @@ export interface HeroState {
   respawnAt: number;
   attackReadyAt: number;
   attackAnimT: number; // for render lunge
+  attackTarget: number; // unit id ordered by the player, -1 none; hero ids are encoded as -(player + 2) in the Clash
   channel: { ability: string; until: number; startY: number } | null;
   // computed each step (derived stats cache)
   d: HeroDerived;
   // proc bookkeeping
   blockReadyAt: number;
   kills: number;
+  // --- engine additions
+  tpAt?: number; // game time of the last teleport (recall, respawn, blink, Clash): snap to pos, do not interpolate
+  castTarget?: number; // encoded target of a targeted ability in progress
+  echoes?: { slot: number; ab: string; at: number; aim: Vec; power: number; target: number }[]; // spells about to repeat themselves
+  dash?: { hits: number[]; kills: number; last: Vec }; // line-dash bookkeeping
+  chainN?: number; chainAt?: number; // multikill chain
+  anchor?: Vec | null; // where an idle champion returns to after a skirmish
+  steered?: boolean; // last moved by keyboard
+  swingN?: number;
+  spellN?: number; // spells cast (Infinite Folio)
+  home?: Vec | null; // lane position to return to after the Clash
+  acc?: number; accAt?: number; accBy?: string; // small ticks gathered into one dmg event
 }
 
 export interface HeroDerived {
@@ -165,6 +203,8 @@ export interface HeroDerived {
   lifesteal: number;
   cdr: number;
   scale: number;
+  crit?: number; // chance of a critical basic attack
+  cleaveArc?: number; // radians hit by every basic attack (0 = one target)
 }
 
 // ---------------------------------------------------------------------- units
@@ -209,6 +249,15 @@ export interface UnitState {
   lane: TeamId; // lane it marches in == team that must defend it
   owner: TeamId; // sender
   pos: Vec;
+  ang: number; // facing, same convention as heroes
+  speed: number; // current ground speed px/s
+  r: number; // body radius px
+  kx: number; ky: number; // knockback velocity px/s, decays
+  airT0: number; // when it left the ground (with airborneUntil)
+  swingAt: number; hitAt: number; // current attack: start and impact time (0 = none)
+  act: { kind: string; t0: number; hitAt: number; end: number; done?: boolean; dx?: number; dy?: number; v?: number } | null; // special move in progress (smash, spit, slam, ram, roar, raise, heal)
+  bornAt: number;
+  levy?: boolean; // free drum levy: flat small bounty
   hp: number;
   maxHp: number;
   slowUntil: number;
@@ -219,7 +268,7 @@ export interface UnitState {
   confuseUntil: number;
   missUntil: number; // blinded: attacks fail
   disarmUntil: number; // cannot attack (still marches)
-  dots: { dps: number; until: number }[];
+  dots: { dps: number; until: number; by?: string; player?: number; n?: number }[]; // n = stacks
   dmgBuffPct: number; // from banner aura (recomputed)
   spdBuffPct: number;
   attackReadyAt: number;
@@ -234,6 +283,27 @@ export interface UnitState {
   wanderAt?: number; // next time a wild creep repicks a heading
   wanderDir?: Vec;
   despawnAt?: number; // wild creeps that go unhunted eventually leave
+  // --- engine additions (bookkeeping; the view may ignore all of it)
+  tgt?: number; // fighting: 0 nothing, -1 the keep, -(player + 2) a champion, > 0 a summon, tower or monster id
+  swT?: number; // target of the swing in progress
+  struck?: boolean; // the swing in progress has landed
+  fly?: boolean;
+  mass?: number;
+  pow?: number; // damage multiplier (Horde Fury, Twilight)
+  pace?: number; // marching speed in step with its warband, px/s
+  engaged?: boolean; // has met the enemy: marches at its own speed from now on
+  chase?: number; // seconds spent chasing without landing a blow
+  leashUntil?: number;
+  markUntil?: number; markPct?: number; // branded: takes extra damage
+  rallyUntil?: number;
+  kby?: number; // player who last shoved it
+  shoveBy?: string;
+  corpses?: Vec[]; // necro: what it can raise
+  acc?: number; accAt?: number; accBy?: string; accPl?: number; accSpell?: boolean; // small ticks gathered into one dmg event
+  confuseMul?: number;
+  spill?: number; // grub: coins already spilled
+  leaked?: boolean; // has reached the wall once
+  rushAt?: number; // titan: next charge
 }
 
 // ----------------------------------------------------------------------- towers
@@ -261,6 +331,11 @@ export interface TowerState {
   until: number; // Infinity for permanent
   born: number;
   theme: AbilityTheme;
+  // --- engine additions
+  slot?: number; // ability slot that built it
+  shotAt?: number; shotTo?: Vec; shotId?: number; // last shot: when, where, at which monster
+  overUntil?: number; // overcharged until
+  arena?: boolean; // a field turret in the Clash
 }
 
 // ----------------------------------------------------------------------- runes
@@ -272,6 +347,19 @@ export interface RuneState {
   pos: Vec;
   until: number;
   born: number;
+}
+
+// ----------------------------------------------------------------- telegraphs
+export interface Telegraph {
+  id: number;
+  shape: 'circle' | 'cone' | 'line' | 'ring';
+  pos: Vec; ang: number; // cone/line direction
+  r: number; // circle/cone radius, line length, ring outer radius
+  w: number; // cone half-angle (rad), line half-width, ring inner radius
+  t0: number; t1: number; // appears, lands
+  lane: TeamId; // the lane whose defenders it threatens
+  src: string; // unit def id + ':' + move, e.g. 'ogre:smash'
+  unit: number;
 }
 
 // -------------------------------------------------------------------- summons
@@ -292,6 +380,13 @@ export interface SummonState {
   attackReadyAt: number;
   theme: AbilityTheme;
   player?: number; // owning player's id
+  // --- engine additions
+  ang?: number; r?: number; mv?: number; // facing, body radius, current ground speed
+  swingAt?: number; hitAt?: number; swT?: number; // attack in progress
+  born?: number;
+  ab?: string; // ability or item id that called it
+  p?: Record<string, number>;
+  arena?: boolean;
 }
 
 // ---------------------------------------------------------------- projectiles
@@ -319,9 +414,17 @@ export interface Projectile {
   maxDist: number;
   targetUnit: number; // homing autoattack arrows: unit id or -1
   theme: AbilityTheme;
+  ab: string; // ability id, 'attack:<heroId>' or 'tower:<kind>' - the view picks visuals from this
+  z?: number; // height px
   ignite: number; // dps applied as dot on hit (skyfire)
   player?: number; // owning player's id
   towerShot?: boolean; // fired by a tower — pays reduced bounty
+  // --- engine additions
+  basic?: boolean; // a champion's basic attack
+  crit?: boolean;
+  ramp?: number; rampMax?: number; // +damage per body already pierced
+  healHit?: number; // health returned to the caster per body hit
+  arena?: boolean;
 }
 
 // ---------------------------------------------------------------------- zones
@@ -341,20 +444,32 @@ export interface Zone {
   nextTick: number;
   p: Record<string, number>;
   theme: AbilityTheme;
+  ab: string; // ability id that made it
   born: number;
   applied?: boolean; // one-shot zones (root, pollen)
   player?: number; // owning player's id
+  arena?: boolean; // lies in the Clash arena
 }
 
 // --------------------------------------------------------------------- events
 
 export type GameEvent =
-  | { t: 'dmg'; pos: Vec; amount: number; kind: 'phys' | 'magic'; target: 'unit' | 'hero' | 'castle' | 'summon'; team: TeamId }
-  | { t: 'death'; pos: Vec; defId: string; tier: number; lane: TeamId }
-  | { t: 'cast'; team: TeamId; abId: string; pos: Vec; aim: Vec; ult: boolean }
-  | { t: 'impact'; pos: Vec; r: number; theme: AbilityTheme; kind: string; ang?: number; arc?: number; to?: Vec }
+  | { t: 'dmg'; pos: Vec; amount: number; kind: 'phys' | 'magic'; target: 'unit' | 'hero' | 'castle' | 'summon'; team: TeamId; id?: number; by?: string; crit?: boolean } // id: unit id or player id; by: ability/item id or 'attack'
+  | { t: 'death'; pos: Vec; defId: string; tier: number; lane: TeamId; id: number; ang: number; launched?: Vec; by?: string; player?: number } // launched: velocity px/s for a flung body
+  | { t: 'castStart'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; hitIn: number; ult: boolean } // wind-up begins
+  | { t: 'cast'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; ult: boolean } // effect fires
+  | { t: 'swing'; player: number; n: number; hitIn: number } | { t: 'hit'; player: number; id: number; pos: Vec; ranged: boolean; crit?: boolean } // hero basic attack
+  | { t: 'uswing'; id: number; hitIn: number } | { t: 'uact'; id: number; kind: string; hitIn: number; end: number }
+  | { t: 'land'; player: number; pos: Vec; ab?: string }
+  | { t: 'telegraph'; tg: Telegraph } | { t: 'telegraphHit'; tg: Telegraph; hits: number }
+  | { t: 'impact'; pos: Vec; r: number; theme: AbilityTheme; kind: string; ang?: number; arc?: number; to?: Vec; ab?: string; player?: number } // ab: ability/item/unit id responsible
   | { t: 'send'; team: TeamId; defId: string }
-  | { t: 'spawn'; pos: Vec; lane: TeamId; defId: string }
+  | { t: 'spawn'; pos: Vec; lane: TeamId; defId: string; id: number }
+  | { t: 'drum'; n: number } // income + march
+  | { t: 'march'; lane: TeamId; ids: string[] } // the warband that just set out
+  | { t: 'grub'; lane: TeamId; pos: Vec } | { t: 'grubCoins'; pos: Vec; amount: number }
+  | { t: 'recall'; player: number; phase: 'start' | 'done' | 'cancel'; pos: Vec }
+  | { t: 'multikill'; player: number; count: number }
   | { t: 'income'; team: TeamId; amount: number; player?: number }
   | { t: 'gold'; team: TeamId; amount: number; pos?: Vec; player?: number }
   | { t: 'levelup'; team: TeamId; level: number; pos: Vec; player?: number }
@@ -393,6 +508,11 @@ export interface TeamInput {
   move: Vec; // -1..1 each axis (keyboard fallback; overrides moveTo while held)
   moveTo: Vec | null; // click-to-move order; engine walks the hero there
   aim: Vec; // map coords
+  attackTarget: number; // unit id to chase, -1 none (clash: -(player+2))
+  attackMove: boolean; // moveTo is an attack-move
+  stop: boolean; // edge-triggered: cancel orders
+  recall: boolean; // edge-triggered
+  autoAttack: boolean; // acquire targets while standing or moving (true by default)
   cast: boolean[]; // len 4, edge-triggered (consumed by engine)
   useItem: boolean[]; // len 6
 }
@@ -418,9 +538,11 @@ export interface PlayerState {
   gold: number;
   income: number;
   baseLevel: 1 | 2 | 3; // personal keep tier (send unlocks + own gate speed)
-  sendQueue: string[];
+  sendQueue: string[]; // marches on the next drum; public knowledge
   nextSpawnAt: number;
-  statUp: { str: number; agi: number; int: number; dmg: number; armor: number };
+  stock: Record<string, number>; // muster stock per monster id
+  stockAt: Record<string, number>; // game time the next one arrives (Infinity when full)
+  council: { might: number; arms: number; guard: number; plating: number; fury: number }; // War Council ranks
   repairReadyAt: number;
   repairCount: number;
   hero: HeroState;
@@ -442,6 +564,21 @@ export interface AiState {
   buildIndex: number; // pointer into the item build order
   retreatPct: number; // hp fraction at which the AI hero falls back
   sendMult: number; // send-budget efficiency
+  // --- engine additions
+  macroAt?: number;
+  react?: number; dodge?: number; skip?: number;
+  dodgeId?: number; dodgeOk?: boolean; dodgeAt?: number; // telegraph being judged
+  goal?: string; // masterwork being built
+  goalIdx?: number;
+  mood?: number; // -1 cautious .. 1 greedy: gives each commander a temperament
+  greed?: number; // sim experiments: scales the send budget
+  strafe?: number; strafeAt?: number;
+  pushAt?: number; // next deliberate push
+  pushUntil?: number;
+  rest?: boolean; // walking home to heal
+  spent?: { send: number; item: number; council: number; keep: number }; // ledger behind its budget shares
+  deaths?: number; wasDead?: boolean;
+  look?: string; // sim experiments: forces a playstyle
 }
 
 export interface TeamState {
@@ -470,6 +607,10 @@ export interface GameState {
   projectiles: Projectile[];
   zones: Zone[];
   summons: SummonState[];
+  telegraphs: Telegraph[];
+  drumAt: number; // next War Drum
+  drumNum: number;
+  nextGrubAt: number;
   towers: TowerState[];
   runes: RuneState[];
   towerVersion: [number, number]; // bumped per lane when towers change → flow rebuild
@@ -488,7 +629,6 @@ export interface GameState {
   bossNum: number;
   bossLane: TeamId | -1; // the lane (team) currently besieged, -1 when idle
   bossId: number; // unit id of the active boss, -1 when none
-  nextIncomeAt: number;
   twilightLevel: number;
   nextTwilightAt: number;
   events: GameEvent[];
@@ -496,4 +636,7 @@ export interface GameState {
   rng: () => number;
   // discovered forged items this match (for the riddle book), per team
   discovered: [string[], string[]];
+  // --- engine additions
+  tick?: number; // steps simulated
+  muster?: { at: number; lane: TeamId; owner: TeamId; defId: string; x: number; player: number; levy: boolean; pace: number }[]; // bodies still marching out of the gate
 }

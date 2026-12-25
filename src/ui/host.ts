@@ -1,0 +1,46 @@
+// The contract between the interface (src/ui) and the game shell (src/main.ts).
+import type { GameEvent, GameState } from '../types';
+import type { Difficulty } from '../data/constants';
+
+export interface MatchOpts { mode: 'play' | 'spectate'; teamSize: 1 | 3; difficulty: Difficulty; heroId: string; loadout: string[]; }  // heroId '' = random
+export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; controls: 'moba' | 'wasd'; master: number; music: number; sfx: number; shake: number; numbers: boolean; speed: number; barks: boolean;
+  camera: 'follow' | 'free' | 'lock'; pan: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1
+
+/** what the shell offers the UI */
+export interface Host {
+  settings: Settings; saveSettings(): void;
+  start(o: MatchOpts): void; quitToMenu(): void; concede(): void; rematch(): void;
+  pause(on: boolean): void; isPaused(): boolean;
+  // orders for the human player (all return true on success; denials arrive as 'deny' events)
+  send(defId: string, n: number): void; buyItem(id: string): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
+  council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; cast(slot: number): void; recall(): void;
+  peek(on: boolean): void;                                   // look at the enemy lane
+  watch(player: number): void;                               // spectator: follow a commander, -1 = free camera
+  // pictures
+  thumb(model: string, kind: 'bust' | 'full'): HTMLCanvasElement;   // rendered from the real 3D model (champion or monster id), transparent background, 160x160
+  icon(id: string): HTMLCanvasElement;                       // sculpted icon for an ability / item / council track / misc id, 96x96 (falls back to a themed placeholder)
+  sfx(name: string): void;                                   // UI sounds by name, see src/audio
+  // hero select runs on the real arena: the shell shows the champion in 3D behind the UI
+  showcase(heroId: string | null, loadout?: string[]): void; // null = leave
+  previewAbility(abilityId: string): void;                   // champion performs it, with effects
+  poke(): void;                                              // clicked the portrait: champion reacts (funny lines)
+  camera(m?: Settings['camera']): void;                      // no argument: lock or unlock
+  minimapSeek(x: number, y: number, order: boolean): void;   // engine px; order=true issues a move
+  graphics(): { line: string; report: string; faults: number }; // for the settings page: what is drawing, and a report to copy
+}
+/** what the shell calls on the UI */
+export interface Ui {
+  loading(p: number, label: string): void;                   // 0..1, then ready()
+  ready(): void;                                             // show the main menu (a live AI battle is running behind it)
+  hud(g: GameState, me: number): void;                       // match begins; me = player id, -1 when spectating
+  frame(g: GameState | null, dt: number): void;              // every rendered frame (keep it under 1 ms; touch the DOM only when values change)
+  events(evs: GameEvent[]): void;
+  ended(g: GameState, won: boolean): void;
+  portrait(): DOMRect | null;                                // on-screen rectangle of the transparent hole in the HUD where the shell draws the live 3D portrait
+  key(e: KeyboardEvent, down: boolean): boolean;             // first look at keys (panels, menus); true = handled
+  blocksPointer(e: PointerEvent): boolean;                   // pointer is over an interactive UI element
+  busy(): boolean;                                           // a menu, the Forge or the Council is open: the screen edges rest
+  note(msg: string): void;                                   // one quiet line above the command bar
+  sendKeys: Record<string, string>;                          // key -> monster id
+  curtain(title: string | null, sub?: string, retry?: () => void): void; // covers the picture while it is being rebuilt; null lifts it
+}

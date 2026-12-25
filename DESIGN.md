@@ -1,0 +1,55 @@
+# Hero Line Wars - Sundered Vale, v1.0 "Into the Vale" (3D rebuild)
+
+Same world, same champions, same two keeps. New: 3D top-down presentation, a heartbeat economy, a visible item tree with branching masterworks,
+real hit timing, telegraphed enemy attacks, hordes that march and jostle as bodies instead of overlapping dots.
+
+## Pillars
+1. **One heartbeat.** Every 20 s the War Drum sounds: income pays, then both warbands march. Between drums you spend. A player always knows what happens next.
+2. **Every coin is a question.** Cheap monsters grow income, dear monsters break keeps, items keep you alive, training scales the long game.
+3. **You see it coming, so it was your fault.** Big enemy hits are telegraphed and dodgeable. The next enemy warband is visible before it marches.
+4. **Hordes, not trickles.** Waves arrive as formations. Area spells feel enormous.
+5. **Nobody is out of it.** Growth is closer to linear than exponential; the leader is hunted by Korghul; the loser gets a discount.
+
+## Space (engine units are still "px"; the view divides by 26 to get metres)
+Map 1600 x 1300. Lanes x 95-565 and 1035-1505. SPAWN_Y 130, CASTLE_Y 1130 (was 795), fountain y 1060. Chasm between the lanes holds the Clash arena: centre (800, 640), r 215.
+`ang` = facing in radians, 0 = toward +y (the keep), positive toward +x.
+
+## The War Drum (period 20 s, first at 12 s)
+On each drum, in order: (1) income is paid, (2) each commander's queued sends march together from the enemy-side gate in rows (big ones front/centre, ranged and support behind), (3) a free **levy** marches too: skeletons and goblins, growing with time and with the owner's Keep tier. Levies pay a small flat bounty and give no income.
+The queue is public: `pl.sendQueue` is what will march next (UI shows the enemy's queue as a scouting report). Queue cap 24 bodies.
+
+## Economy
+Start gold 300, start income 50/drum, passive drip 1.6 g/s. Income ratio per drum: Tier 1 ~10% of cost, Tier 2 ~8.5%, Tier 3 ~7%, legendary ~5%: **low tiers are the economy, high tiers are the pressure.** Goblins come in packs.
+**Muster stock** paces it: each monster type has a stock that refills over time (`pl.stock[id]`, `pl.stockAt[id]`), so nobody can dump everything into one unit and income grows in steady steps. Starting points (cap / seconds per refill): goblin 6/5, skeleton 6/6, wolf 5/8, imp 4/12, ogre 3/18, priest 2/20, banner 2/24, revenant 2/22, harpy 3/16, golem 2/30, necro 1/42, siege 2/40, wyvern 2/38, avatar 1/95.
+Bounty 40% of cost to the defender. Keep II ~500 g (sensible at ~4:00), Keep III ~1400 g (~8:00); upgrades also enlarge the levy.
+Targets: income ~40 at start, ~140 at 5:00, ~330 at 10:00, ~600 at 15:00 for a competent player. Matches: median about 15 min at 1x, 90% inside 7-16 min, no timeouts (see `npm run sim`).
+Comeback: bounties, Underdog's Favor, Last Stand volleys, escalating-cost repairs (all existing), Korghul hunts the leader. **Twilight starts at 14:00** and escalates each minute. Old wards on both keeps blunt monster damage early (10% at 0:00, full from 5:00), so a rush cannot end a match before it began. All numbers live in `src/data/constants.ts`.
+
+## Events: something every ~100 s
+Clash at 3:20, then every 3:20 (25 s, lanes freeze, heroes take ~45% damage from heroes so fights breathe). Siege (Korghul) at 5:00, then every 3:20, so they alternate. Wildlife and relics fill lulls (existing). New: **the Gilded Grub** - at ~2:00 and roughly every 4 min a fat golden grub waddles across each lane for 10 s, spilling coins as it is hit and bursting for gold if killed.
+
+## Combat feel (engine)
+- Bodies: every unit/hero has `r`; soft separation so hordes spread and jostle. Knockback is a decaying velocity (`kx, ky`), not a teleport. Airborne has a duration the view turns into an arc.
+- Attacks have wind-up: `swingAt` (start) and `hitAt` (damage lands). Heroes may keep moving at 55% speed during the wind-up. Ranged shots leave at `hitAt`.
+- Abilities have a cast point: `h.cast = {slot, ab, t0, hitAt, end, aim}`; the effect fires at `hitAt`. Leaps/dashes are motions over time (`h.motion`), damage on landing.
+- Right-click an enemy: `input.attackTarget` = unit id (or -1). Attack-move: `input.attackMove`. Heroes auto-acquire when idle.
+- **Telegraphs** (`g.telegraphs`): ogre overhead smash, wyvern acid, avatar slam, juggernaut ram, Korghul slam / charge / roar. Shape + time; damage only if you are still inside when it lands. Every one must be dodgeable by the slowest hero from its centre with ~0.35 s to spare, except roars (dodge by range).
+- Kills by knockback/explosion set `launched` on the death event so the view can hurl the body.
+
+## Items: components -> forged -> masterwork (branching)
+Nothing hidden any more (riddles stay as flavour text). Buying a finished item auto-buys missing parts; owned parts are discounted; combining costs a small forge fee. 6 slots.
+T1 components: the 12 existing basics. T2 forged: the 9 existing two-part recipes. T3 masterworks, each grown from one T2 plus one component plus a fee, two or so branches where it makes sense:
+Tempest's Fury (stormfang+longblade: chain every 3rd hit, 5 targets, micro-stun) · Skysplitter (stormfang+tome: every 4th hit calls a bolt scaling with spell power) · Crimson Reaver (bloodthorn+longblade: kills heal, +damage below half health) · Sanguine Bulwark (bloodthorn+girdle: overheal becomes shield) · Worldcleaver (dragonmaw+longblade: 60% cleave all round, leaves burning ground on big hits) · Crown of the Shattered King (aegissun+focus: spectral kingsguard, existing) · Bastion of Dusk (aegissun+plate: each block releases a holy nova) · Heart of Winter (wyrmguard+tome: slowing aura, frost nova when struck hard) · Phoenix Ascendant (phoenix+tome: rebirth explodes and recharges in 150 s) · Codex of Cinders (skyfire+tome: burns stack and spread on death) · The Infinite Folio (folio+charm: every 5th spell is free and echoes at 50%) · Stormstriders (windriders+focus: two dash charges, haste after a dash).
+Forge-Mastery (team bonus per distinct T2/T3 crafted) stays, smaller.
+Each item has `builds: string[]` (hero archetypes: bruiser, tank, marksman, duelist, mage, support, builder) so the shop can recommend a path per champion (`HeroDef.path: string[]` = 4-6 item ids in order).
+
+## War Council
+Might (primary attribute), Arms (damage), Guard (armour + health), Horde Plating (your sends +6% health), Horde Fury (your sends +6% damage); 8-10 ranks each with rising cost. Castle repair as today.
+
+## Controls
+MOBA (default): right-click move / attack, `Q W E R` abilities, `A` attack-move, `S` stop, `D` item active, `F` recall to keep (1.2 s channel, 45 s cooldown). Action: `WASD` move, mouse aims, left-click attack, `Q E F R` abilities, `Shift` item active, `C` recall.
+`1-9 0` and `T Y U I` send (Shift = x3), `B` barracks, `G` forge, `V` council, `Tab` look at the enemy lane, wheel zoom, `Esc` menu.
+Camera (`view/gameview.ts` holds it, `input.ts` moves it): follows the champion until the mouse pushes an edge of the screen, then stays where it was sent until `Space`. Settings: Follow / Free / Locked, `L` toggles the lock, edge speed is a slider. The Clash and a respawn always bring it back.
+
+## Difficulty
+Squire / Knight / Warlord as today: same rules for the AI, no cheating except Squire's self-handicap. AI heroes dodge telegraphs with a skill-based chance.

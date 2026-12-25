@@ -1,0 +1,38 @@
+// Small 3D pictures of the real models: the live talking portrait in the HUD, and still thumbnails for cards.
+import * as THREE from 'three';
+import { ActorSet, newInst } from './actors';
+import { Animator } from './animator';
+import { CLIPS } from '../anim/registry.gen';
+import type { ModelData } from './model';
+import type { Stage } from './stage';
+import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
+
+const FINAL = () => new THREE.ShaderMaterial({ uniforms: { t: { value: null }, bg: { value: new THREE.Vector4(0, 0, 0, 0) }, hurt: { value: 0 }, grey: { value: 0 } }, depthTest: false, depthWrite: false, transparent: false, vertexShader: 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }', fragmentShader: `uniform sampler2D t; uniform vec4 bg; uniform float hurt,grey; varying vec2 v; vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); } void main(){ vec4 s=texture2D(t,v); vec3 c=s.a>0.001?s.rgb/max(s.a,.001):vec3(0.); c=pow(aces(c*.95),vec3(1./2.2)); float d=length(v-vec2(.5,.62)); vec3 b=bg.rgb*mix(1.35,.45,smoothstep(.1,.75,d)); vec3 o=mix(b,c,s.a); float g=dot(o,vec3(.3,.59,.11)); o=mix(o,vec3(g)*vec3(.75,.8,1.),grey); o=mix(o,o*vec3(1.5,.35,.3),hurt*smoothstep(.2,.7,d)); gl_FragColor=vec4(o,max(s.a,bg.a)); }` });
+// monster cards that need their own framing: height of the centre (share of the model), zoom on the full body, yaw
+const CARD: Record<string, [number, number, number]> = { goblin: [0.6, 1.55, -0.5], wolf: [0.62, 1.6, -0.75], banner: [0.5, 1.3, -0.35], revenant: [0.68, 1.75, -0.4], harpy: [1.0, 1.5, -0.4], siege: [0.55, 1.4, -0.65], wyvern: [0.55, 2.3, -0.7], titan: [0.62, 1.45, -0.55], avatar: [0.72, 1.7, -0.4], golem: [0.7, 1.6, -0.35], ogre: [0.7, 1.7, -0.4] };
+class Booth {
+  scene = new THREE.Scene(); cam = new THREE.PerspectiveCamera(24, 1, 0.05, 60); key = new THREE.DirectionalLight(0xffe6c4, 3.6); rimL = new THREE.DirectionalLight(0x86b0ff, 3.4); fill = new THREE.HemisphereLight(0xaebfff, 0x5a4030, 1.2); q = new FullScreenQuad(); mat = FINAL(); rt: THREE.WebGLRenderTarget;
+  constructor(public st: Stage, size: number) { this.key.position.set(-2.4, 3, 3.4); this.rimL.position.set(2.6, 2.2, -3); this.scene.add(this.key, this.rimL, this.fill); this.scene.environment = st.scene.environment; this.scene.environmentIntensity = 0.85; this.rt = new THREE.WebGLRenderTarget(size, size, { type: THREE.HalfFloatType, samples: 4 }); this.q.material = this.mat; }
+  /** aim at the head for busts, frame the whole body for 'full' */
+  frame(m: ModelData, bust: boolean, yaw: number, zoom = 1) { const card = bust ? CARD[m.name] : undefined; let up = 0; if (card) { bust = false; zoom = card[1]; yaw = card[2]; up = (card[0] - 0.5) * (m.max[1] - m.min[1]); } else if (bust && m.name === 'korrigan') zoom = 0.72; const H = m.height, b = m.bi.head !== undefined ? m.bones[m.bi.head].pos : [0, H * 0.7, 0] as any; const info = m.info?.bust as { y?: number; d?: number; x?: number } | undefined; const cy = bust ? (info?.y ?? b[1] + H * 0.055) : (m.min[1] + m.max[1]) / 2 + up, cx = bust ? b[0] : 0, cz = bust ? b[2] : 0; const wide = Math.max(m.max[0] - m.min[0], m.max[1] - m.min[1], (m.max[2] - m.min[2]) * 0.8), d = (bust ? (info?.d ?? Math.min(H, 2.6) * 0.92) + 0.1 : wide * 2.5) / zoom; this.cam.fov = 24; this.cam.position.set(cx + Math.sin(yaw) * d, cy + (bust ? 0.06 : wide * (card ? 0.12 : 0.32)), cz + Math.cos(yaw) * d); this.cam.lookAt(cx, cy, cz); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld(); }
+  shoot(to: THREE.WebGLRenderTarget | null, rect?: [number, number, number, number]) { const r = this.st.r; r.setRenderTarget(this.rt); r.setClearColor(0, 0); r.clear(); const sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.render(this.scene, this.cam); r.shadowMap.autoUpdate = sh; this.mat.uniforms.t.value = this.rt.texture; r.setRenderTarget(to); if (rect) { r.setViewport(...rect); r.setScissor(...rect); r.setScissorTest(true); } this.q.render(r); if (rect) { r.setScissorTest(false); r.setViewport(0, 0, this.st.w, this.st.h); } r.setClearColor(this.st.look.fog, 1); }
+}
+export class Portrait {
+  booth: Booth; set: ActorSet | null = null; an: Animator | null = null; id = ''; talk = 0; private t = 0; hurt = 0; dead = false; private I = newInst(); size = 0; private acc = 0; tint = new THREE.Color('#4a3550');
+  constructor(public st: Stage) { this.booth = new Booth(st, 256); }
+  hero(id: string, m: ModelData, glow: string) { if (this.id === id) return; if (this.set) { this.booth.scene.remove(this.set.mesh); this.set.dispose(); } this.id = id; this.set = new ActorSet(m, 1, 1, { shadow: false }); this.set.mesh.receiveShadow = false; this.booth.scene.add(this.set.mesh); this.an = new Animator(m, CLIPS[id] ?? {}); this.an.overlay = p => { if (this.talk > 0) { const a = Math.abs(Math.sin(this.t * 17)) * 0.6 + Math.abs(Math.sin(this.t * 11.3)) * 0.4; p.rot('jaw', 6 + a * 15, 0, 0); p.rot('head', Math.sin(this.t * 6) * 3, Math.sin(this.t * 3.1) * 4, 0); } }; this.tint.set(glow); this.booth.frame(m, true, -0.32); }
+  react(clip: string) { this.an?.play(clip); }
+  /** rect in device px, origin bottom-left */
+  draw(dt: number, rect: [number, number, number, number]) { const s = this.set, a = this.an; if (!s || !a) return; this.t += dt; this.talk = Math.max(0, this.talk - dt); this.hurt = Math.max(0, this.hurt - dt * 1.8); a.update(dt, s.data, 0); s.pose.needsUpdate = true; s.begin(); s.add(this.I); s.end(); const u = this.booth.mat.uniforms; u.bg.value.set(this.tint.r * 0.2 + 0.03, this.tint.g * 0.2 + 0.03, this.tint.b * 0.2 + 0.05, 1); u.hurt.value = this.hurt; u.grey.value += ((this.dead ? 1 : 0) - u.grey.value) * Math.min(1, dt * 4); this.booth.shoot(null, rect); this.acc++; }
+}
+export class Thumbs {
+  private booth: Booth | null = null; private cache = new Map<string, HTMLCanvasElement>();
+  constructor(public st: Stage, public data: Record<string, ModelData>) {}
+  /** the picture was rebuilt: finished cards stay, new ones use the new renderer */
+  move(st: Stage) { this.st = st; this.booth = null; }
+  get(name: string, kind: 'bust' | 'full'): HTMLCanvasElement {
+    const key = name + kind; let c = this.cache.get(key); if (c) return c; const S = 160; c = document.createElement('canvas'); c.width = c.height = S; const m = this.data[name]; if (!m) return c; const b = this.booth ??= new Booth(this.st, S * 2);
+    const set = new ActorSet(m, 1, 1, { shadow: false }); set.mesh.receiveShadow = false; b.scene.add(set.mesh); const an = new Animator(m, CLIPS[name] ?? { idle: { dur: 1, loop: true, fn: () => {} } }); an.time = 1; an.setBase(an.clips.idle ? 'idle' : 'walk'); for (let i = 0; i < 12; i++) an.update(1 / 30, set.data, 0); set.pose.needsUpdate = true; set.begin(); const I = newInst(); set.add(I); set.end(); b.frame(m, kind === 'bust', kind === 'bust' ? -0.35 : 0.55); b.mat.uniforms.bg.value.set(0, 0, 0, 0);
+    const rt = new THREE.WebGLRenderTarget(S * 2, S * 2, { depthBuffer: false }); b.shoot(rt); const px = new Uint8Array(S * S * 16); this.st.r.readRenderTargetPixels(rt, 0, 0, S * 2, S * 2, px); this.st.r.setRenderTarget(null); const big = document.createElement('canvas'); big.width = big.height = S * 2; const g = big.getContext('2d')!, im = g.createImageData(S * 2, S * 2); for (let y = 0; y < S * 2; y++) im.data.set(px.subarray((S * 2 - 1 - y) * S * 8, (S * 2 - y) * S * 8), y * S * 8); g.putImageData(im, 0, 0); const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(big, 0, 0, S, S); b.scene.remove(set.mesh); set.dispose(); rt.dispose(); this.cache.set(key, c); return c;
+  }
+}

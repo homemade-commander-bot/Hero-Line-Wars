@@ -1,19 +1,35 @@
 {
   "name": "hero-line-wars",
   "private": true,
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "description": "Hero Line Wars — Sundered Vale. A WC3-inspired lane defense strategy game.",
+  "description": "Hero Line Wars: Sundered Vale. A 3D hero line war with a heartbeat economy, forged items and eleven champions.",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "gen": "node tools/gen.mjs",
+    "pack": "node tools/pack-assets.mjs",
+    "build": "node tools/gen.mjs && tsc --noEmit && vite build",
+    "build:single": "node tools/gen.mjs && node tools/pack-assets.mjs && vite build --mode single && node tools/embed.mjs",
     "preview": "vite preview",
-    "sim": "tsx src/sim.ts"
+    "sim": "tsx src/sim.ts",
+    "art": "python3 art/build.py"
   },
   "devDependencies": {
+    "@fontsource/alegreya": "^5.3.1",
+    "@fontsource/alegreya-sans": "^5.3.1",
+    "@fontsource/alegreya-sans-sc": "^5.3.1",
+    "@fontsource/almendra": "^5.3.1",
+    "@fontsource/almendra-display": "^5.3.1",
     "@types/node": "^25.9.3",
+    "@types/three": "^0.187.0",
+    "esbuild": "^0.28.2",
+    "meshoptimizer": "^1.3.0",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3",
-    "vite": "^6.3.5"
+    "vite": "^6.3.5",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "dependencies": {
+    "three": "^0.187.0"
   }
 }

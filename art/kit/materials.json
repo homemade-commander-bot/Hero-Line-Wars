@@ -1,0 +1,28 @@
+{
+  "_doc": "id order = array order. rough, metal, emissive, detail layer, detail tiles per metre, detail strength, edge wear, rim",
+  "list": [
+    {"n": "skin", "rough": 0.62, "metal": 0.0, "em": 0.0, "layer": 0, "tile": 2.2, "det": 0.35, "wear": 0.05, "rim": 0.55},
+    {"n": "scale", "rough": 0.5, "metal": 0.05, "em": 0.0, "layer": 1, "tile": 3.2, "det": 0.9, "wear": 0.25, "rim": 0.5},
+    {"n": "fur", "rough": 0.92, "metal": 0.0, "em": 0.0, "layer": 2, "tile": 2.6, "det": 1.0, "wear": 0.1, "rim": 0.8},
+    {"n": "hair", "rough": 0.58, "metal": 0.0, "em": 0.0, "layer": 2, "tile": 2.0, "det": 0.8, "wear": 0.12, "rim": 0.8},
+    {"n": "cloth", "rough": 0.94, "metal": 0.0, "em": 0.0, "layer": 3, "tile": 4.5, "det": 0.55, "wear": 0.12, "rim": 0.35},
+    {"n": "leather", "rough": 0.66, "metal": 0.0, "em": 0.0, "layer": 4, "tile": 2.6, "det": 0.8, "wear": 0.4, "rim": 0.3},
+    {"n": "steel", "rough": 0.34, "metal": 0.95, "em": 0.0, "layer": 5, "tile": 1.8, "det": 0.7, "wear": 0.95, "rim": 0.35},
+    {"n": "gold", "rough": 0.3, "metal": 0.95, "em": 0.0, "layer": 5, "tile": 2.0, "det": 0.5, "wear": 0.7, "rim": 0.4},
+    {"n": "iron", "rough": 0.56, "metal": 0.85, "em": 0.0, "layer": 5, "tile": 1.6, "det": 1.0, "wear": 0.8, "rim": 0.3},
+    {"n": "wood", "rough": 0.8, "metal": 0.0, "em": 0.0, "layer": 6, "tile": 1.6, "det": 1.0, "wear": 0.45, "rim": 0.25},
+    {"n": "stone", "rough": 0.88, "metal": 0.0, "em": 0.0, "layer": 7, "tile": 1.1, "det": 1.0, "wear": 0.6, "rim": 0.2},
+    {"n": "bone", "rough": 0.6, "metal": 0.0, "em": 0.0, "layer": 4, "tile": 1.8, "det": 0.6, "wear": 0.35, "rim": 0.35},
+    {"n": "horn", "rough": 0.45, "metal": 0.0, "em": 0.0, "layer": 6, "tile": 3.0, "det": 0.7, "wear": 0.4, "rim": 0.4},
+    {"n": "glow", "rough": 0.5, "metal": 0.0, "em": 3.2, "layer": 0, "tile": 1.0, "det": 0.0, "wear": 0.0, "rim": 0.0},
+    {"n": "ember", "rough": 0.7, "metal": 0.0, "em": 1.6, "layer": 7, "tile": 2.0, "det": 0.5, "wear": 0.0, "rim": 0.0},
+    {"n": "crystal", "rough": 0.12, "metal": 0.0, "em": 0.55, "layer": 7, "tile": 0.8, "det": 0.25, "wear": 0.5, "rim": 1.6},
+    {"n": "eye", "rough": 0.1, "metal": 0.0, "em": 0.0, "layer": 0, "tile": 1.0, "det": 0.0, "wear": 0.0, "rim": 0.1},
+    {"n": "leaf", "rough": 0.72, "metal": 0.0, "em": 0.0, "layer": 3, "tile": 2.2, "det": 0.5, "wear": 0.2, "rim": 0.7},
+    {"n": "feather", "rough": 0.78, "metal": 0.0, "em": 0.0, "layer": 2, "tile": 3.0, "det": 0.8, "wear": 0.15, "rim": 0.7},
+    {"n": "void", "rough": 0.95, "metal": 0.0, "em": 0.0, "layer": 0, "tile": 1.0, "det": 0.0, "wear": 0.0, "rim": 2.4},
+    {"n": "ghost", "rough": 0.6, "metal": 0.0, "em": 0.9, "layer": 3, "tile": 1.4, "det": 0.3, "wear": 0.0, "rim": 2.0},
+    {"n": "flesh", "rough": 0.42, "metal": 0.0, "em": 0.0, "layer": 0, "tile": 1.6, "det": 0.7, "wear": 0.0, "rim": 0.45},
+    {"n": "team", "rough": 0.9, "metal": 0.0, "em": 0.0, "layer": 3, "tile": 3.5, "det": 0.5, "wear": 0.15, "rim": 0.4}
+  ]
+}

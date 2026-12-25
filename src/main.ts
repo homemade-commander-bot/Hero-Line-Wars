@@ -1,420 +1,146 @@
-// ---------------------------------------------------------------------------
-// Bootstrap + game loop + input. Drives the pure engine at a fixed timestep,
-// feeds events to the renderer/sfx, and lets the UI place orders.
-// ---------------------------------------------------------------------------
-
-import './style.css';
+// Hero Line Wars v1.0 - shell: loading, menu battle, match loop, orders, camera modes, wiring of view / UI / audio.
+import { ITEMS } from './data/items';
 import type { GameEvent, GameState, PlayerState, TeamId } from './types';
-import { C, type Difficulty } from './data/constants';
-import {
-  allPlayers, allocSkill, newGame, randomHeroes, randomLoadout, step, trySend, tryBuyItem,
-  trySellItem, tryBuyStat, tryRepair, tryUpgradeKeep,
-} from './engine';
+import { C } from './data/constants';
+import { HERO_BY_ID, HEROES } from './data/heroes';
+import * as E from './engine';
 import { aiThink } from './ai';
-import { HOTKEY_UNIT } from './data/units';
-import { Renderer } from './render';
-import * as ui from './ui';
-import { initAudio, isMuted, setMuted, sfx } from './sfx';
+import { loadPack, type Pack } from './assets';
+import { Bank } from './view/bank';
+import { GameView, HeroV } from './view/gameview';
+import { Portrait, Thumbs } from './view/portrait';
+import { ActorSet } from './view/actors';
+import { Input } from './input';
+import { Voice } from './voice';
+import { createUi } from './ui';
+import type { Host, MatchOpts, Settings, Ui } from './ui/host';
+import { AudioBank } from './audio/bank';
+import { soundsFor } from './audio/map';
+import { BARKS } from './data/barks/registry.gen';
 
-type Mode = 'pick' | 'random' | 'spectate';
+const DEF: Settings = { quality: 'auto', controls: 'moba', master: 0.8, music: 0.55, sfx: 0.85, shake: 1, numbers: true, speed: 1, barks: true, camera: 'follow', pan: 0.5 };
+const settings: Settings = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('hlw1') ?? '{}') }; } catch { return { ...DEF }; } })();
+const $ = (id: string) => document.getElementById(id)!;
+const canvas = $('gl') as HTMLCanvasElement, over = $('over') as HTMLCanvasElement;
+type Phase = 'boot' | 'menu' | 'select' | 'match' | 'over';
 
-interface Session {
-  g: GameState;
-  renderer: Renderer;
-  human: PlayerState | null; // null in spectate
-  viewTeam: TeamId;
-  spectate: boolean;
-  paused: boolean;
-  speed: number;
-  speedOptions: number[];
-  over: boolean;
-  endShownAt: number;
-  mode: Mode;
-  difficulty: Difficulty;
-  teamSize: 1 | 3;
-  heroId?: string;
-  loadout?: string[];
+let pack: Pack, view: GameView, ui: Ui, audio: AudioBank, input: Input, voice: Voice, portrait: Portrait, thumbs: Thumbs, icons: { img: ImageBitmap | HTMLImageElement; map: Record<string, number>; n: number; s: number } | null = null;
+let g: GameState | null = null, me = -1, phase: Phase = 'boot', paused = false, acc = 0, last = 0, opts: MatchOpts | null = null, speed = 1, overAt = 0, watchId = -1, frameMs = 16, autoT = 0; const rnd = Math.random;
+let show: { h: HeroV; id: string; load: string[]; idle: number } | null = null, slow = 1;
+const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p => p.id === me) ?? null : null);
+
+// ------------------------------------------------------------------ the picture: built once, and rebuilt from the running match if the browser ever loses it
+let loose = false, wasDead = false, unlocked: 'follow' | 'free' = settings.camera === 'free' ? 'free' : 'follow'; // loose = a spectator moved the camera by hand
+let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, lit = false, badFrames = 0, faults = 0, heavy = 0, calm = 0, shownQuality = settings.quality;
+const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : small() ? 0 : 2);
+const gfxLog: string[] = (() => { try { return JSON.parse(localStorage.getItem('hlw1.gfx') ?? '[]'); } catch { return []; } })();
+function note(s: string) { gfxLog.push(`${new Date().toISOString().slice(0, 16)}  ${phase}${g ? ' ' + Math.floor(g.t / 60) + ':' + String(Math.floor(g.t % 60)).padStart(2, '0') : ''}${g?.clashPhase === 'active' ? ' in a Clash' : ''}  ${s}`.slice(0, 400)); while (gfxLog.length > 12) gfxLog.shift(); try { localStorage.setItem('hlw1.gfx', JSON.stringify(gfxLog)); } catch { /* private mode */ } }
+function gpu(): string { try { const c = view.stage.r.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'); return String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); } catch { return 'unknown'; } }
+function raise(cv: HTMLCanvasElement) {
+  const v = new GameView(cv, over, models, tier); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view === v) relight('the browser dropped the graphics context'); });
+  for (const n in models) if (!HERO_BY_ID[n]) v.bank.crowd(n); portrait = new Portrait(v.stage); if (thumbs) thumbs.move(v.stage); else thumbs = new Thumbs(v.stage, models); v.numbers = settings.numbers; v.onSfx = (n, at, gain) => { if (phase !== 'menu') audio.play(n, at ? { x: at[0] * 26 + 800, y: at[2] * 26 + 640, gain } : { gain }); };
+  view = v; lit = false; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
 }
-
-let S: Session | null = null;
-const canvas = document.getElementById('game-canvas') as HTMLCanvasElement;
-const keys = new Set<string>();
-
-// ------------------------------------------------------------ screen scale
-
-let lastFit = '';
-function fitScreen() {
-  const wrap = document.getElementById('game-wrap')!;
-  // use the VISUAL viewport when available — excludes the mobile URL bar, so
-  // the top HUD is never hidden behind browser chrome
-  const vv = window.visualViewport;
-  const vw = vv?.width ?? innerWidth;
-  const vh = vv?.height ?? innerHeight;
-  // reserve a margin (extra at the top) so the income/castle HUD never sits
-  // flush against — or under — the browser's URL bar
-  const TOP_PAD = 22, BOT_PAD = 8;
-  const scale = Math.min(vw / 1600, (vh - TOP_PAD - BOT_PAD) / 1080);
-  const ox = Math.max(0, (vw - 1600 * scale) / 2);
-  const oy = TOP_PAD + Math.max(0, (vh - TOP_PAD - BOT_PAD - 1080 * scale) / 2);
-  const tf = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px) scale(${scale.toFixed(4)})`;
-  if (tf !== lastFit) {
-    lastFit = tf;
-    wrap.style.transform = tf;
-  }
+/** put the running game back on a fresh picture */
+function repaint(from: GameView) {
+  if (phase === 'select' && show) { const { id, load } = show; show = null; showcase(id, load); return; } if (!g) return; const team = from.team; view.start(g, me, team); view.bars = phase !== 'menu'; view.numbers = phase !== 'menu' && settings.numbers; const a = from.cam, b = view.cam; view.face = from.face; view.hint = from.hint; Object.assign(b, { x: a.x, z: a.z, fx: a.fx, fz: a.fz, dist: a.dist, want: a.want, mode: a.mode, yaw: a.yaw, pitch: a.pitch });
+  if (phase === 'match' && me >= 0) face(E.allPlayers(g).find(p => p.id === me)!.hero.defId); view.stage.warm();
 }
-addEventListener('resize', fitScreen);
-window.visualViewport?.addEventListener('resize', fitScreen);
-window.visualViewport?.addEventListener('scroll', fitScreen);
-fitScreen();
-
-// ----------------------------------------------------------------- audio
-
-addEventListener('pointerdown', initAudio, { once: false });
-addEventListener('keydown', initAudio, { once: false });
-
-// ------------------------------------------------------------------ menu
-
-ui.initMenu(choice => {
-  if (choice.mode === 'pick') {
-    ui.buildHeroSelect(
-      (heroId, loadout) => startGame('pick', choice.difficulty, choice.teamSize, heroId, loadout),
-      () => ui.screen('menu'),
-    );
-    ui.screen('select');
-  } else {
-    startGame(choice.mode, choice.difficulty, choice.teamSize);
-  }
-});
-ui.screen('menu');
-
-// ------------------------------------------------------------- start game
-
-function startGame(mode: Mode, difficulty: Difficulty, teamSize: 1 | 3, heroId?: string, loadout?: string[]) {
-  const rng = () => Math.random();
-  // distinct heroes across the battle; the picked hero leads team 0
-  let ids = randomHeroes(rng, teamSize * 2);
-  if (mode === 'pick' && heroId) {
-    ids = ids.filter(id => id !== heroId);
-    ids.unshift(heroId);
-    ids = ids.slice(0, teamSize * 2);
-  }
-  const loadouts = ids.map((id, i) =>
-    i === 0 && mode === 'pick' && loadout ? loadout : randomLoadout(id, rng));
-
-  const g = newGame({
-    teamSize,
-    heroIds: ids,
-    loadouts,
-    humanPlayer: mode === 'spectate' ? -1 : 0,
-    difficulty: mode === 'spectate' ? [difficulty, difficulty] : difficulty,
-  });
-
-  S = {
-    g,
-    renderer: new Renderer(canvas),
-    human: mode === 'spectate' ? null : g.teams[0].players[0],
-    viewTeam: 0,
-    spectate: mode === 'spectate',
-    paused: false,
-    speed: mode === 'spectate' ? 2 : 1.5,
-    speedOptions: mode === 'spectate' ? [1, 2, 4, 8] : [1, 1.5, 2, 3],
-    over: false,
-    endShownAt: 0,
-    mode, difficulty, teamSize, heroId, loadout,
-  };
-
-  ui.buildHud(g, S.human ? S.human.id : g.teams[0].players[0].id, makeActions(), S.spectate, S.speed);
-  ui.screen('game');
-  ui.setPauseVeil(false);
-  sfx.horn();
+function relight(why: string) {
+  if (holding) return; holding = true; const lost = !!why; if (lost) { note(why); if (losses++ && settings.quality === 'auto' && tier > 0) tier = (tier - 1) as 0 | 1; } audio.duck(true); ui.curtain(lost ? 'Relighting the braziers' : 'Repainting the Vale', lost ? 'The picture went out. Your match is paused and safe.' : 'One moment.'); const from = view;
+  const go = (n: number) => setTimeout(() => {
+    try { try { if (!from.stage.r.getContext().isContextLost()) { from.stage.r.dispose(); from.stage.r.forceContextLoss(); } } catch { /* already gone */ } const cv = document.createElement('canvas'); cv.id = 'gl'; $('gl').replaceWith(cv); raise(cv); repaint(from); } catch (e) {
+      note('could not rebuild: ' + String(e).slice(0, 160)); if (n < 4) { go(n + 1); return; } ui.curtain('The lights stay out', 'Your browser has switched off 3D graphics for this page. Reloading the page usually brings it back.', () => location.reload()); return; }
+    holding = false; badFrames = darkN = 0; acc = 0; last = performance.now(); ui.curtain(null); audio.duck(paused);
+  }, lost ? [300, 900, 2000, 4000, 6000][n] : 60); go(0);
 }
+/** every second or so, look at the finished picture: once it has been bright, a black screen is a fault, whatever caused it. Browsers that refuse to be read never look bright and are left alone */
+function watch(dt: number) { lookT += dt; if (lookT < 1.2 || document.visibilityState !== 'visible') return; lookT = 0; const v = view; v.stage.light().then(x => { if (v !== view || holding) return; if (x > 5) lit = true; darkN = lit && x < 2 ? darkN + 1 : 0; if (darkN >= 2) relight('the picture turned black'); }).catch(() => { /* asked again soon */ }); }
+const face = (id: string) => { portrait.hero(id, view.bank.data[id] ?? view.bank.data.gorvana, HERO_BY_ID[id].palette.glow); portrait.dead = false; };
 
-function makeActions(): ui.HudActions {
-  const deny = () => ui.toast('The Fates command this war — you only watch');
-  return {
-    send(defId, count) {
-      if (!S || S.over) return;
-      if (!S.human) return deny();
-      let sent = 0;
-      for (let i = 0; i < count; i++) if (trySend(S.g, S.human, defId)) sent++;
-      if (sent > 0) sfx.coin();
-    },
-    buyItem(id) {
-      if (!S || S.over) return;
-      if (!S.human) return deny();
-      if (tryBuyItem(S.g, S.human, id)) {
-        sfx.coin();
-        ui.refreshPanel();
-      }
-    },
-    buyStat(key) {
-      if (!S || S.over) return;
-      if (!S.human) return deny();
-      if (tryBuyStat(S.g, S.human, key)) sfx.coin();
-    },
-    upgradeKeep() {
-      if (!S || S.over) return;
-      if (!S.human) return deny();
-      if (tryUpgradeKeep(S.g, S.human)) ui.refreshPanel();
-    },
-    repair() {
-      if (!S || S.over) return;
-      if (!S.human) return deny();
-      tryRepair(S.g, S.human);
-    },
-    useItem(slot) {
-      if (!S || S.over || !S.human) return;
-      S.human.input.useItem[slot] = true;
-    },
-    sellItem(slot) {
-      if (!S || S.over || !S.human) return;
-      if (trySellItem(S.g, S.human, slot)) { sfx.coin(); ui.refreshPanel(); }
-    },
-    allocSkill(slot) {
-      if (!S || S.over || !S.human) return;
-      if (allocSkill(S.g, S.human, slot)) sfx.levelup();
-    },
-    togglePause() {
-      if (!S || S.over) return;
-      S.paused = !S.paused;
-      ui.setPauseVeil(S.paused);
-    },
-    toggleMute() {
-      setMuted(!isMuted());
-      return isMuted();
-    },
-    setSpeed() {
-      if (!S) return 1;
-      const idx = S.speedOptions.indexOf(S.speed);
-      S.speed = S.speedOptions[(idx + 1) % S.speedOptions.length];
-      return S.speed;
-    },
-    quit() {
-      if (!S) return;
-      if (!S.over && !S.spectate) {
-        S.g.over = true;
-        S.g.winner = 1;
-        finishGame();
-      } else {
-        S = null;
-        ui.screen('menu');
-      }
-    },
-  };
+// ------------------------------------------------------------------ matches
+function newMatch(o: MatchOpts) {
+  opts = o; let ids = E.randomHeroes(rnd, o.teamSize * 2); if (o.heroId) { ids = ids.filter(i => i !== o.heroId); ids.unshift(o.heroId); ids.length = o.teamSize * 2; } const loads = ids.map((id, i) => (i === 0 && o.heroId && o.loadout.length ? o.loadout : E.randomLoadout(id, rnd)));
+  show = null; ActorSet.full = false; view.extra = []; const spec = o.mode === 'spectate'; g = E.newGame({ teamSize: o.teamSize, heroIds: ids, loadouts: loads, humanPlayer: spec ? -1 : 0, difficulty: spec ? [o.difficulty, o.difficulty] : o.difficulty }); me = spec ? -1 : 0; watchId = -1; view.start(g, me, 0); view.cam.want = 28; view.cam.pitch = 56 * Math.PI / 180; view.cam.yaw = 0; view.bars = view.numbers = true; view.numbers = settings.numbers; phase = 'match'; loose = wasDead = false; view.face = me >= 0 ? thumbs.get(ids[0], 'bust') : null; view.hint = 'Space'; if (settings.camera === 'free') view.home(false, 1.5); paused = false; acc = 0; overAt = 0; speed = settings.speed; ui.hud(g, me); if (me >= 0) { face(ids[0]); voice.opening(g, me); } view.stage.warm(); audio.setMusic('battle', 0.15);
 }
-
-function finishGame() {
-  if (!S) return;
-  S.over = true;
-  S.endShownAt = performance.now();
-  if (S.spectate || S.g.winner === 0) sfx.victory();
-  else sfx.defeat();
+function attract() { // a live AI battle behind the menu
+  ActorSet.full = false; const ids = E.randomHeroes(rnd, 6); g = E.newGame({ teamSize: 3, heroIds: ids, loadouts: ids.map(i => E.randomLoadout(i, rnd)), humanPlayer: -1, difficulty: ['warlord', 'warlord'] }); me = -1; view.start(g, -1, 0); view.bars = view.numbers = false; for (let i = 0; i < 30 * 95; i++) { think(g); E.step(g, C.DT); g.events.length = 0; } view.end(); view.start(g, -1, 0); view.bars = false; view.numbers = false; view.cam.mode = 'free'; acc = 0; paused = false; audio.setMusic('menu', 0);
 }
+const think = (s: GameState) => { for (const t of s.teams) for (const p of t.players) if (p.ai) aiThink(s, p); };
 
-// ------------------------------------------------------------------ input
-
-const KEY_TO_SLOT: Record<string, number> = { q: 0, e: 1, f: 2, r: 3 };
-
-addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (!S || document.getElementById('screen-game')!.classList.contains('hidden')) return;
-  if (e.repeat) {
-    if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) keys.add(k);
-    return;
-  }
-  switch (k) {
-    case 'w': case 'a': case 's': case 'd':
-    case 'arrowup': case 'arrowdown': case 'arrowleft': case 'arrowright':
-      keys.add(k);
-      e.preventDefault();
-      break;
-    case 'q': case 'e': case 'f': case 'r': {
-      if (!S.human || S.over || S.paused) break;
-      S.human.input.cast[KEY_TO_SLOT[k]] = true;
-      break;
-    }
-    case 'b': ui.togglePanel('barracks'); sfx.click(); break;
-    case 'g': ui.togglePanel('forge'); sfx.click(); break;
-    case 'v': ui.togglePanel('council'); sfx.click(); break;
-    case 'p': if (!S.over) { S.paused = !S.paused; ui.setPauseVeil(S.paused); } break;
-    case 'm': setMuted(!isMuted()); break;
-    case 'escape':
-      if (ui.currentPanel()) ui.closePanel();
-      else if (!S.over) { S.paused = !S.paused; ui.setPauseVeil(S.paused); }
-      break;
-    default: {
-      // unit send hotkeys (number row + T Y U I)
-      const defId = HOTKEY_UNIT[k];
-      if (defId && S.human && !S.over && !S.paused) {
-        e.preventDefault();
-        const n = e.shiftKey ? 5 : 1;
-        let sent = 0;
-        for (let i = 0; i < n; i++) if (trySend(S.g, S.human, defId)) sent++;
-        if (sent > 0) sfx.coin();
-      }
-    }
-  }
-});
-addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-addEventListener('blur', () => keys.clear());
-
-function canvasPos(e: MouseEvent): { x: number; y: number } | null {
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width === 0) return null;
-  const x = ((e.clientX - rect.left) / rect.width) * C.W;
-  const y = ((e.clientY - rect.top) / rect.height) * C.H;
-  if (x < 0 || x > C.W || y < 0 || y > C.H) return null;
-  return { x, y };
+// hero select: the champion on the real arena floor, abilities previewed through the real engine
+function showcase(id: string | null, load?: string[]) {
+  ActorSet.full = !!id;
+  if (!id) { show = null; view.extra = []; view.end(); g = null; return; } const L = load && load.length ? load : HERO_BY_ID[id].slots.map(s => s[0].id); if (show && show.id === id) { show.load = L; const p = g && E.allPlayers(g)[0]; if (p) p.hero.loadout = [...L, HERO_BY_ID[id].ult.id]; return; }
+  const foe = id === 'gorvana' ? 'baldric' : 'gorvana'; g = E.newGame({ teamSize: 1, heroIds: [id, foe], loadouts: [L, HERO_BY_ID[foe].slots.map(s => s[0].id)], humanPlayer: 0, difficulty: 'squire' }); for (const t of g.teams) for (const p of t.players) p.ai = null; Object.assign(g, { clashPhase: 'active', clashUntil: 1e9, drumAt: 1e9, nextGrubAt: 1e9, nextBossAt: 1e9, nextRuneAt: 1e9, nextWildAt: [1e9, 1e9], nextTwilightAt: 1e9 });
+  const [a, b] = E.allPlayers(g); a.hero.level = 12; a.hero.ranks = [3, 3, 3, 2]; a.hero.pos = { x: C.CLASH_ARENA.x, y: C.CLASH_ARENA.y }; a.hero.ang = 0; b.hero.pos = { x: C.CLASH_ARENA.x + 95, y: C.CLASH_ARENA.y + 95 }; me = 0; view.start(g, 0, 0); view.bars = view.numbers = false; const hv = view.heroes.get(b.id)!; hv.hidden = true; hv.ring?.set({ a: 0 }); hv.ring = null; view.heroes.get(0)!.ring?.set({ a: 0 }); view.heroes.get(0)!.ring = null; view.clash = 1; show = { h: view.heroes.get(0)!, id, load: L, idle: 0 }; view.cam.mode = 'menu'; voice.now += 5; voice.say(0, 'select', 2); audio.setMusic('menu', 0.4);
 }
+function showStep(s: GameState) { const [a, b] = E.allPlayers(s), A = C.CLASH_ARENA; a.hero.mana = 9e3; a.hero.hp = a.hero.d?.maxHp ?? 1e3; b.hero.hp = b.hero.d?.maxHp ?? 1e3; b.hero.dead = false; b.input.moveTo = null; a.input.attackTarget = -1; a.input.autoAttack = false; b.input.autoAttack = false; b.hero.pos = { x: A.x + 95, y: A.y + 95 };
+  const busy = a.hero.cast || a.hero.motion || a.hero.channel; const d = Math.hypot(a.hero.pos.x - A.x, a.hero.pos.y - A.y); if (!busy) { if (d > 12) a.input.moveTo = { x: A.x, y: A.y }; else if (!a.input.moveTo) { let q = (0.25 - (a.hero.ang ?? 0)) % (Math.PI * 2); if (q > Math.PI) q -= Math.PI * 2; if (q < -Math.PI) q += Math.PI * 2; a.hero.ang += q * 0.12; } }
+  const near = { x: a.hero.pos.x + 70, y: a.hero.pos.y + 60 }; for (const l of [s.summons, s.towers, s.zones] as { pos: { x: number; y: number }; _m?: number }[][]) for (const q of l) if (Math.hypot(q.pos.x - A.x, q.pos.y - A.y) > A.r + 40) { q.pos.x = near.x + (Math.random() - 0.5) * 70; q.pos.y = near.y + (Math.random() - 0.5) * 50; } if (s.towers.length > 3) s.towers.shift(); }
 
-addEventListener('mousemove', e => {
-  if (!S || !S.human) return;
-  const p = canvasPos(e);
-  if (p) S.human.input.aim = p;
-});
-
-// click-to-move: either button on open ground is a marching order
-canvas.addEventListener('mousedown', e => {
-  if (!S || !S.human || S.over || S.paused) return;
-  const p = canvasPos(e);
-  if (!p) return;
-  e.preventDefault();
-  S.human.input.moveTo = p;
-  S.renderer.clickMarker(p);
-  sfx.click();
-});
-canvas.addEventListener('contextmenu', e => e.preventDefault());
-
-function readMoveInput() {
-  if (!S || !S.human) return;
-  const input = S.human.input;
-  let x = 0, y = 0;
-  if (keys.has('a') || keys.has('arrowleft')) x -= 1;
-  if (keys.has('d') || keys.has('arrowright')) x += 1;
-  if (keys.has('w') || keys.has('arrowup')) y -= 1;
-  if (keys.has('s') || keys.has('arrowdown')) y += 1;
-  input.move = { x, y };
+// ------------------------------------------------------------------ audio + events
+let evCount = 0;
+function handle(evs: GameEvent[]) {
+  if (!evs.length || !g) return; view.consume(evs); const loud = phase === 'match' || phase === 'select' || phase === 'over'; if (loud) { voice.events(evs, g, me); const p = human(); evCount = 0; for (const e of evs) { if (evCount > 40) break; for (const s of soundsFor(e, { player: me, team: (p?.team ?? view.team) as TeamId, game: g })) { evCount++; audio.play(s.name, s); } } }
+  if (phase === 'match') { ui.events(evs); for (const e of evs) { if (e.t === 'dmg' && e.target === 'hero' && e.id === me && e.amount > 12) { portrait.hurt = Math.min(1, portrait.hurt + e.amount / 160); if (e.amount > 40) portrait.react('hit'); } if (e.t === 'clashStart') { audio.setMusic('clash', 1); speed = 1; fetchCam(); } if (e.t === 'clashEnd') { fetchCam(); speed = settings.speed; audio.setMusic('battle', 0.4); } if (e.t === 'bossSpawn') audio.setMusic('siege', 1); if (e.t === 'bossSlain' || e.t === 'bossBreach') audio.setMusic('battle', 0.5); if (e.t === 'win') finish(e.team); } }
 }
+/** the battle moved your champion: the camera goes with him, whatever the setting */
+function fetchCam() { loose = false; if (me >= 0) view.home(settings.camera !== 'free', 1.6); }
+function finish(team: number) { if (phase !== 'match') return; phase = 'over'; overAt = performance.now(); const won = me < 0 || team === (human()?.team ?? 0); audio.setMusic(won ? 'victory' : 'defeat', 1); slow = 0.35; view.cam.mode = 'free'; const lose = team === 0 ? 1 : 0; view.cam.x = lose ? 18 : -18; view.cam.z = 14; for (const h of view.heroes.values()) if (h.alive) h.anim.setBase(h.team === team ? 'victory' : 'stun'); if (me >= 0) setTimeout(() => voice.say(me, won ? 'victory' : 'defeat', 2), 1300); const s = g!; setTimeout(() => { if (phase === 'over') ui.ended(s, won); }, 4200); }
 
-// ----------------------------------------------------------- event sounds
-
-function playEventSfx(events: GameEvent[], humanTeam: TeamId, humanId: number) {
-  for (const e of events) {
-    switch (e.t) {
-      case 'dmg':
-        if (e.target === 'hero') sfx.hit();
-        break;
-      case 'death': {
-        if (e.tier === 3) sfx.bigDeath(); else sfx.death();
-        break;
-      }
-      case 'cast': e.ult ? sfx.ult() : sfx.cast(); break;
-      case 'impact':
-        if (e.kind === 'explode' || e.kind === 'slam' || e.kind === 'collapse' || e.kind === 'anvilhit') sfx.explode();
-        else if (e.kind === 'roar') sfx.heroDeath();
-        else if (e.kind === 'bolt') sfx.cast();
-        break;
-      case 'send': if (e.team === humanTeam) sfx.horn(); break;
-      case 'income': if (e.player === humanId) sfx.income(); break;
-      case 'gold': if (e.player === humanId && e.pos) sfx.coin(); break;
-      case 'levelup': if (e.player === humanId) sfx.levelup(); break;
-      case 'forge': sfx.forge(); break;
-      case 'buy': break;
-      case 'sell':
-        if (e.player === humanId) ui.toast(`Sold for ${e.refund}g`);
-        break;
-      case 'castleHit': sfx.castleHit(); break;
-      case 'volley': sfx.volley(); break;
-      case 'repair': if (e.team === humanTeam) sfx.repair(); break;
-      case 'upgrade': sfx.upgrade(); break;
-      case 'heroDeath': sfx.heroDeath(); break;
-      case 'heroSpawn': if (e.team === humanTeam) sfx.heroSpawn(); break;
-      case 'underdog': if (e.on) sfx.underdog(); break;
-      case 'twilight': sfx.twilight(); break;
-      case 'clashWarn': sfx.horn(); break;
-      case 'clashStart': sfx.ult(); break;
-      case 'clashKO': sfx.heroDeath(); break;
-      case 'clashEnd': if (e.winner === humanTeam) sfx.victory(); else if (e.winner >= 0) sfx.defeat(); break;
-      case 'bossWarn': sfx.horn(); break;
-      case 'bossSpawn': sfx.twilight(); break;
-      case 'bossSlain': sfx.bigDeath(); if (e.team === humanTeam) sfx.victory(); break;
-      case 'bossBreach': sfx.castleHit(); if (e.team === humanTeam) sfx.defeat(); break;
-      case 'tower': if (e.team === humanTeam) sfx.forge(); break;
-      case 'runeGet': if (e.player === humanId) { e.kind === 'bounty' ? sfx.income() : sfx.levelup(); } break;
-      case 'forgeMastery': if (e.complete) sfx.victory(); break;
-      case 'deny': if (e.player === humanId) ui.toast(e.msg); break;
-    }
-  }
+// ------------------------------------------------------------------ frame
+function cinematic(dt: number, t: number) { // menu / spectator director: drift toward the thick of it
+  const c = view.cam; if (loose && phase === 'match') return; if (phase === 'match' && watchId >= 0) { const h = view.heroes.get(watchId); if (h) { c.x = h.vx; c.z = h.vz - 1; return; } } let bx = -18, bz = 6, bw = -1; if (g?.clashPhase === 'active') { bx = 0; bz = 1; } else for (const h of view.heroes.values()) { let w = h.alive ? 1 : 0, n = 0; for (const u of view.units.values()) if (Math.hypot(u.vx - h.vx, u.vz - h.vz) < 9) n += 1 + u.big; w += n; if ((h as any)._w !== undefined) w += (h as any)._w; if (w > bw) { bw = w; bx = h.vx; bz = h.vz; (h as any).best = t; } } const s = Math.min(1, dt * (phase === 'menu' ? 0.35 : 0.9)); c.x += (bx - c.x) * s; c.z += (Math.min(15, Math.max(-11, bz - 2)) - c.z) * s;
+  if (phase === 'menu') { c.pitch = (40 + 5 * Math.sin(t * 0.07)) * Math.PI / 180; c.yaw = 0.35 * Math.sin(t * 0.05); c.want = 23 + 4 * Math.sin(t * 0.06 + 1); }
 }
-
-// ------------------------------------------------------------------- loop
-
-let lastFrame = performance.now();
-
 function frame(now: number) {
-  requestAnimationFrame(frame);
-  const realDt = Math.min(0.1, (now - lastFrame) / 1000);
-  lastFrame = now;
-  fitScreen();
-  if (!S) return;
-  const sess = S;
-  const g = sess.g;
-
-  if (!sess.paused && !g.over) {
-    readMoveInput();
-    let budget = realDt * sess.speed;
-    let steps = 0;
-    while (budget > 0 && steps < 16 && !g.over) {
-      const dt = Math.min(C.DT, budget);
-      for (const pl of allPlayers(g)) if (pl.ai) aiThink(g, pl);
-      step(g, dt);
-      budget -= dt;
-      steps++;
-    }
-  }
-
-  const events = g.events;
-  g.events = [];
-  if (events.length > 0) {
-    sess.renderer.consume(events, g, sess.viewTeam);
-    playEventSfx(events, sess.human ? sess.human.team : 0, sess.human ? sess.human.id : -1);
-    for (const e of events) {
-      if (e.t === 'win' && !sess.over) finishGame();
-      if ((e.t === 'upgrade' || e.t === 'forge') && sess.human && e.team === sess.human.team) ui.refreshPanel();
-    }
-  }
-
-  sess.renderer.draw(g, realDt, sess.viewTeam);
-  ui.updateHud(g);
-
-  if (sess.over && performance.now() - sess.endShownAt > 1600 && document.getElementById('screen-end')!.classList.contains('hidden')) {
-    const again = () => {
-      startGame(sess.mode, sess.difficulty, sess.teamSize, sess.heroId, sess.loadout);
-    };
-    ui.showEnd(g, sess.human ? sess.human.team : 0, sess.spectate, again, () => {
-      S = null;
-      ui.screen('menu');
-    });
-  }
+  requestAnimationFrame(frame); const real = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (holding) return; frameMs += (real * 1000 - frameMs) * 0.05; resize(); const t = now / 1000; voice.now = t;
+  if (phase === 'over') slow += (0.6 - slow) * real * 0.3; else slow = 1; const run = g && !paused && (phase === 'match' || phase === 'menu' || phase === 'select' || (phase === 'over' && !g.over)); if (phase === 'match') { input.update(real); const dead = !!human()?.hero.dead; if (wasDead && !dead && view.cam.mode === 'free') fetchCam(); wasDead = dead; }
+  if (g && run) { acc += real * (phase === 'match' ? speed : 1) * slow * (view.fx.stop > 0 ? 0.06 : 1); let n = 0; while (acc >= C.DT && n < 10) { acc -= C.DT; n++; if (!step(g)) return; if (g.over && phase === 'menu') { attract(); return; } } if (n >= 10) acc = 0; }
+  if (phase === 'menu' || (phase === 'match' && me < 0) ) cinematic(real, t); if (phase === 'select' && show) { const c = view.cam, h = show.h.set.m.height; const k = Math.min(1, real * 3); c.fx += (show.h.vx * 0.5 - c.fx) * k; c.fz += (show.h.vz * 0.5 + 0.1 - c.fz) * k; const busy = !!(g && (E.allPlayers(g)[0].hero.cast || g.zones.length || g.projectiles.length || E.allPlayers(g)[0].hero.motion)); c.dist += ((busy ? 13.5 : 7.4 + (h - 2) * 2.4) - c.dist) * Math.min(1, real * 2.2); c.pitch += (((busy ? 30 : 13) * Math.PI) / 180 - c.pitch) * Math.min(1, real * 2.2); c.yaw = 0.16 * Math.sin(t * 0.3); }
+  try {
+    view.cam.shakeOn = settings.shake; view.frame(paused ? 0 : real * (phase === 'match' ? speed : 1) * slow, g ? Math.min(1, acc / C.DT) : 1);
+    if ((phase === 'match' || phase === 'over') && me >= 0) { const r = ui.portrait(), p = human(); if (r && p) { portrait.dead = p.hero.dead; const k = view.stage.w / innerWidth; portrait.draw(real, [Math.round(r.left * k), Math.round((innerHeight - r.bottom) * k), Math.round(r.width * k), Math.round(r.height * k)]); } }
+    badFrames = 0; watch(real);
+  } catch (e) { if (!badFrames++) { console.error(e); note('drawing error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } if (badFrames > 40) relight('drawing kept failing'); }
+  ui.frame(phase === 'match' ? g : null, real); if (g && phase === 'match') { const h = view.heroes.get(me) ?? null, c = view.cam; audio.setListener(h ? h.vx * 26 + 800 : c.fx * 26 + 800, (h ? h.vz : c.fz) * 26 + 640); if (g.clashPhase !== 'active' && g.bossPhase !== 'active') { const tm = view.team; let v = 0; for (const u of g.units) if (u.lane === tm && u.hp > 0) v += u.levy ? 6 : 20; const low = 1 - g.teams[tm].castleHp / g.teams[tm].castleMaxHp; audio.setMusic('battle', Math.min(1, 0.12 + v / 900 + low * 0.45)); } }
+  if (settings.quality === 'auto') pace(real, t);
 }
-requestAnimationFrame(frame);
+/** one step of the rules, with everything that listens to it. A fault in one step is noted and skipped, never fatal */
+function step(s: GameState): boolean {
+  try { view.beforeStep(); if (show) showStep(s); think(s); E.step(s, C.DT); const ev = s.events; s.events = []; handle(ev); if (g !== s) return false; view.afterStep(); } catch (e) { if (faults++ < 5) { console.error(e); note('rule error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } s.events = []; } return g === s;
+}
+/** Auto picture: sharper while there is time to spare, softer when there is not, and no going back and forth */
+function pace(real: number, t: number) { autoT += real; if (autoT < 2.5) return; autoT = 0; const v = view; if (frameMs > 21 && v.renderScale > 0.55) { v.renderScale = Math.max(0.55, v.renderScale - 0.1); calm = t + 60; } else if (frameMs < 17.4 && v.renderScale < 1 && t > calm) { v.renderScale = Math.min(1, v.renderScale + 0.1); calm = t + 8; } if (v.renderScale <= 0.55 && frameMs > 28) heavy++; }
+let rw = 0, rh = 0, rs = 0; function resize() { const w = innerWidth, h = innerHeight; if (w === rw && h === rh && rs === view.renderScale) return; rw = w; rh = h; rs = view.renderScale; view.resize(w, h, devicePixelRatio || 1); }
 
-// debug handle (used by the verification harness; harmless in production)
-(window as any).__hlw = {
-  get state() { return S; },
-  start: startGame,
-  // drive the sim manually when rAF is throttled (headless preview)
-  tick(n = 60) {
-    if (!S) return 0;
-    const g = S.g;
-    for (let i = 0; i < n && !g.over; i++) {
-      for (const pl of allPlayers(g)) if (pl.ai) aiThink(g, pl);
-      step(g, C.DT);
-      const events = g.events; g.events = [];
-      if (events.length) { S.renderer.consume(events, g, S.viewTeam); }
-    }
-    S.renderer.draw(g, 0.016, S.viewTeam);
-    ui.updateHud(g);
-    return g.t;
-  },
+// ------------------------------------------------------------------ host for the UI
+const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
+const host: Host = {
+  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality); view.renderScale = 1; if (t !== tier) { tier = t; relight(''); } } },
+  graphics: () => ({ line: `${['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars 1.0, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
+  start(o) { view.end(); if (heavy > 3 && tier > 0 && settings.quality === 'auto') { heavy = 0; tier = (tier - 1) as 0 | 1; note('too slow, lowering detail'); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
+  pause(on) { paused = on && phase === 'match'; audio.duck(paused); }, isPaused: () => paused,
+  send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
+  peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
+  camera(m) { const s = settings, to = m ?? (s.camera === 'lock' ? unlocked : 'lock'); if (to !== 'lock') unlocked = to; s.camera = to; host.saveSettings(); if (phase !== 'match' || me < 0) return; if (to !== 'free') view.home(true); ui.note({ lock: 'Camera locked on your champion', follow: 'Camera follows you. Push the edge of the screen to look around', free: 'Camera free. Push the edge of the screen to move it, hold Space for your champion' }[to]); },
+  thumb: (m, k) => thumbs.get(m, k), icon: iconFor, sfx: n => audio.play(n === 'tip' ? 'open' : n, { bus: 'ui' }),
+  showcase(id, load) { if (id) { phase = 'select'; if (!show) view.end(); showcase(id, load); } else if (phase === 'select') { showcase(null); phase = 'menu'; attract(); } }, previewAbility(ab) { const p = g && show ? E.allPlayers(g)[0] : null; if (!p || !show) return; const H = HERO_BY_ID[show.id], s = H.ult.id === ab ? 3 : H.slots.findIndex(q => q.some(a => a.id === ab)); if (s < 0) return; if (s < 3) p.hero.loadout[s] = ab; p.hero.cds = [0, 0, 0, 0]; p.hero.channel = null; p.gold = 9999; p.input.aim = { x: C.CLASH_ARENA.x + 95, y: C.CLASH_ARENA.y + 95 }; p.input.moveTo = null; p.input.cast[s] = true; }, poke() { voice.poke(me); if (phase === 'match') portrait.react('taunt'); },
+  minimapSeek(x, y, order) { if (order) orders(p => { p.input.moveTo = { x, y }; p.input.attackTarget = -1; }, undefined); else { loose = true; view.pan(0, 0, 0); view.seek((x - 800) / 26, (y - 640) / 26); } },
 };
+const iconCache = new Map<string, HTMLCanvasElement>(), ALIAS: Record<string, string> = { forge: 'repair', council: 'kingscrown', muster: 'drum', horde: 'levy', keep: 'keep2' };
+function iconFor(id: string): HTMLCanvasElement { let c = iconCache.get(id); if (!c) { c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!, i = icons?.map[id] ?? icons?.map[ALIAS[id]]; if (icons && i !== undefined) { const s = icons.s; x.drawImage(icons.img as any, (i % icons.n) * s, Math.floor(i / icons.n) * s, s, s, 0, 0, 128, 128); } else { x.scale(4 / 3, 4 / 3); const gr = x.createRadialGradient(48, 36, 6, 48, 48, 66); gr.addColorStop(0, '#7a5a3a'); gr.addColorStop(1, '#1d1412'); x.fillStyle = gr; x.fillRect(0, 0, 96, 96); x.fillStyle = '#f0d9a8'; x.font = '700 34px "Alegreya Sans SC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(id.slice(0, 2).toUpperCase(), 48, 50); } iconCache.set(id, c); } const k = document.createElement('canvas'); k.width = k.height = 96; k.getContext('2d')!.drawImage(c, 0, 0); return k; }
+
+// ------------------------------------------------------------------ boot
+async function boot() {
+  audio = new AudioBank(); ui = createUi($('ui'), host); ui.loading(0.02, 'Opening the gates'); document.getElementById('boot')?.remove(); pack = await loadPack(p => ui.loading(p, 'Mustering the horde')); for (const k in pack) if (k.startsWith('fonts/')) { const [fam, w] = k.slice(6).split('|'); try { const f = new FontFace(fam, pack[k], { weight: String(parseInt(w)), style: w.endsWith('i') ? 'italic' : 'normal' }); await f.load(); document.fonts.add(f); } catch { /* fallback font */ } }
+  if (pack['icons/icons.json']) { const j = JSON.parse(new TextDecoder().decode(pack['icons/icons.json'])), f = Object.keys(pack).find(k => /icons\/.*\.(webp|png|jpg)$/.test(k)); if (f) icons = { ...j, img: await createImageBitmap(new Blob([pack[f]])) }; }
+  ui.loading(0.84, 'Waking the champions'); await new Promise(r => setTimeout(r, 30)); const files: Record<string, ArrayBuffer> = {}; for (const k in pack) if (k.startsWith('models/')) files[k.slice(7)] = pack[k]; const data = await Bank.decode(files); models = data; tier = tierOf(settings.quality); raise(canvas);
+  voice = new Voice(view, s => { portrait.talk = Math.min(3, 0.4 + s.length * 0.05); }); voice.on = settings.barks;
+  input = new Input(document.body, { view, ui, settings, player: human, game: () => g, send: host.send, useActive: () => { const p = human(); if (!p) return; const i = p.hero.items.findIndex(it => it && (E as any).itemHasActive?.(it.defId)); if (i >= 0) p.input.useItem[i] = true; }, togglePeek: on => host.peek(on), lock: () => host.camera(), roam: on => { if (me < 0 && (!on || watchId < 0)) loose = on; }, active: () => phase === 'match' && !paused }); const wake = () => audio.init(async p => pack['audio/' + p]).then(() => audio.volumes(settings)).catch(() => {}); addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
+  ui.loading(0.93, 'Lighting the braziers'); await new Promise(r => setTimeout(r, 30)); phase = 'menu'; attract(); last = performance.now(); requestAnimationFrame(frame); await new Promise(r => setTimeout(r, 60)); ui.loading(1, 'To battle'); ui.ready();
+}
+boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; d.textContent = /webgl/i.test(String(e)) ? 'This game needs WebGL 2. Try another browser or enable hardware acceleration.' : 'The gates would not open: ' + e; });
+void BARKS; void HEROES;
+(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return phase; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };

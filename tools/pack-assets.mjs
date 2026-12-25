@@ -1,0 +1,10 @@
+// Collect models, audio, icons and fonts into public/pack.bin (gzip). node tools/pack-assets.mjs
+import fs from 'fs'; import path from 'path'; import zlib from 'zlib';
+const R = path.resolve(import.meta.dirname, '..'), F = {}; const add = (k, f) => { F[k] = fs.readFileSync(f); };
+for (const f of fs.readdirSync(R + '/art/out')) if (f.endsWith('.hlm') && !f.startsWith('_')) add('models/' + f.slice(0, -4), `${R}/art/out/${f}`);
+for (const d of ['audio', 'icons']) if (fs.existsSync(`${R}/assets/${d}`)) for (const f of fs.readdirSync(`${R}/assets/${d}`)) if (/\.(mp3|json|webp|png|jpg)$/.test(f)) add(`${d}/${f}`, `${R}/assets/${d}/${f}`);
+const fonts = { 'Alegreya Sans SC|700': 'alegreya-sans-sc/files/alegreya-sans-sc-latin-700-normal', 'Alegreya Sans SC|800': 'alegreya-sans-sc/files/alegreya-sans-sc-latin-800-normal', 'Alegreya Sans|400': 'alegreya-sans/files/alegreya-sans-latin-400-normal', 'Alegreya Sans|700': 'alegreya-sans/files/alegreya-sans-latin-700-normal', 'Alegreya|600': 'alegreya/files/alegreya-latin-600-normal', 'Alegreya|600i': 'alegreya/files/alegreya-latin-600-italic', 'Almendra Display|400': 'almendra-display/files/almendra-display-latin-400-normal', 'Almendra|700': 'almendra/files/almendra-latin-700-normal' };
+for (const k in fonts) { const f = `${R}/node_modules/@fontsource/${fonts[k]}.woff2`; if (fs.existsSync(f)) add('fonts/' + k, f); else console.warn('missing font', f); }
+let off = 0; const h = {}, bufs = []; for (const k in F) { h[k] = [off, F[k].length]; off += F[k].length; bufs.push(F[k]); }
+const j = Buffer.from(JSON.stringify(h)), n = Buffer.alloc(4); n.writeUInt32LE(j.length); const raw = Buffer.concat([n, j, ...bufs]), gz = zlib.gzipSync(raw, { level: 9 }); fs.mkdirSync(R + '/public', { recursive: true }); fs.writeFileSync(R + '/public/pack.bin', gz);
+const by = {}; for (const k in F) { const g = k.split('/')[0]; by[g] = (by[g] ?? 0) + F[k].length; } console.log('pack.bin', (gz.length / 1048576).toFixed(2), 'MB from', (raw.length / 1048576).toFixed(2), 'MB', Object.entries(by).map(([a, b]) => a + ' ' + (b / 1024 | 0) + 'K').join(', '));
