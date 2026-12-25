@@ -12,7 +12,8 @@ font:400 var(--f15)/1.28 var(--sans);color:var(--bone);-webkit-font-smoothing:an
 .hlw .g{width:1em;height:1em;fill:currentColor;vertical-align:-.13em;flex:none}.hlw .gold{color:var(--gold);font-weight:800;white-space:nowrap}.hlw .gold .g,.hlw b.g .g{margin-right:.18em}
 .hlw kbd{display:inline-block;font:800 max(11px,.115rem)/1 var(--sc);min-width:1.65em;padding:.26em .4em .3em;text-align:center;color:#f6e7c4;background:linear-gradient(#4a392c,#241812);border-radius:.25em;box-shadow:0 0 0 1px #0d0705,inset 0 1px 0 #8d745a,0 .13em 0 #0d0705;white-space:nowrap}
 .hlw .pic{display:block;background:center/cover no-repeat}
-.parch{color:var(--ink);border:.15rem solid transparent;border-image:var(--a-parch) 18.75% fill/.3rem/.06rem}
+/* the plain sheet underneath hides the hairlines a browser leaves between the nine pieces of a picture frame on scaled displays */
+.parch{color:var(--ink);border:.15rem solid transparent;border-image:var(--a-parch) 18.75% fill/.3rem/.06rem;background:linear-gradient(#ddcfa0,#ddcfa0) center/calc(100% - .04rem - 3px) calc(100% - .04rem - 3px) no-repeat border-box}
 .frame{background:var(--t-panel);border:.25rem solid transparent;position:relative;border-radius:.06rem}.frame::before{content:"";position:absolute;inset:-.33rem;border:.8rem solid transparent;border-image:var(--a-frame) 33.333%/.8rem;pointer-events:none;z-index:3}
 .slim{background:var(--t-panel);border:.16rem solid transparent;position:relative;border-radius:.04rem;background-clip:border-box}.slim::before{content:"";position:absolute;inset:-.2rem;border:.34rem solid transparent;border-image:var(--a-slim) 28.333%/.34rem;pointer-events:none;z-index:1}
 .btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.08rem;min-height:.44rem;padding:.05rem .26rem .08rem!important;font:800 var(--f16)/1.1 var(--sc)!important;color:#f3e3bf!important;text-shadow:0 1px 2px #000;border:0;white-space:nowrap}

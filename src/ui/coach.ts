@@ -36,7 +36,7 @@ export class Coach {
   events(evs: GameEvent[], team: number) { for (const e of evs) if (e.t === 'telegraph' && e.tg.lane === team) this.flags.add('telegraph'); }
   private done() { if (this.cur) { this.seen.add(this.cur.id); store.set('coach', [...this.seen].join()); } this.hide(); this.hold = 2.5; }
   private place(t: Tip) {
-    const b = this.box, n = t.at ? q<Html>(this.c.root, t.at) : null, W = innerWidth, H = innerHeight, w = b.offsetWidth, h = b.offsetHeight, g = 16; if (!n || !n.getClientRects().length) { b.style.transform = `translate(${Math.round(W * 0.5 - w / 2)}px,${Math.round(H * (this.c.mid ? 0.46 : this.c.phone ? 0.3 : 0.62))}px)`; this.halo.classList.remove('on'); return; }
+    const b = this.box, n = t.at ? q<Html>(this.c.root, t.at) : null, W = innerWidth, H = innerHeight, w = b.offsetWidth, h = b.offsetHeight, g = 16; if (!n || !n.getClientRects().length) { b.style.transform = `translate(${Math.round(W * 0.5 - w / 2)}px,${Math.round(H * (this.c.phone && !this.c.mid ? 0.3 : 0.62))}px)`; this.halo.classList.remove('on'); return; }
     const r = n.getBoundingClientRect(); let x = r.left + r.width / 2 - w / 2, y = r.top - h - g; if (t.p === 'left') { x = r.left - w - g; y = r.top + Math.min(r.height / 2, 120) - h / 2; } if (t.p === 'right') { x = r.right + g; y = r.top + r.height / 2 - h / 2; } if (t.p === 'down') y = r.bottom + g; b.style.transform = `translate(${Math.round(Math.max(8, Math.min(W - w - 8, x)))}px,${Math.round(Math.max(8, Math.min(H - h - 8, y)))}px)`; const s = this.halo.style; s.width = r.width + 'px'; s.height = r.height + 'px'; s.transform = `translate(${r.left}px,${r.top}px)`; this.halo.classList.add('on');
   }
   tick(g: GameState, me: PlayerState, dt: number) {

@@ -10,10 +10,11 @@
 - **Laptop screens**: the roster no longer runs into the champion's story, item names in the Forge no longer run into each other, and the whole Council fits.
 - **Phones held upright**: your allies no longer cover the count of monsters coming at you, and long item names are not cut off.
 - A champion who fell in the Clash wore the word "Infinity" on his portrait. It now counts down to the end of the Clash.
+- Hairlines across every parchment box on displays scaled to 125% or 150%.
 
 ### Changed
 - When the Forge or the Council is open, the view slides over so your champion stands beside it instead of behind it.
-- In a narrow window the camera stands further back, so the whole width of the road stays visible.
+- In a narrow window the camera stands further back and the road is centred beside the monster panel, so its whole width stays visible.
 - On the champion screen the champion always stands in the clear part of the window.
 - What a monster does is now explained beside the monster panel, not on top of its other tiles.
 

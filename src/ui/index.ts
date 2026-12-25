@@ -22,8 +22,9 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
 
   // ------------------------------------------------------------------ size: everything hangs on the root font size
   // three layouts: the full one wherever it fits, a middle one for side panels and small windows, and one for phones
-  // an open panel hides part of the battlefield: how far the middle of what is left lies from the middle of the window (share of its width)
-  let aside = 0; const cover = () => { aside = 0; if (!root.classList.contains('docked')) return; const W = innerWidth, d = root.querySelector<HTMLElement>('.dock:not(.off)'), m = root.querySelector<HTMLElement>('.muster'), a = d ? (d.offsetLeft + d.offsetWidth) / W : 0, b = m ? 1 - m.offsetLeft / W : 0; if (a > 0 && 1 - a - b > 0.22) aside = (a - b) / 2; };
+  // panels hide part of the battlefield: how far the middle of what is left lies from the middle of the window (share of its width).
+  // An open Forge always counts; the monster panel by itself only in small windows, where it covers a good part of the road
+  let aside = 0; const cover = () => { const W = innerWidth, d = root.classList.contains('docked') ? root.querySelector<HTMLElement>('.dock:not(.off)') : null, m = root.querySelector<HTMLElement>('.muster'), a = d ? (d.offsetLeft + d.offsetWidth) / W : 0, b = m?.offsetWidth ? 1 - m.offsetLeft / W : 0; aside = a > 0 && 1 - a - b > 0.22 ? (a - b) / 2 : c.mid ? -b * 0.45 : 0; };
   const measure = () => {
     const W = innerWidth, H = innerHeight, mine = +store.get('ui', '1') || 1, full = Math.min(Math.pow(Math.min(W / 1600, H / 900), 0.8), W / 1530), small = Math.min(W, H) < 520, mid = !small && full < 0.8, col = small ? W < H : W < H * 1.08;
     scale = small ? (col ? W / 805 : Math.min(H / 690, W / 1400)) : mid ? (col ? Math.min(W / 1040, H / 1420) : Math.min(W / 1430, H / 910)) * (mine < 1 ? 0.92 : mine > 1 ? 1.04 : 1) : Math.min(Math.min(2.4, full) * Math.min(mine, Math.min(W / 1240, H / 820) / 0.8), W / 1530);
@@ -63,7 +64,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   const ui: Ui = {
     loading: (p, label) => loading.set(p, label),
     ready() { void carved.then(async () => { if (mode === 'load') { await menu.open(); mode = 'menu'; } loading.done(); warm(); }); },
-    hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); coach.reset(); log.sample(g); if (me >= 0) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
+    hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); cover(); coach.reset(); log.sample(g); if (me >= 0) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
     frame(g, dt) { tips.tick(dt); if (!g || mode !== 'match') return; c.g = g; hud.frame(g, dt); const p = c.who(); if (!p || c.me < 0) return; if ((pt += dt) > 0.12) { if (panel === 'forge') forge.tick(g, p); else if (panel === 'council') council.tick(g, p); if (!veil) coach.tick(g, p, pt); pt = 0; } },
     events(evs: GameEvent[]) { if (!c.g) return; log.events(c.g, evs); hud.events(evs); if (c.me >= 0) coach.events(evs, c.who()?.team ?? 0); for (const e of evs) if (e.t === 'win') { c.panel(null); shut(); coach.hide(); hud.announce(`${['Dawnhold', 'Duskreach'][1 - e.team]} falls`, '', c.me < 0 || e.team === (c.who()?.team ?? 0) ? 'good' : 'bad', 9, 6); } },
     ended(g, won) { mode = 'end'; shut(); hud.hide(); coach.hide(); void end.open(g, won, log); },
@@ -79,7 +80,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
     busy: () => !!veil || (!!panel && panel !== 'muster') || mode !== 'match', note: msg => { if (!veil) hud.note(msg); },
     sendKeys: HOTKEY_UNIT, curtain(title, sub = '', retry) { curt?.remove(); curt = null; if (!title) return; curt = el('curt', `<div class="crest"></div><b>${title}</b><p>${sub}</p>`); if (retry) { const b = el('btn', 'Reload the page', 'button'); b.addEventListener('click', retry); curt.append(b); } root.append(curt); },
     room: () => select.room(),
-    aside: () => (root.classList.contains('docked') ? aside : 0),
+    aside: () => aside,
   };
   return ui;
 }
