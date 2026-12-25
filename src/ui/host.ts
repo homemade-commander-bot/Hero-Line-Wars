@@ -40,6 +40,8 @@ export interface Ui {
   key(e: KeyboardEvent, down: boolean): boolean;             // first look at keys (panels, menus); true = handled
   blocksPointer(e: PointerEvent): boolean;                   // pointer is over an interactive UI element
   busy(): boolean;                                           // a menu, the Forge or the Council is open: the screen edges rest
+  room(): { x: number; top: number; bot: number; tall: boolean };  // champion select: the clear part of the screen
+  aside(): number;                                           // the Forge covers half the field: how far to move the picture so the champion stands in the clear part (share of the width)
   note(msg: string): void;                                   // one quiet line above the command bar
   sendKeys: Record<string, string>;                          // key -> monster id
   curtain(title: string | null, sub?: string, retry?: () => void): void; // covers the picture while it is being rebuilt; null lifts it

@@ -21,14 +21,21 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   const root = el('hlw'); mount.append(root); const tips = new Tips(root), doc = document.documentElement; let curt: Html | null = null, mode: 'load' | 'menu' | 'select' | 'match' | 'end' = 'load', panel: string | null = null, veil: HTMLElement | null = null, log = new Chronicle(), pt = 0, scale = 1;
 
   // ------------------------------------------------------------------ size: everything hangs on the root font size
-  const measure = () => { const W = innerWidth, H = innerHeight, m = Math.min(W, H), phone = m < 520, mine = +store.get('ui', '1') || 1; c.phone = phone; scale = phone ? (W < H ? W / 805 : Math.min(H / 690, W / 1400)) : Math.min(2.4, Math.max(0.6, Math.pow(Math.min(W / 1600, H / 900), 0.8))) * Math.min(mine, Math.min(W / 1240, H / 820) / 0.8); doc.style.fontSize = `${(scale * 100).toFixed(2)}px`; root.classList.toggle('phone', phone); root.classList.toggle('tall', W < H); hud?.relayout(); };
+  // three layouts: the full one wherever it fits, a middle one for side panels and small windows, and one for phones
+  // an open panel hides part of the battlefield: how far the middle of what is left lies from the middle of the window (share of its width)
+  let aside = 0; const cover = () => { aside = 0; if (!root.classList.contains('docked')) return; const W = innerWidth, d = root.querySelector<HTMLElement>('.dock:not(.off)'), m = root.querySelector<HTMLElement>('.muster'), a = d ? (d.offsetLeft + d.offsetWidth) / W : 0, b = m ? 1 - m.offsetLeft / W : 0; if (a > 0 && 1 - a - b > 0.22) aside = (a - b) / 2; };
+  const measure = () => {
+    const W = innerWidth, H = innerHeight, mine = +store.get('ui', '1') || 1, full = Math.min(Math.pow(Math.min(W / 1600, H / 900), 0.8), W / 1530), small = Math.min(W, H) < 520, mid = !small && full < 0.8, col = small ? W < H : W < H * 1.08;
+    scale = small ? (col ? W / 805 : Math.min(H / 690, W / 1400)) : mid ? (col ? Math.min(W / 1040, H / 1420) : Math.min(W / 1430, H / 910)) * (mine < 1 ? 0.92 : mine > 1 ? 1.04 : 1) : Math.min(Math.min(2.4, full) * Math.min(mine, Math.min(W / 1240, H / 820) / 0.8), W / 1530);
+    c.phone = small || mid; c.mid = mid; c.touch = matchMedia('(pointer: coarse)').matches; doc.style.fontSize = `${(scale * 100).toFixed(2)}px`; const on = { low: !c.phone && (scale < 0.93 || H / scale < 890), phone: c.phone, mid, small, col: c.phone && col, tall: small && col, touch: c.touch }; for (const k in on) root.classList.toggle(k, on[k as keyof typeof on]); hud?.relayout(); cover();
+  };
   let rz = 0; addEventListener('resize', () => { measure(); clearTimeout(rz); rz = window.setTimeout(() => { if (panel === 'forge') forge.layout(); void carve(scale * (devicePixelRatio || 1), root); }, 280); });
 
   const c: Ctx = {
-    host, root, tips, g: null, me: -1, watched: -1, phone: false, who: () => (c.g ? player(c.g, c.me >= 0 ? c.me : c.watched) : null), openPanel: () => panel,
+    host, root, tips, g: null, me: -1, watched: -1, phone: false, mid: false, touch: false, who: () => (c.g ? player(c.g, c.me >= 0 ? c.me : c.watched) : null), openPanel: () => panel,
     keys: () => (host.settings.controls === 'wasd' ? { ab: ['Q', 'E', 'F', 'R'], item: 'Shift', recall: 'C', rank: 'Ctrl' } : { ab: ['Q', 'W', 'E', 'R'], item: 'D', recall: 'F', rank: 'Shift' }), // Ctrl+W closes a browser tab, so Q W E R ranks with Shift
     sfx: n => { try { host.sfx(n); } catch { /* silent */ } }, deny: m => hud.deny(m), menu: () => pause(),
-    panel(n) { if (!c.g || c.me < 0) return; tips.hide(); const same = n === panel; if (panel === 'forge') forge.close(); if (panel === 'council') council.close(); root.classList.remove('mustered'); if (!n || same) { if (panel) c.sfx('close'); panel = null; root.classList.remove('docked'); return; } panel = n; c.sfx('open'); if (n === 'forge') forge.open(); else if (n === 'council') council.open(); else root.classList.add('mustered'); root.classList.toggle('docked', n !== 'muster'); },
+    panel(n) { if (!c.g || c.me < 0) return; tips.hide(); const same = n === panel; if (panel === 'forge') forge.close(); if (panel === 'council') council.close(); root.classList.remove('mustered'); if (!n || same) { if (panel) c.sfx('close'); panel = null; root.classList.remove('docked'); cover(); return; } panel = n; c.sfx('open'); if (n === 'forge') forge.open(); else if (n === 'council') council.open(); else root.classList.add('mustered'); root.classList.toggle('docked', n !== 'muster'); cover(); },
   };
   const hud = new Hud(c), forge = new Forge(c), council = new Council(c), coach = new Coach(c), loading = new Loading(root);
   measure(); const carved = (async () => { const k = scale * (devicePixelRatio || 1); await carve(k, root, true); await carve(k, root); })();
@@ -53,7 +60,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   /** pictures are drawn in quiet moments, so opening a screen never stutters */
   const warm = () => { const jobs: (() => void)[] = [...HEROES.map(h => () => void pic(host, 'bust', h.id)), ...UNITS.map(u => () => void pic(host, 'bust', u.id)), ...ITEMS.map(i => () => void pic(host, 'icon', i.id)), ...HEROES.flatMap(h => [...h.slots.flat(), h.ult].map(a => () => void pic(host, 'icon', a.id)))]; const idle: (f: () => void) => void = (window as any).requestIdleCallback?.bind(window) ?? ((f: () => void) => setTimeout(f, 40)); const go = () => { const f = jobs.shift(); if (!f) return; try { f(); } catch { /* drawn on demand later */ } idle(go); }; idle(go); };
 
-  const ui: Ui & { inset(): { left: number; right: number } } = {
+  const ui: Ui = {
     loading: (p, label) => loading.set(p, label),
     ready() { void carved.then(async () => { if (mode === 'load') { await menu.open(); mode = 'menu'; } loading.done(); warm(); }); },
     hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); coach.reset(); log.sample(g); if (me >= 0) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
@@ -66,13 +73,13 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
       if (k === 'escape') { if (e.repeat) return true; if (veil) { shut(); return true; } if (panel) { c.panel(null); return true; } if (mode === 'match') { pause(); return true; } if (mode === 'select') { host.showcase(null); toMenu(); return true; } return false; }
       if (veil) { if (k === 'n' && veil.classList.contains('vscore')) shut(); return mode === 'match' && !['tab', 'enter', ' '].includes(k); } if (mode === 'select' && k === 'enter' && document.activeElement?.tagName !== 'BUTTON') { select.enter(); return true; } if (mode !== 'match' || !c.g) return false; if (e.repeat) return ['g', 'v', 'b', 'n'].includes(k);
       const slot = c.keys().ab.map(x => x.toLowerCase()).indexOf(k), wasd = host.settings.controls === 'wasd'; if (slot >= 0 && c.me >= 0 && (wasd ? e.ctrlKey || e.altKey : e.shiftKey || e.altKey || e.ctrlKey)) { if (host.rankUp(slot)) c.sfx('rankup'); return true; } if (e.ctrlKey || e.metaKey || e.altKey) return false;
-      if (k === 'n') { scores(); return true; } if (c.me < 0) return false; if (k === 'g') { c.panel('forge'); return true; } if (k === 'v') { c.panel('council'); return true; } if (k === 'b') { if (c.phone) c.panel('muster'); else { const b = hud.board; b.classList.remove('hl'); void b.clientWidth; b.classList.add('hl'); } return true; } return false;
+      if (k === 'n') { scores(); return true; } if (c.me < 0) return false; if (k === 'g') { c.panel('forge'); return true; } if (k === 'v') { c.panel('council'); return true; } if (k === 'b') { if (c.phone && !c.mid) c.panel('muster'); else { const b = hud.board; b.classList.remove('hl'); void b.clientWidth; b.classList.add('hl'); } return true; } return false;
     },
     blocksPointer: e => { const t = e.target as Node | null; return t instanceof Node && t !== root && root.contains(t); },
     busy: () => !!veil || (!!panel && panel !== 'muster') || mode !== 'match', note: msg => { if (!veil) hud.note(msg); },
     sendKeys: HOTKEY_UNIT, curtain(title, sub = '', retry) { curt?.remove(); curt = null; if (!title) return; curt = el('curt', `<div class="crest"></div><b>${title}</b><p>${sub}</p>`); if (retry) { const b = el('btn', 'Reload the page', 'button'); b.addEventListener('click', retry); curt.append(b); } root.append(curt); },
-    /** share of the screen covered by an open panel, for a camera that wants to keep the champion in the clear part */
-    inset: () => ({ left: root.classList.contains('docked') ? (panel === 'forge' ? 7.2 : 5.9) * scale * 100 / innerWidth : 0, right: 0 }),
+    room: () => select.room(),
+    aside: () => (root.classList.contains('docked') ? aside : 0),
   };
   return ui;
 }

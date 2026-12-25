@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.0.1] - 2026-12-25
+
+**Sharp and in shape**: the picture stays sharp, and the game fits every window.
+
+### Fixed
+- **The picture no longer turns blurry for nothing.** Auto lowered the sharpness whenever the frame rate was low, even when a browser, a battery saver or a window in the background was only limiting it. It now asks the graphics card how long a frame really takes, and gives up sharpness only when that is what holds the game back.
+- **Side panels and small windows have a layout of their own.** Between phone and full screen everything used to shrink until it was unreadable, the Forge most of all. Now the text keeps its size, the monster panel stays in view, and the Forge, the Council, the champion screen, the settings and the scoreboard rearrange themselves.
+- **Laptop screens**: the roster no longer runs into the champion's story, item names in the Forge no longer run into each other, and the whole Council fits.
+- **Phones held upright**: your allies no longer cover the count of monsters coming at you, and long item names are not cut off.
+- A champion who fell in the Clash wore the word "Infinity" on his portrait. It now counts down to the end of the Clash.
+
+### Changed
+- When the Forge or the Council is open, the view slides over so your champion stands beside it instead of behind it.
+- In a narrow window the camera stands further back, so the whole width of the road stays visible.
+- On the champion screen the champion always stands in the clear part of the window.
+- What a monster does is now explained beside the monster panel, not on top of its other tiles.
+
 ## [1.0.0] - 2026-12-25
 
 **Into the Vale**: the game rebuilt in 3D, with a new economy, a new forge and champions made from scratch.

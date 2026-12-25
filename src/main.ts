@@ -13,6 +13,7 @@ import { ActorSet } from './view/actors';
 import { Input } from './input';
 import { Voice } from './voice';
 import { createUi } from './ui';
+import { GpuTimer, Pace } from './view/pace';
 import type { Host, MatchOpts, Settings, Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
 import { soundsFor } from './audio/map';
@@ -25,13 +26,13 @@ const canvas = $('gl') as HTMLCanvasElement, over = $('over') as HTMLCanvasEleme
 type Phase = 'boot' | 'menu' | 'select' | 'match' | 'over';
 
 let pack: Pack, view: GameView, ui: Ui, audio: AudioBank, input: Input, voice: Voice, portrait: Portrait, thumbs: Thumbs, icons: { img: ImageBitmap | HTMLImageElement; map: Record<string, number>; n: number; s: number } | null = null;
-let g: GameState | null = null, me = -1, phase: Phase = 'boot', paused = false, acc = 0, last = 0, opts: MatchOpts | null = null, speed = 1, overAt = 0, watchId = -1, frameMs = 16, autoT = 0; const rnd = Math.random;
+let g: GameState | null = null, me = -1, phase: Phase = 'boot', paused = false, acc = 0, last = 0, opts: MatchOpts | null = null, speed = 1, overAt = 0, watchId = -1; const rnd = Math.random;
 let show: { h: HeroV; id: string; load: string[]; idle: number } | null = null, slow = 1;
 const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p => p.id === me) ?? null : null);
 
 // ------------------------------------------------------------------ the picture: built once, and rebuilt from the running match if the browser ever loses it
 let loose = false, wasDead = false, unlocked: 'follow' | 'free' = settings.camera === 'free' ? 'free' : 'follow'; // loose = a spectator moved the camera by hand
-let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, lit = false, badFrames = 0, faults = 0, heavy = 0, calm = 0, shownQuality = settings.quality;
+let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, lit = false, badFrames = 0, faults = 0, shownQuality = settings.quality, card: GpuTimer; const auto = new Pace(); let away = false; document.addEventListener('visibilitychange', () => { away = true; });
 const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : small() ? 0 : 2);
 const gfxLog: string[] = (() => { try { return JSON.parse(localStorage.getItem('hlw1.gfx') ?? '[]'); } catch { return []; } })();
 function note(s: string) { gfxLog.push(`${new Date().toISOString().slice(0, 16)}  ${phase}${g ? ' ' + Math.floor(g.t / 60) + ':' + String(Math.floor(g.t % 60)).padStart(2, '0') : ''}${g?.clashPhase === 'active' ? ' in a Clash' : ''}  ${s}`.slice(0, 400)); while (gfxLog.length > 12) gfxLog.shift(); try { localStorage.setItem('hlw1.gfx', JSON.stringify(gfxLog)); } catch { /* private mode */ } }
@@ -39,7 +40,7 @@ function gpu(): string { try { const c = view.stage.r.getContext(), x = c.getExt
 function raise(cv: HTMLCanvasElement) {
   const v = new GameView(cv, over, models, tier); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view === v) relight('the browser dropped the graphics context'); });
   for (const n in models) if (!HERO_BY_ID[n]) v.bank.crowd(n); portrait = new Portrait(v.stage); if (thumbs) thumbs.move(v.stage); else thumbs = new Thumbs(v.stage, models); v.numbers = settings.numbers; v.onSfx = (n, at, gain) => { if (phase !== 'menu') audio.play(n, at ? { x: at[0] * 26 + 800, y: at[2] * 26 + 640, gain } : { gain }); };
-  view = v; lit = false; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
+  view = v; card = new GpuTimer(v.stage.r.getContext() as WebGL2RenderingContext); v.renderScale = auto.scale; lit = false; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
 }
 /** put the running game back on a fresh picture */
 function repaint(from: GameView) {
@@ -95,32 +96,31 @@ function cinematic(dt: number, t: number) { // menu / spectator director: drift 
   if (phase === 'menu') { c.pitch = (40 + 5 * Math.sin(t * 0.07)) * Math.PI / 180; c.yaw = 0.35 * Math.sin(t * 0.05); c.want = 23 + 4 * Math.sin(t * 0.06 + 1); }
 }
 function frame(now: number) {
-  requestAnimationFrame(frame); const real = Math.max(0, Math.min(0.1, (now - last) / 1000 || 0.016)); last = now; if (holding) return; frameMs += (real * 1000 - frameMs) * 0.05; resize(); const t = now / 1000; voice.now = t;
+  requestAnimationFrame(frame); const began = performance.now(), gap = (now - last) / 1000, real = Math.max(0, Math.min(0.1, gap || 0.016)); last = now; if (holding) return; resize(); const t = now / 1000; voice.now = t;
   if (phase === 'over') slow += (0.6 - slow) * real * 0.3; else slow = 1; const run = g && !paused && (phase === 'match' || phase === 'menu' || phase === 'select' || (phase === 'over' && !g.over)); if (phase === 'match') { input.update(real); const dead = !!human()?.hero.dead; if (wasDead && !dead && view.cam.mode === 'free') fetchCam(); wasDead = dead; }
   if (g && run) { acc += real * (phase === 'match' ? speed : 1) * slow * (view.fx.stop > 0 ? 0.06 : 1); let n = 0; while (acc >= C.DT && n < 10) { acc -= C.DT; n++; if (!step(g)) return; if (g.over && phase === 'menu') { attract(); return; } } if (n >= 10) acc = 0; }
-  if (phase === 'menu' || (phase === 'match' && me < 0) ) cinematic(real, t); if (phase === 'select' && show) { const c = view.cam, h = show.h.set.m.height; const k = Math.min(1, real * 3); c.fx += (show.h.vx * 0.5 - c.fx) * k; c.fz += (show.h.vz * 0.5 + 0.1 - c.fz) * k; const busy = !!(g && (E.allPlayers(g)[0].hero.cast || g.zones.length || g.projectiles.length || E.allPlayers(g)[0].hero.motion)); c.dist += ((busy ? 13.5 : 7.4 + (h - 2) * 2.4) - c.dist) * Math.min(1, real * 2.2); c.pitch += (((busy ? 30 : 13) * Math.PI) / 180 - c.pitch) * Math.min(1, real * 2.2); c.yaw = 0.16 * Math.sin(t * 0.3); }
+  if (phase === 'menu' || (phase === 'match' && me < 0) ) cinematic(real, t); if (phase === 'select' && show) { const c = view.cam, h = show.h.set.m.height; const k = Math.min(1, real * 3); c.fx += (show.h.vx * 0.5 - c.fx) * k; c.fz += (show.h.vz * 0.5 + 0.1 - c.fz) * k; const busy = !!(g && (E.allPlayers(g)[0].hero.cast || g.zones.length || g.projectiles.length || E.allPlayers(g)[0].hero.motion)); const m = ui.room(), clear = Math.max(0.15, m.bot - m.top), wide = 2.7 / (0.6115 * Math.max(0.3, view.stage.cam.aspect)), far = !m.tall ? (busy ? 13.5 : 7.4 + (h - 2) * 2.4) : Math.max(wide, busy ? Math.min(25, 7 / clear) : (1.83 * h) / clear), see = 0.6115 * far; c.dist += (far - c.dist) * Math.min(1, real * 2.2); c.look += ((!m.tall ? 0.9 : busy ? ((m.top + m.bot) / 2 - 0.5) * see : (m.bot - 0.5) * see) - c.look) * Math.min(1, real * 2.2); c.pitch += (((busy ? 30 : 13) * Math.PI) / 180 - c.pitch) * Math.min(1, real * 2.2); c.yaw = 0.16 * Math.sin(t * 0.3); }
   try {
-    view.cam.shakeOn = settings.shake; view.frame(paused ? 0 : real * (phase === 'match' ? speed : 1) * slow, g ? Math.min(1, acc / C.DT) : 1);
+    view.cam.shakeOn = settings.shake; view.cam.aside = phase === 'match' ? ui.aside() : phase === 'select' ? ui.room().x : 0; if (phase !== 'select') view.cam.look = 0.9; card.read(); card.begin(t); view.frame(paused ? 0 : real * (phase === 'match' ? speed : 1) * slow, g ? Math.min(1, acc / C.DT) : 1);
     if ((phase === 'match' || phase === 'over') && me >= 0) { const r = ui.portrait(), p = human(); if (r && p) { portrait.dead = p.hero.dead; const k = view.stage.w / innerWidth; portrait.draw(real, [Math.round(r.left * k), Math.round((innerHeight - r.bottom) * k), Math.round(r.width * k), Math.round(r.height * k)]); } }
-    badFrames = 0; watch(real);
-  } catch (e) { if (!badFrames++) { console.error(e); note('drawing error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } if (badFrames > 40) relight('drawing kept failing'); }
+    card.end(); badFrames = 0; watch(real);
+  } catch (e) { card.end(); if (!badFrames++) { console.error(e); note('drawing error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } if (badFrames > 40) relight('drawing kept failing'); }
   ui.frame(phase === 'match' ? g : null, real); if (g && phase === 'match') { const h = view.heroes.get(me) ?? null, c = view.cam; audio.setListener(h ? h.vx * 26 + 800 : c.fx * 26 + 800, (h ? h.vz : c.fz) * 26 + 640); if (g.clashPhase !== 'active' && g.bossPhase !== 'active') { const tm = view.team; let v = 0; for (const u of g.units) if (u.lane === tm && u.hp > 0) v += u.levy ? 6 : 20; const low = 1 - g.teams[tm].castleHp / g.teams[tm].castleMaxHp; audio.setMusic('battle', Math.min(1, 0.12 + v / 900 + low * 0.45)); } }
-  if (settings.quality === 'auto') pace(real, t);
+  if (settings.quality === 'auto' && auto.step(t, gap, performance.now() - began, card.ms, document.hasFocus() && !away) !== view.renderScale) { view.renderScale = auto.scale; card.forget(); } away = false;
 }
 /** one step of the rules, with everything that listens to it. A fault in one step is noted and skipped, never fatal */
 function step(s: GameState): boolean {
   try { view.beforeStep(); if (show) showStep(s); think(s); E.step(s, C.DT); const ev = s.events; s.events = []; handle(ev); if (g !== s) return false; view.afterStep(); } catch (e) { if (faults++ < 5) { console.error(e); note('rule error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } s.events = []; } return g === s;
 }
 /** Auto picture: sharper while there is time to spare, softer when there is not, and no going back and forth */
-function pace(real: number, t: number) { autoT += real; if (autoT < 2.5) return; autoT = 0; const v = view; if (frameMs > 21 && v.renderScale > 0.55) { v.renderScale = Math.max(0.55, v.renderScale - 0.1); calm = t + 60; } else if (frameMs < 17.4 && v.renderScale < 1 && t > calm) { v.renderScale = Math.min(1, v.renderScale + 0.1); calm = t + 8; } if (v.renderScale <= 0.55 && frameMs > 28) heavy++; }
 let rw = 0, rh = 0, rs = 0; function resize() { const w = innerWidth, h = innerHeight; if (w === rw && h === rh && rs === view.renderScale) return; rw = w; rh = h; rs = view.renderScale; view.resize(w, h, devicePixelRatio || 1); }
 
 // ------------------------------------------------------------------ host for the UI
 const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
 const host: Host = {
-  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality); view.renderScale = 1; if (t !== tier) { tier = t; relight(''); } } },
-  graphics: () => ({ line: `${['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars 1.0, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
-  start(o) { view.end(); if (heavy > 3 && tier > 0 && settings.quality === 'auto') { heavy = 0; tier = (tier - 1) as 0 | 1; note('too slow, lowering detail'); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
+  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality); auto.reset(); view.renderScale = 1; if (t !== tier) { tier = t; relight(''); } } },
+  graphics: () => ({ line: `${['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars 1.0, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
+  start(o) { view.end(); if (auto.heavy > 3 && tier > 0 && settings.quality === 'auto') { auto.reset(); tier = (tier - 1) as 0 | 1; note('too slow, lowering detail'); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
   pause(on) { paused = on && phase === 'match'; audio.duck(paused); }, isPaused: () => paused,
   send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
   peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
@@ -143,4 +143,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; d.textContent = /webgl/i.test(String(e)) ? 'This game needs WebGL 2. Try another browser or enable hardware acceleration.' : 'The gates would not open: ' + e; });
 void BARKS; void HEROES;
-(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return phase; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };
+(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return phase; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, get pace() { return { sharp: view.renderScale, ms: auto.ms, page: auto.work, card: card.ms, heavy: auto.heavy, focus: document.hasFocus() }; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };

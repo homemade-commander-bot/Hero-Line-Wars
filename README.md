@@ -111,4 +111,6 @@ These run on Linux or WSL from the project folder. They need Python with Playwri
 | `python3 tools/stress.py --hero maelis --minutes 9 --team 3` | a whole match through the real frame loop with a clumsy player: exceptions, bad numbers, leaks |
 | `python3 tools/camtest.py` | the camera with a real mouse: edges, corners, Space, lock, map, the Clash |
 | `python3 tools/hands.py` | mouse and keyboard, shop, council, pause, end of a match |
+| `python3 tools/sizes.py` | every screen at 27 window sizes, measured: no text on text, nothing cut off or half hidden |
+| `node tools/pacetest.mjs` | the Auto picture on sixteen imaginary computers: sharp when only the frame rate is limited, softer when the card is slow |
 | `python3 tools/filetest.py` | the single-file build opened straight from disk |
