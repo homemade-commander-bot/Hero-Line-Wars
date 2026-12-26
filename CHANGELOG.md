@@ -1,5 +1,32 @@
 # Changelog
 
+## [1.1.0] - 2026-12-25
+
+**See them coming**: a HUD a third of its old size, keys no browser wants, and a program of its own for Windows.
+
+### The HUD
+- **Much smaller, and out of the way.** In a full window it used to cover 40% of the picture and a quarter of the road ahead of your champion; now it is 16% and 7%. Everything keeps to the edges: a thin bar on top, and the map, your champion and the war chest along the bottom.
+- **The war chest** holds everything you spend gold on in one place: purse, next purchase, Forge, Council, and all fourteen monsters in three rows of five, with the Keep that opens the lower rows. The tall panel on the right is gone.
+- **Your own size.** `[` and `]` make the HUD smaller or larger at any time, from 60% to 150%, and Settings has a slider that shows the result while you drag it. Menus and shops have their own size.
+- Announcements are smaller, news is three lines at most, and names, bars and remarks over the champions shrink with the HUD.
+- In a side panel or a small window the whole upper part of the picture is free.
+
+### The camera
+- It stands a little further back and looks further up the road, so you see the horde earlier. The mouse wheel reaches further out, and the game remembers your zoom.
+
+### The keys
+- **No command needs Ctrl, Alt or the Windows key any more.** Learning abilities was Shift or Ctrl with `Q` `W` `E` `R`, one slip away from Ctrl+W, which closes a browser tab. Now it is `Z` `X` `C` `V`, one key for each ability.
+- `H` opens the Council (was `V`), `K` raises the Keep, and in the WASD layout `B` recalls (was `C`).
+- Hold a monster's key to keep sending.
+- If a tab is closed in the middle of a battle after all, the browser asks first. In full screen, Ctrl+W and Esc belong to the game.
+
+### The program
+- **Hero Line Wars for Windows**: a program with its own window, full screen from the start (`F11` or Settings to change that), without a browser and without internet. On laptops with two graphics chips it asks for the strong one. The source is in `desktop/`.
+
+### Fixed
+- In the WASD layout, sending three monsters with Shift also set off the item on Shift.
+- The settings ran off the bottom in low, wide windows.
+
 ## [1.0.1] - 2026-12-25
 
 **Sharp and in shape**: the picture stays sharp, and the game fits every window.

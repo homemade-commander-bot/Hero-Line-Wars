@@ -1,0 +1,43 @@
+name: Windows program
+
+# Builds the program in desktop/ on a real Windows machine, starts it and plays it with real key strokes (desktop/check.mjs).
+on:
+  push:
+    branches: [main, 'try-*']
+    paths: ['desktop/**', 'src/**', 'package.json', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: '**/package-lock.json'
+      - run: npm ci
+      - run: npm run build
+      - run: npm ci
+        working-directory: desktop
+      - run: npm run pack
+        working-directory: desktop
+      - run: npm run check
+        working-directory: desktop
+        env:
+          SOFTWARE_GL: '1' # these machines have no graphics card
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: desktop/out/*.jpg
+          retention-days: 3

@@ -1,6 +1,6 @@
 # Hero Line Wars: The Sundered Vale
 
-A 3D top-down strategy game for the browser, inspired by the classic *Hero Line Wars* custom map from Warcraft III.
+A 3D top-down strategy game for Windows and the browser, inspired by the classic *Hero Line Wars* custom map from Warcraft III.
 Two keeps, two lanes, one rule: **every monster you send at their gate raises your income for good, and every monster they send is yours to slay.**
 
 Built with TypeScript and Three.js. Every model, texture, animation, effect, icon, sound and piece of music is made by code in this repository. There are no stock assets, and nothing imitates a human voice.
@@ -15,7 +15,17 @@ npm run build:single   # dist-single/index.html, the whole game in one file
 npm run sim -- 40 knight   # AI against AI without graphics, prints a balance report
 ```
 
-Needs a browser with WebGL 2. Settings has Low, Medium, High and Auto pictures; Auto lowers the resolution by itself when frames get slow.
+**As a program of its own.** `desktop/` wraps the same game in its own window: full screen, no browser, no internet, no shortcuts that close it by accident.
+
+```bash
+npm run build                      # the game itself
+cd desktop && npm install          # once
+npm start                          # try it from here
+npm run pack                       # out/Hero Line Wars-win32-x64/Hero Line Wars.exe
+npm run check                      # start the packed program and play it with real key strokes
+```
+
+Needs a graphics card (or a browser) with WebGL 2. Settings has Low, Medium, High and Auto pictures; Auto lowers the resolution by itself when frames get slow.
 If the browser ever drops the graphics context, or the picture turns black, the match pauses, the picture is rebuilt and play goes on. Settings > *Copy report* gives you the details.
 
 ## How a match works
@@ -65,12 +75,14 @@ Tanks and bruisers hit harder the more monsters surround them, and draw monsters
 | Move | right-click | `W` `A` `S` `D` |
 | Attack | right-click a target, `A` attack-move, `S` stop | left-click |
 | Abilities, ultimate | `Q` `W` `E`, `R` (aimed at the cursor) | `Q` `E` `F`, `R` |
-| Learn an ability | `Shift` + its key | `Ctrl` + its key |
-| Item, recall | `D`, `F` | `Shift`, `C` |
+| Learn ability 1 to 4 | `Z` `X` `C` `V` | `Z` `X` `C` `V` |
+| Item, recall | `D`, `F` | `Shift`, `B` |
 
-Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (`Shift` sends three), `G` Forge, `V` Council, `N` scoreboard, `Tab` look at the enemy lane, `Esc` pause.
+Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send more; in the mouse layout `Shift` sends three), `G` Forge, `H` Council, `K` raise the Keep, `N` scoreboard, `Tab` look at the enemy lane, `[` and `]` HUD size, `F11` full screen, `Esc` pause. Nothing needs `Ctrl`, `Alt` or the Windows key, so no command can collide with a browser.
 
-**Camera.** It follows your champion. Push the mouse to any edge or corner of the screen (or drag with the middle button, or click the map) and it goes where you send it and stays there; `Space` brings it back. `L`, the button above the map, or Settings > Camera changes that: *Free* never follows by itself, *Locked* never leaves the champion. Edge speed is a slider.
+**HUD size.** `[` makes everything around the battlefield smaller, `]` larger, from 60% to 150%; Settings has a slider that shows the result while you drag it. Menus and shops have a size of their own.
+
+**Camera.** It follows your champion. Push the mouse to any edge or corner of the screen (or drag with the middle button, or click the map) and it goes where you send it and stays there; `Space` brings it back. `L`, the button above the map, or Settings > Camera changes that: *Free* never follows by itself, *Locked* never leaves the champion. Edge speed is a slider. The mouse wheel zooms, and the game remembers how far.
 
 ## Where things live
 
@@ -80,7 +92,8 @@ Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (`Shift` sends three), `
 | `src/data/` | every number: champions, monsters, items, constants, written lines |
 | `src/view/`, `src/view/world/` | Three.js renderer, skinned hordes, the Vale |
 | `src/anim/`, `src/vfx/` | animation clips and ability effects, one file per champion |
-| `src/ui/`, `src/audio/` | interface, mixer and adaptive score |
+| `src/ui/`, `src/audio/` | interface (the battle HUD's styles are in `hudcss.ts`), mixer and adaptive score |
+| `src/shell.ts`, `desktop/` | the window around the game: a browser tab, or the Windows program |
 | `art/` | sculpting: Python recipes, a small C kernel, icons (`npm run art`) |
 | `audio/` | sound recipes (`python3 audio/render.py`) |
 | `tools/` | packing, screenshots, stress tests |
@@ -110,7 +123,7 @@ These run on Linux or WSL from the project folder. They need Python with Playwri
 | `python3 tools/smoke.py` | does every kind of effect, model and light really reach the picture, no invalid pixels, and does it come back after the graphics context is lost |
 | `python3 tools/stress.py --hero maelis --minutes 9 --team 3` | a whole match through the real frame loop with a clumsy player: exceptions, bad numbers, leaks |
 | `python3 tools/camtest.py` | the camera with a real mouse: edges, corners, Space, lock, map, the Clash |
-| `python3 tools/hands.py` | mouse and keyboard, shop, council, pause, end of a match |
-| `python3 tools/sizes.py` | every screen at 27 window sizes, measured: no text on text, nothing cut off or half hidden |
+| `python3 tools/hands.py` | every control in both layouts with a real mouse and keyboard, and that Ctrl, Alt and Windows key pairs do nothing |
+| `python3 tools/sizes.py` | every screen at 27 window sizes, measured: no text on text, nothing cut off or half hidden. `--hud .6,1.5` for the smallest and largest HUD |
 | `node tools/pacetest.mjs` | the Auto picture on twenty imaginary computers: perfect when only the frame rate is limited, simpler step by step when the card is slow |
 | `python3 tools/filetest.py` | the single-file build opened straight from disk |

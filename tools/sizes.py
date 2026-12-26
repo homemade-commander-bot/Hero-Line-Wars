@@ -2,11 +2,12 @@
 """Every screen of the interface at every kind of window, measured instead of looked at: no text on top of other text, none cut off,
 nothing half hidden behind a neighbour, nothing outside the window.
   tools/sizes.py                       all sizes, all screens
-  tools/sizes.py --size 711x893,390x844 --state forge,hud-3 -v"""
+  tools/sizes.py --size 711x893,390x844 --state forge,hud-3 -v
+  tools/sizes.py --hud .6,1.5 --state late-3,forge,coach-3     the player's own HUD sizes"""
 import argparse, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-A.add_argument('--size', default='360x740,390x844,430x932,740x360,844x390,932x430,560x700,600x600,711x893,768x1024,800x600,900x900,1000x700,1024x768,1100x640,1180x760,1280x600,1280x720,1366x650,1366x768,1440x900,1536x730,1600x900,1707x930,1920x1080,2560x1080,2560x1440'); A.add_argument('--state', default='menu,select,hud-3,late-3,forge,council,pause,settings,score,how,end'); A.add_argument('-v', action='store_true'); a = A.parse_args()
+A.add_argument('--size', default='360x740,390x844,430x932,740x360,844x390,932x430,560x700,600x600,711x893,768x1024,800x600,900x900,1000x700,1024x768,1100x640,1180x760,1280x600,1280x720,1366x650,1366x768,1440x900,1536x730,1600x900,1707x930,1920x1080,2560x1080,2560x1440'); A.add_argument('--state', default='menu,select,hud-3,late-3,forge,council,pause,settings,score,how,end'); A.add_argument('--hud', default='1'); A.add_argument('-v', action='store_true'); a = A.parse_args()
 if not os.path.exists('/tmp/hlw-ui/demo.html'): subprocess.check_call([sys.executable, 'tools/uishot.py', 'menu'], cwd=R)
 subprocess.check_call(['npx', 'esbuild', 'src/ui/demo.ts', '--bundle', '--format=iife', '--log-level=error', '--loader:.json=json', '--outfile=/tmp/hlw-ui/demo.js'], cwd=R)
 CHECK = r"""() => {
@@ -24,8 +25,8 @@ CHECK = r"""() => {
   }
   for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) { const p = live[i], q = live[j]; if (p.p === q.p || p.part || q.part || (p.p.closest('.plate') && q.p.closest('.plate'))) continue; const w = Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0), h = Math.min(p.y1, q.y1) - Math.max(p.y0, q.y0); if (w > 3 && h > Math.min(p.y1 - p.y0, q.y1 - q.y0) * 0.42) out.push(`text on text: "${p.s}" and "${q.s}"`); }
   // the big pieces of the battle screen keep out of each other's way
-  const box = s => [...root.querySelectorAll(s)].filter(seen).map(e => ({ s, e, r: e.getBoundingClientRect() })).filter(b => b.r.width > 4 && b.r.height > 4), docked = root.classList.contains('docked'), big = root.querySelector('.hud:not(.off)') && !root.querySelector('.veil') ? ['.top>.pl', '.mbs', '.mini', '.cor.l', '.cor.r', '.muster', '.bands', '.purse', '.shops', '.dock:not(.off)', '.coach.on'].flatMap(s => box(s)).concat(root.classList.contains('phone') ? ['.por', '.vit.hp', '.acts', '.ab.q0', '.ab.q1', '.ab.q2', '.ab.q3'].flatMap(s => box(s)) : box('.cmd')) : [];
-  const fine = new Set(['.mini|.dock:not(.off)', '.mbs|.dock:not(.off)', '.cor.l|.dock:not(.off)', '.top>.pl|.dock:not(.off)', '.shops|.dock:not(.off)', '.purse|.dock:not(.off)', '.bands|.dock:not(.off)', '.shops|.cmd']); if (root.classList.contains('small')) for (const s of ['.cor.r', '.muster', '.acts', '.por', '.vit.hp', '.ab.q0', '.ab.q1', '.ab.q2', '.ab.q3']) { fine.add(s + '|.dock:not(.off)'); fine.add('.dock:not(.off)|' + s); }
+  const box = s => [...root.querySelectorAll(s)].filter(seen).map(e => ({ s, e, r: e.getBoundingClientRect() })).filter(b => b.r.width > 4 && b.r.height > 4), docked = root.classList.contains('docked'), big = root.querySelector('.hud:not(.off)') && !root.querySelector('.veil') ? ['.top>.pl', '.top .drum', '.mbs', '.mini', '.cor.l', '.cor.r', '.dock:not(.off)', '.coach.on'].concat(root.classList.contains('small') ? ['.purse', '.shops', '.muster', '.por', '.vit.hp', '.acts', '.ab.q0', '.ab.q1', '.ab.q2', '.ab.q3'] : ['.chest', '.band.foe:not(.off)', '.cmd', '.feed .fl', '.deny.on']).flatMap(s => box(s)) : [];
+  const fine = new Set(['.cor.l|.dock:not(.off)', '.cor.r|.dock:not(.off)', '.feed .fl|.dock:not(.off)', '.deny.on|.dock:not(.off)', '.band.foe:not(.off)|.dock:not(.off)', '.top>.pl|.top .drum']); if (root.classList.contains('small')) for (const s of ['.top>.pl', '.top .drum', '.mbs', '.mini', '.purse', '.shops', '.cor.r', '.muster', '.acts', '.por', '.vit.hp', '.ab.q0', '.ab.q1', '.ab.q2', '.ab.q3']) { fine.add(s + '|.dock:not(.off)'); fine.add('.dock:not(.off)|' + s); }
   for (let i = 0; i < big.length; i++) { const p = big[i]; if (p.r.left < -8 || p.r.top < -8 || p.r.right > W + 8 || p.r.bottom > H + 8) out.push(`sticks out of the window: ${p.s}`); for (let j = i + 1; j < big.length; j++) { const q = big[j], w = Math.min(p.r.right, q.r.right) - Math.max(p.r.left, q.r.left), h = Math.min(p.r.bottom, q.r.bottom) - Math.max(p.r.top, q.r.top); if (w > 7 && h > 7 && !fine.has(p.s + '|' + q.s) && !fine.has(q.s + '|' + p.s)) out.push(`${p.s} and ${q.s} overlap by ${Math.round(w)} x ${Math.round(h)}`); } }
   st.remove(); return [...new Set(out)];
 }"""
@@ -34,8 +35,8 @@ with sync_playwright() as p:
     b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=120000); pg = b.contexts[0].new_page(); pg.set_default_timeout(300000); cdp = pg.context.new_cdp_session(pg)
     for size in a.size.split(','):
         W, H = map(int, size.split('x')); touch = min(W, H) < 520; cdp.send('Emulation.setDeviceMetricsOverride', {'width': W, 'height': H, 'deviceScaleFactor': 1, 'mobile': touch}); cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': touch}); line = []
-        for st in a.state.split(','):
-            pg.goto('file:///tmp/hlw-ui/demo.html'); pg.wait_for_function('window.ready===true'); pg.evaluate("([s,j])=>window.demo.show(s,j)", [st, '']); pg.wait_for_timeout(260); r = pg.evaluate(CHECK); n += 1
+        for hud, st in [(h, s) for h in a.hud.split(',') for s in a.state.split(',')]:
+            pg.goto('file:///tmp/hlw-ui/demo.html'); pg.wait_for_function('window.ready===true'); pg.evaluate("([s,j])=>window.demo.show(s,j)", [st, '' if hud == '1' else f"localStorage.setItem('hlw1.hud','{hud}');dispatchEvent(new Event('resize'));for(let i=0;i<4;i++)ui.frame(g,.13);await new Promise(r=>setTimeout(r,320))"]); st += '' if hud == '1' else f' at {hud}'; pg.wait_for_timeout(260); r = pg.evaluate(CHECK); n += 1
             if r: bad += 1; line.append(f'  {st}: ' + ('\n      ' + '\n      '.join(r[:40]) if a.v else f'{len(r)}  ' + ' | '.join(r[:3])))
         print(('ok    ' if not line else 'LOOK  ') + size + (' (touch)' if touch else '')); [print(l) for l in line]; sys.stdout.flush()
     pg.close()
