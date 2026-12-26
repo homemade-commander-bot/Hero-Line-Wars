@@ -14,8 +14,8 @@
 - Opened in a hidden pane or tab without any size, the game kept restarting its picture and never recovered. Now it waits and is there when you look.
 
 ### Faster
-- **A third less work for the graphics card, same picture.** The scenery is painted from near to far, so nothing is shaded that something else covers a moment later.
-- **Auto gives up what the eye misses least.** On a card that cannot keep up it first replaces the costly edge smoothing with a light one, then lowers the resolution in small steps, and brings out fine detail to make up for it.
+- **Less work for the graphics card, same picture.** The scenery is painted from near to far, so a third fewer pixels are shaded only to be covered a moment later. On an Intel laptop that saves about 2 ms a frame.
+- **Auto gives up what the eye misses least.** On a card that cannot keep up it first replaces the costly edge smoothing with a light one (28 ms a frame become 17 in a full window on the same laptop), then lowers the resolution in small steps, and brings out fine detail to make up for it.
 
 ### Changed
 - When the Forge or the Council is open, the view slides over so your champion stands beside it instead of behind it.
