@@ -21,13 +21,19 @@ export class Stage {
   fx = { flash: new THREE.Vector4(1, 1, 1, 0), aberr: 0, desat: 0, dark: 0, tint: new THREE.Vector4(1, 0, 0, 0) };
   private down = mat(`uniform sampler2D t; uniform vec2 px; uniform float th; void main(){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 s=texture2D(t,v+o*px).rgb; s=min(max(vec3(0.),s),vec3(24.)); float l=max(s.r,max(s.g,s.b)); float k=1./(1.+l); if(th>0.) s*=smoothstep(th,th*2.4,l); c+=s*k; w+=k; } vec3 m=min(max(vec3(0.),texture2D(t,v).rgb),vec3(24.)); float l=max(m.r,max(m.g,m.b)); float k=1.5/(1.+l); if(th>0.) m*=smoothstep(th,th*2.4,l); gl_FragColor=vec4((c+m*k)/(w+k),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
   private up = mat(`uniform sampler2D t; uniform vec2 px; uniform float a; void main(){ vec3 c=texture2D(t,v).rgb*4.; c+=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*2.; c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(c/16.*a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 1 } });
-  private comp = mat(/* glsl */`uniform sampler2D t,b; uniform float ex,bl,sat,vig,ab,des,dark,tm; uniform vec3 lift,gain; uniform vec4 flash,tint; uniform vec2 px;
+  private comp = mat(/* glsl */`uniform sampler2D t,b; uniform float ex,bl,sat,vig,ab,des,dark,tm,aa,shp; uniform vec3 lift,gain; uniform vec4 flash,tint; uniform vec2 px;
     vec3 aces(vec3 x){ x*=.62; mat3 m1=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),m2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); vec3 v=m1*x; vec3 a=v*(v+.0245786)-.000090537,q=v*(.983729*v+.4329510)+.238081; return clamp(m2*(a/q),0.,1.); }
-    void main(){ vec2 d=v-.5; vec3 c; if(ab>.0005){ c=vec3(texture2D(t,v+d*ab).r,texture2D(t,v).g,texture2D(t,v-d*ab).b); } else c=texture2D(t,v).rgb; c=min(max(vec3(0.),c),vec3(60.));
-      vec3 n=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb; n=max(vec3(0.),n); vec3 sh=c-n*.25; c=max(vec3(0.),c+clamp(sh,-.12,.12)*.45);
+    // edges smoothed after the fact, for cards that cannot afford several samples a pixel: where neighbours differ strongly, find the direction of the edge and blend along it. Textures stay as they are.
+    // Values are bounded first, or one bright pixel would win every average; brightness is compared the way eyes do
+    float edge=0.; vec3 B(vec2 p){ vec3 c=min(max(vec3(0.),texture2D(t,p).rgb),vec3(60.)); return c/(1.+max(c.r,max(c.g,c.b))); } float L(vec3 c){ return sqrt(dot(c,vec3(.299,.587,.114))); }
+    vec3 smoothed(vec2 p){ vec3 m=B(p); float a=L(B(p-px)),b2=L(B(p+vec2(px.x,-px.y))),c2=L(B(p+vec2(-px.x,px.y))),e=L(B(p+px)),l=L(m),lo=min(l,min(min(a,b2),min(c2,e))),hi=max(l,max(max(a,b2),max(c2,e))),k0=max(.045,hi*.16); vec3 r=m; edge=smoothstep(k0,k0*2.,hi-lo);
+      if(edge>0.){ vec2 d=vec2((c2+e)-(a+b2),(a+c2)-(b2+e)); float k=1./(min(abs(d.x),abs(d.y))+max((a+b2+c2+e)*.03125,.0078125)); d=clamp(d*k,-6.,6.)*px; vec3 r1=.5*(B(p-d*.16667)+B(p+d*.16667)),r2=r1*.5+.25*(B(p-d*.5)+B(p+d*.5)); float q=L(r2); r=mix(m,q<lo||q>hi?r1:r2,edge); }
+      return r/max(1e-3,1.-max(r.r,max(r.g,r.b))); }
+    void main(){ vec2 d=v-.5; vec3 c; if(ab>.0005){ c=vec3(texture2D(t,v+d*ab).r,texture2D(t,v).g,texture2D(t,v-d*ab).b); } else c=aa>.5?smoothed(v):texture2D(t,v).rgb; c=min(max(vec3(0.),c),vec3(60.));
+      vec3 n=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb; n=max(vec3(0.),n); vec3 sh=c-n*.25; c=max(vec3(0.),c+clamp(sh,-.12-.1*shp,.12+.1*shp)*(.45+shp)*(1.-.45*edge));
       c+=max(vec3(0.),texture2D(b,v).rgb)*bl; c*=ex; c=aces(c*1.65); c=pow(c,vec3(1./2.2)); c=c*gain+lift*(1.-c); float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,sat*(1.-des)); c=mix(c,smoothstep(0.,1.,c),.22);
       float vg=1.-vig*smoothstep(.28,.95,length(d*vec2(1.15,1.25))); c*=vg*(1.-dark); c=mix(c,c*tint.rgb*1.4+tint.rgb*.08,tint.a*smoothstep(.2,.75,length(d*vec2(1.2,1.4)))); c=mix(c,flash.rgb,flash.a); c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`,
-    { t: { value: null }, b: { value: null }, ex: { value: 1 }, bl: { value: 1 }, sat: { value: 1 }, vig: { value: 0.3 }, ab: { value: 0 }, des: { value: 0 }, dark: { value: 0 }, tm: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: this.fx.flash }, tint: { value: this.fx.tint }, px: { value: new THREE.Vector2() } });
+    { t: { value: null }, b: { value: null }, ex: { value: 1 }, bl: { value: 1 }, sat: { value: 1 }, vig: { value: 0.3 }, ab: { value: 0 }, des: { value: 0 }, dark: { value: 0 }, tm: { value: 0 }, aa: { value: 0 }, shp: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: this.fx.flash }, tint: { value: this.fx.tint }, px: { value: new THREE.Vector2() } });
 
   constructor(canvas: HTMLCanvasElement, o: { samples?: number; shadow?: number; preserve?: boolean } = {}) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.preserve, stencil: false });
@@ -50,6 +56,10 @@ export class Stage {
   }
   /** centre the shadow map on what the camera sees; snapped to texels so edges don't crawl */
   focus(x: number, z: number, r: number) { const l = this.sun, d = shared.uKeyDir.value, c = l.shadow.camera; const t = (2 * r) / l.shadow.mapSize.x; x = Math.round(x / t) * t; z = Math.round(z / t) * t; l.target.position.set(x, 0, z); l.position.set(x + d.x * 40, d.y * 40, z + d.z * 40); if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.near = 4; c.far = 90; c.updateProjectionMatrix(); } l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
+  /** 0 at full resolution; the smaller the picture that gets stretched, the more its detail is brought out */
+  set crisp(v: number) { this.comp.uniforms.shp.value = v; }
+  /** several samples a pixel (0, 2 or 4). Without them the last pass smooths the edges */
+  multi(n: number) { if (n === this.samples) return; this.samples = n; this.w = 0; }
   resize(w: number, h: number, dpr = 1) {
     this.dpr = dpr; this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr)); if (W === this.w && H === this.h && this.rt) return; this.w = W; this.h = H; this.r.setSize(W, H, false); this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
     this.rt?.dispose(); this.mips.forEach(m => m.dispose()); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.samples, stencilBuffer: false }); this.mips = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < 6 && a > 6 && b > 6; i++) { this.mips.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })); a >>= 1; b >>= 1; }
@@ -72,6 +82,6 @@ export class Stage {
       let src: THREE.WebGLRenderTarget = this.rt; for (let i = 0; i < m.length; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.th.value = i === 0 ? 0.95 : 0; this.pass(this.down, m[i]); src = m[i]; }
       this.up.blending = THREE.AdditiveBlending; this.up.transparent = true; for (let i = m.length - 1; i > 0; i--) { u.t.value = m[i].texture; u.px.value.set(1 / m[i].width, 1 / m[i].height); u.a.value = 0.85; this.pass(this.up, m[i - 1]); } bl = l.bloom; c.b.value = m[0].texture;
     }
-    c.t.value = this.rt.texture; c.bl.value = bl; c.ex.value = l.exposure; c.ab.value = this.fx.aberr; c.des.value = this.fx.desat; c.dark.value = this.fx.dark; c.tm.value = time % 7; c.px.value.set(1 / this.w, 1 / this.h); this.pass(this.comp, null);
+    c.t.value = this.rt.texture; c.aa.value = this.samples ? 0 : 1; c.bl.value = bl; c.ex.value = l.exposure; c.ab.value = this.fx.aberr; c.des.value = this.fx.desat; c.dark.value = this.fx.dark; c.tm.value = time % 7; c.px.value.set(1 / this.w, 1 / this.h); this.pass(this.comp, null);
   }
 }

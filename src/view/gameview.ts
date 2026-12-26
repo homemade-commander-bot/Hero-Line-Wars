@@ -206,6 +206,6 @@ export class GameView {
       if (this.cam.mode === 'free' && this.cam.hold <= 0 && g) { const m = this.heroes.get(this.me); if (m && m.alive) { const [x, y] = o.project([m.vx, 1, m.vz], cam); o.away(x, y, this.face, this.hint); } }
     } o.end(dt, cam);
   }
-  resize(w: number, h: number, dpr: number) { const q = this.quality; this.stage.resize(w, h, Math.min(dpr, q === 2 ? 1.5 : q === 1 ? 1.1 : 0.8, Math.sqrt([1.3e6, 2.4e6, 3.9e6][q] / Math.max(1, w * h))) * this.renderScale); this.ov.resize(w, h, Math.min(2, dpr)); } renderScale = 1;
+  resize(w: number, h: number, dpr: number) { const q = this.quality; this.stage.resize(w, h, Math.min(dpr, q === 2 ? 1.5 : q === 1 ? 1.1 : 0.8, Math.sqrt([1.3e6, 2.4e6, 3.9e6][q] / Math.max(1, w * h))) * this.renderScale); this.stage.crisp = 1.5 * (1 - this.renderScale); this.ov.resize(w, h, Math.min(2, dpr)); } renderScale = 1;
 }
 export { HeroV };

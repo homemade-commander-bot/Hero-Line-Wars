@@ -9,6 +9,7 @@ import { shared } from './actors';
 import { FOUNT_Z, LANE, SPAWN_Z, mx, mz } from './space';
 import { env } from './world/env';
 import { noiseTexture, seedRandom } from './world/bake';
+import { paintNearFirst } from './world/order';
 import { bakeLane, LANE_CX, LANE_W, LANE_Z0, LANE_Z1, type LaneTex } from './world/lanebake';
 import { bakeTiles } from './world/tiles';
 import { Ground, LightMap } from './world/ground';
@@ -49,7 +50,7 @@ export class World {
     for (const f of L.flames) { this.fires.fire(f.x, f.y, f.z, f.s, 1, { big: f.kind > 0, smoke: f.kind === 1 ? 1 : 0 }); this.spots.push({ x: f.x, y: f.y + 0.6, z: f.z, r: 1, g: 0.5, b: 0.18, i: f.s > 0.5 ? 7 : 4, d: 8.5 }); }
     for (const l of [0, 1] as const) { const x = l ? LANE[1].x1 - 2.1 : LANE[0].x0 + 2.1; for (let i = 0; i < 9; i++) this.fires.add(4, x, 0.5, FOUNT_Z, 0.07 + (i % 3) * 0.025, 1, 0.35, 1, 0.9); this.fires.add(2, x, 0.9, FOUNT_Z, 2.3, 0.22, 0.2, 0.9, 0.85); this.spots.push({ x, y: 1.8, z: FOUNT_Z, r: 0.3, g: 0.95, b: 0.9, i: 11, d: 7 }, { x: LANE_CX[l], y: 3, z: SPAWN_Z + 1.8, r: l ? 0.2 : 1, g: l ? 0.5 : 0.2, b: l ? 1 : 0.1, i: 14, d: 13 }); }
     for (const l of [0, 1] as const) { const k = has(l ? 'keep_k' : 'keep_d'), g = has('env_gate'); if (k) { const f = new Fort(l, k, L.fires, this.fires); this.forts.push(f); G.add(f.mesh); } if (g) { const q = new Gate(l, g, L.fires); this.gates.push(q); G.add(q.mesh); } }
-    lap('forts'); this.flora(lanes, has); lap('flora'); this.portal = portals(); this.mote = motes([160, 380, 620][quality]); this.crows = new Crows(L.perch); G.add(this.portal.mesh, waters(), this.crows.mesh, this.fires.build(), this.mote.mesh); if (quality) G.add(mist());
+    lap('forts'); this.flora(lanes, has); lap('flora'); this.portal = portals(); this.mote = motes([160, 380, 620][quality]); this.crows = new Crows(L.perch); G.add(this.portal.mesh, waters(), this.crows.mesh, this.fires.build(), this.mote.mesh); if (quality) G.add(mist()); paintNearFirst(G); lap('order');
     for (let i = 0; i < [2, 3, 4][quality]; i++) { const l = new THREE.PointLight(0xffffff, 0, 9, 1.7); G.add(l); this.lamps.push({ l, s: null, want: null }); }
   }
   /** firelight and contact shade painted into each lane */
