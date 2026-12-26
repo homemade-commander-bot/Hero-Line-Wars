@@ -2,7 +2,7 @@
 
 ## [1.1.0] - 2026-12-25
 
-**See them coming**: a HUD a third of its old size, keys no browser wants, and a program of its own for Windows.
+**See them coming**: a HUD less than half its old size, keys no browser wants, and a program of its own for Windows.
 
 ### The HUD
 - **Much smaller, and out of the way.** In a full window it used to cover 40% of the picture and a quarter of the road ahead of your champion; now it is 16% and 7%. Everything keeps to the edges: a thin bar on top, and the map, your champion and the war chest along the bottom.
