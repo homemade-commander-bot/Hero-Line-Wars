@@ -15,3 +15,5 @@ tools/lab.*
 art/icons/cache/
 shots/*
 !shots/.gitkeep
+desktop/out/
+desktop/stage/

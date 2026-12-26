@@ -199,7 +199,7 @@ function newPlayer(id: number, team: TeamId, slot: number, heroId: string, loado
   for (const u of UNITS) { stock[u.id] = u.tier === 1 ? u.stock! : 0; stockAt[u.id] = Infinity; }
   return {
     id, team, human,
-    name: human ? 'You' : ALLY_NAMES[(id * 2 + slot) % ALLY_NAMES.length],
+    name: human ? 'You' : ALLY_NAMES[id % ALLY_NAMES.length],
     gold: C.START_GOLD, income: C.START_INCOME, baseLevel: 1,
     sendQueue: [], nextSpawnAt: C.DRUM_FIRST, stock, stockAt,
     council: { might: 0, arms: 0, guard: 0, plating: 0, fury: 0 },

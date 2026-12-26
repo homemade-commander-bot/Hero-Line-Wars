@@ -4,9 +4,11 @@ import type { Tips } from './dom';
 /** what the parts of the interface share */
 export interface Ctx {
   host: Host; root: HTMLElement; tips: Tips; g: GameState | null; me: number; watched: number;
-  phone: boolean; mid: boolean; touch: boolean;  // phone = the compact parts; mid = compact, but a window with a mouse: key labels and the monster panel stay; touch = fingers
+  phone: boolean; small: boolean; mid: boolean; touch: boolean;  // compact menus and shops: small = a phone, mid = a side panel or little window with a mouse, phone = either; touch = fingers
   who(): PlayerState | null;                 // the commander on the command bar: you, or the one a spectator follows
   panel(name: 'forge' | 'council' | 'muster' | null): void; openPanel(): string | null;
-  keys(): { ab: string[]; item: string; recall: string; rank: string };
+  keys(): { ab: string[]; learn: string[]; item: string; recall: string };
+  hudSize(v?: number): number;               // how big the battle HUD is, 1 = as designed; with a number: set it
+  unit: number;                              // px of 1u, the HUD's own unit
   sfx(n: string): void; deny(msg: string): void; menu(): void;
 }

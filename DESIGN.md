@@ -47,8 +47,8 @@ Each item has `builds: string[]` (hero archetypes: bruiser, tank, marksman, duel
 Might (primary attribute), Arms (damage), Guard (armour + health), Horde Plating (your sends +6% health), Horde Fury (your sends +6% damage); 8-10 ranks each with rising cost. Castle repair as today.
 
 ## Controls
-MOBA (default): right-click move / attack, `Q W E R` abilities, `A` attack-move, `S` stop, `D` item active, `F` recall to keep (1.2 s channel, 45 s cooldown). Action: `WASD` move, mouse aims, left-click attack, `Q E F R` abilities, `Shift` item active, `C` recall.
-`1-9 0` and `T Y U I` send (Shift = x3), `B` barracks, `G` forge, `V` council, `Tab` look at the enemy lane, wheel zoom, `Esc` menu.
+MOBA (default): right-click move / attack, `Q W E R` abilities, `A` attack-move, `S` stop, `D` item active, `F` recall to keep (1.2 s channel, 45 s cooldown). Action: `WASD` move, mouse aims, left-click attack, `Q E F R` abilities, `Shift` item active, `B` recall.
+`1-9 0` and `T Y U I` send (hold the key for more, Shift = x3 in the mouse layout), `Z X C V` learn ability 1 to 4, `K` raise the Keep, `G` forge, `H` council, `Tab` look at the enemy lane, `[ ]` HUD size, wheel zoom, `Esc` menu. No command uses Ctrl, Alt or the Windows key: those belong to the browser and the system (Ctrl+W closes a tab).
 Camera (`view/gameview.ts` holds it, `input.ts` moves it): follows the champion until the mouse pushes an edge of the screen, then stays where it was sent until `Space`. Settings: Follow / Free / Locked, `L` toggles the lock, edge speed is a slider. The Clash and a respawn always bring it back.
 
 ## Difficulty
