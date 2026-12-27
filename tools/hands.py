@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Plays with real mouse and keyboard events and checks that every control does its job, in both control schemes, and that no pair of keys
 that belongs to the browser (Ctrl, Alt) is ever needed or swallowed."""
+from card import card
 import sys
 from playwright.sync_api import sync_playwright
 bad = 0
@@ -9,7 +10,7 @@ def check(name, ok, more=''):
     if not ok: bad += 1
     print(('ok    ' if ok else 'WRONG ') + name + (f'   {more}' if more != '' else '')); sys.stdout.flush()
 with sync_playwright() as p:
-    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); pg = b.contexts[0].new_page(); pg.set_viewport_size({'width': 1280, 'height': 720}); pg.set_default_timeout(240000); log = []
+    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); pg = card(b.contexts[0].new_page()); pg.set_viewport_size({'width': 1280, 'height': 720}); pg.set_default_timeout(240000); log = []
     pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'AudioContext' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e) + str(e.stack)[:300])); pg.on('dialog', lambda d: d.accept())
     pg.add_init_script("try{localStorage.setItem('hlw1',JSON.stringify({quality:'low'}));localStorage.setItem('hlw1.coach','move,rank,send,size,drum,forge,look,tele,low,scout,keep,council,ult,clash,boss,grub')}catch(e){};window.__now=1000;window.__q=[];window.requestAnimationFrame=f=>{window.__q.push(f);return window.__q.length};window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=dt;const q=window.__q;window.__q=[];for(const f of q)f(window.__now)}}")
     J = pg.evaluate; F = lambda n: J('n=>{const v=window.__hlw.view;for(let i=0;i<n;i++){v.shown=i===n-1;window.__step(1,33)}v.shown=true}', n); K = pg.keyboard.press

@@ -52,6 +52,8 @@ export class Animator {
   playHold(name: string, dur?: number) { if (this.play(name, dur)) this.act!.hold = true; }
   release() { if (this.act) { this.act.hold = false; this.act.out = true; } }
   stop() { if (this.act) this.act.out = true; }
+  /** after a long pause: cloth and chains hang where they belong instead of swinging in from afar */
+  settle() { for (const c of this.chains) c.init = false; }
   get action() { return this.act && !this.act.out ? this.act.name : ''; }
   private eval(p: Pose, k: Track, speed: number) { const c = k.clip, t = c.loop ? (k.t / c.dur) % 1 : Math.min(1, k.t / c.dur); const x: ClipCtx = { time: k.t, dur: c.dur, speed }; p.reset(); c.fn(p, t, x); }
   update(dt: number, out: Float32Array, off: number, X = 0, Y = 0, Z = 0, yaw = 0, sc = 1, speed = 0) {

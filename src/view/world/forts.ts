@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { ModelData } from '../model';
 import { CASTLE_Z, SPAWN_Z } from '../space';
 import { Batch, propDepth, propMaterial, type Fire } from './props';
+import { grade } from './env';
 import { LANE_CX } from './lanebake';
 import { rng } from './layout';
 import type { Fires } from './air';
@@ -14,7 +15,7 @@ class Parts {
   constructor(name: string, public m: ModelData, public x: number, public z: number, side: 0 | 1, fires: Fire[], col: number[], moss: number, tint?: [number, number, number]) {
     const cyl = m.info?.cyl ?? {}; this.names = m.bones.map(b => b.name); const r = rng(9 + side); this.rnd = this.names.map(() => r()); const V: THREE.Vector4[] = []; for (const b of m.bones) { this.P.push(new THREE.Vector4(0, 0, 0, 1)); this.R.push(new THREE.Vector4()); V.push(new THREE.Vector4(b.pos[0] + x, b.pos[1], b.pos[2] + z, cyl[b.name] ?? 0)); }
     const u = { uPos: { value: this.P }, uRot: { value: this.R }, uPiv: { value: V }, uHurt: { value: this.hurt }, uPartCol: { value: new THREE.Color(col[0], col[1], col[2]) } };
-    this.mesh = new Batch(() => m, fires).add({ m: name, x, z, bio: side, team: side, moss, tint }).build(name, { parts: true }); this.mesh.material = propMaterial(m.bones.length, u); this.mesh.customDepthMaterial = propDepth(m.bones.length, u); this.mesh.geometry.boundingSphere!.radius += 4;
+    this.mesh = new Batch(() => m, fires, grade.q === 2 ? 0 : 2 - grade.q).add({ m: name, x, z, bio: side, team: side, moss, tint }).build(name, { parts: true }); this.mesh.material = propMaterial(m.bones.length, u); this.mesh.customDepthMaterial = propDepth(m.bones.length, u); this.mesh.geometry.boundingSphere!.radius += 4;
   }
 }
 export class Fort extends Parts {

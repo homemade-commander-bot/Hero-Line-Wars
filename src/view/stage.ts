@@ -2,6 +2,9 @@
 import * as THREE from 'three';
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js';
 import { shared } from './actors';
+import { lamps } from './lamps';
+import { daylight } from './lite';
+import { Shade } from './shade';
 
 export interface Look { sun: number; sunI: number; sunDir: [number, number, number]; sky: number; ground: number; ambI: number; envI: number; fog: number; fogD: number; exposure: number; bloom: number; lift: [number, number, number]; gain: [number, number, number]; sat: number; vig: number; rim: number }
 export const LOOKS: Record<string, Look> = {
@@ -17,11 +20,15 @@ const mat = (fs: string, u: any) => new THREE.ShaderMaterial({ vertexShader: VS,
 
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; look: Look = LOOKS.dawn;
-  rt!: THREE.WebGLRenderTarget; mips: THREE.WebGLRenderTarget[] = []; q = new FullScreenQuad(); w = 1; h = 1; samples = 4; dpr = 1; bloomOn = true;
+  rt!: THREE.WebGLRenderTarget; mips: THREE.WebGLRenderTarget[] = []; q = new FullScreenQuad(); w = 1; h = 1; samples = 4; dpr = 1; bloomOn = true; grade: 0 | 1 | 2 = 2; shade: Shade; reach = 30;
   fx = { flash: new THREE.Vector4(1, 1, 1, 0), aberr: 0, desat: 0, dark: 0, tint: new THREE.Vector4(1, 0, 0, 0) };
   private down = mat(`uniform sampler2D t; uniform vec2 px; uniform float th; void main(){ vec3 c=vec3(0.); float w=0.; for(int i=0;i<4;i++){ vec2 o=vec2(i<2?-1.:1.,(i==0||i==2)?-1.:1.); vec3 s=texture2D(t,v+o*px).rgb; s=min(max(vec3(0.),s),vec3(24.)); float l=max(s.r,max(s.g,s.b)); float k=1./(1.+l); if(th>0.) s*=smoothstep(th,th*2.4,l); c+=s*k; w+=k; } vec3 m=min(max(vec3(0.),texture2D(t,v).rgb),vec3(24.)); float l=max(m.r,max(m.g,m.b)); float k=1.5/(1.+l); if(th>0.) m*=smoothstep(th,th*2.4,l); gl_FragColor=vec4((c+m*k)/(w+k),1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, th: { value: 0 } });
   private up = mat(`uniform sampler2D t; uniform vec2 px; uniform float a; void main(){ vec3 c=texture2D(t,v).rgb*4.; c+=(texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb)*2.; c+=texture2D(t,v+px).rgb+texture2D(t,v-px).rgb+texture2D(t,v+vec2(px.x,-px.y)).rgb+texture2D(t,v+vec2(-px.x,px.y)).rgb; gl_FragColor=vec4(c/16.*a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, a: { value: 1 } });
-  private comp = mat(/* glsl */`uniform sampler2D t,b; uniform float ex,bl,sat,vig,ab,des,dark,tm,aa,shp; uniform vec3 lift,gain; uniform vec4 flash,tint; uniform vec2 px;
+  private comp = mat(/* glsl */`uniform sampler2D t,b; uniform float ex,bl,sat,vig,ab,des,dark,tm,aa,shp; uniform vec3 lift,gain; uniform vec4 flash,tint; uniform vec2 px; uniform float eye;
+#ifdef PLAIN
+    // the light picture: the same grading with one read and no powers. The fraction follows the film curve and the screen gamma below to a fifth of a percent
+    void main(){ vec3 c=min(max(vec3(0.),eye>.5?texture2D(t,v).rgb:texelFetch(t,ivec2(gl_FragCoord.xy),0).rgb),vec3(60.))*ex; c=(c*(23.52*c+11.81)+.07)/(c*(23.53*c+14.09)+5.08); c=c*gain+lift*(1.-c); c=mix(vec3(dot(c,vec3(.299,.587,.114))),c,sat*(1.-des)); vec2 d=(v-.5)*vec2(1.17,1.3); float q=dot(d,d); c*=(1.-vig*clamp(q*1.45-.12,0.,1.))*(1.-dark); c=mix(c,c*tint.rgb*1.4+tint.rgb*.08,tint.a*clamp(q*2.3-.1,0.,1.)); gl_FragColor=vec4(mix(c,flash.rgb,flash.a),1.); }
+#else
     vec3 aces(vec3 x){ x*=.62; mat3 m1=mat3(.59719,.076,.0284,.35458,.90834,.13383,.04823,.01566,.83777),m2=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602); vec3 v=m1*x; vec3 a=v*(v+.0245786)-.000090537,q=v*(.983729*v+.4329510)+.238081; return clamp(m2*(a/q),0.,1.); }
     // edges smoothed after the fact, for cards that cannot afford several samples a pixel: where neighbours differ strongly, find the direction of the edge and blend along it. Textures stay as they are.
     // Values are bounded first, or one bright pixel would win every average; brightness is compared the way eyes do
@@ -32,21 +39,22 @@ export class Stage {
     void main(){ vec2 d=v-.5; vec3 c; if(ab>.0005){ c=vec3(texture2D(t,v+d*ab).r,texture2D(t,v).g,texture2D(t,v-d*ab).b); } else c=aa>.5?smoothed(v):texture2D(t,v).rgb; c=min(max(vec3(0.),c),vec3(60.));
       vec3 n=texture2D(t,v+vec2(px.x,0.)).rgb+texture2D(t,v-vec2(px.x,0.)).rgb+texture2D(t,v+vec2(0.,px.y)).rgb+texture2D(t,v-vec2(0.,px.y)).rgb; n=max(vec3(0.),n); vec3 sh=c-n*.25; c=max(vec3(0.),c+clamp(sh,-.12-.1*shp,.12+.1*shp)*(.45+shp)*(1.-.45*edge));
       c+=max(vec3(0.),texture2D(b,v).rgb)*bl; c*=ex; c=aces(c*1.65); c=pow(c,vec3(1./2.2)); c=c*gain+lift*(1.-c); float l=dot(c,vec3(.299,.587,.114)); c=mix(vec3(l),c,sat*(1.-des)); c=mix(c,smoothstep(0.,1.,c),.22);
-      float vg=1.-vig*smoothstep(.28,.95,length(d*vec2(1.15,1.25))); c*=vg*(1.-dark); c=mix(c,c*tint.rgb*1.4+tint.rgb*.08,tint.a*smoothstep(.2,.75,length(d*vec2(1.2,1.4)))); c=mix(c,flash.rgb,flash.a); c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }`,
-    { t: { value: null }, b: { value: null }, ex: { value: 1 }, bl: { value: 1 }, sat: { value: 1 }, vig: { value: 0.3 }, ab: { value: 0 }, des: { value: 0 }, dark: { value: 0 }, tm: { value: 0 }, aa: { value: 0 }, shp: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: this.fx.flash }, tint: { value: this.fx.tint }, px: { value: new THREE.Vector2() } });
+      float vg=1.-vig*smoothstep(.28,.95,length(d*vec2(1.15,1.25))); c*=vg*(1.-dark); c=mix(c,c*tint.rgb*1.4+tint.rgb*.08,tint.a*smoothstep(.2,.75,length(d*vec2(1.2,1.4)))); c=mix(c,flash.rgb,flash.a); c+=(fract(sin(dot(gl_FragCoord.xy+tm,vec2(12.9898,78.233)))*43758.5453)-.5)/255.; gl_FragColor=vec4(c,1.); }
+#endif`,
+    { t: { value: null }, b: { value: null }, ex: { value: 1 }, bl: { value: 1 }, sat: { value: 1 }, vig: { value: 0.3 }, ab: { value: 0 }, des: { value: 0 }, dark: { value: 0 }, tm: { value: 0 }, aa: { value: 0 }, shp: { value: 0 }, lift: { value: new THREE.Vector3() }, gain: { value: new THREE.Vector3(1, 1, 1) }, flash: { value: this.fx.flash }, tint: { value: this.fx.tint }, px: { value: new THREE.Vector2() }, eye: { value: 0 } });
 
-  constructor(canvas: HTMLCanvasElement, o: { samples?: number; shadow?: number; preserve?: boolean } = {}) {
+  constructor(canvas: HTMLCanvasElement, o: { samples?: number; shadow?: [number, number] | null; preserve?: boolean; grade?: 0 | 1 | 2 } = {}) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: !!o.preserve, stencil: false });
-    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; this.samples = o.samples ?? 4;
+    r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = o.shadow !== null; r.shadowMap.type = THREE.PCFShadowMap; r.autoClear = false; this.samples = o.samples ?? 4; this.grade = o.grade ?? 2; this.bloomOn = this.grade > 0; if (!this.grade) this.comp.defines.PLAIN = 1;
     this.cam = new THREE.PerspectiveCamera(34, 1, 1, 260); this.scene.fog = new THREE.FogExp2(0, 0);
-    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = true; const s = this.sun.shadow; s.mapSize.set(o.shadow ?? 2048, o.shadow ?? 2048); s.bias = -0.0004; s.normalBias = 0.035; s.radius = 2.2; this.scene.add(this.sun, this.sun.target);
-    this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); this.scene.add(this.hemi); this.setLook(this.look); this.focus(0, 0, 12);
+    this.sun = new THREE.DirectionalLight(0xffffff, 3); this.sun.castShadow = o.shadow !== null; this.shade = new Shade(r, this.sun, ...(o.shadow ?? [16, 16] as [number, number])); this.scene.add(this.sun, this.sun.target);
+    this.hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 1); this.scene.add(this.hemi); this.setLook(this.look);
   }
   private envFor = '';
   setLook(l: Look) {
     this.look = l; this.sun.color.set(l.sun); this.sun.intensity = l.sunI; this.hemi.color.set(l.sky); this.hemi.groundColor.set(l.ground); this.hemi.intensity = l.ambI; (this.scene.fog as THREE.FogExp2).color.set(l.fog); (this.scene.fog as THREE.FogExp2).density = l.fogD; this.r.setClearColor(l.fog, 1);
     shared.uRim.value.set(l.rim).multiplyScalar(1.15); shared.uKeyDir.value.set(...l.sunDir).normalize(); const u = this.comp.uniforms; u.lift.value.set(...l.lift); u.gain.value.set(...l.gain); u.sat.value = l.sat; u.vig.value = l.vig;
-    const key = [l.sun, l.sky, l.ground].join(); if (key !== this.envFor) { this.envFor = key; this.buildEnv(l); } this.scene.environmentIntensity = l.envI;
+    const key = [l.sun, l.sky, l.ground].join(); if (key !== this.envFor && this.grade === 2) { this.envFor = key; this.buildEnv(l); } /* the lighter pictures know the sky as two colours, see lite.ts */ this.scene.environmentIntensity = l.envI;
   }
   private buildEnv(l: Look) { // small painted sky used for reflections and soft ambient
     const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 20), d = new THREE.Vector3(...l.sunDir).normalize();
@@ -54,29 +62,36 @@ export class Stage {
       fragmentShader: 'varying vec3 p; uniform vec3 a,b,c,d; void main(){ vec3 n=normalize(p); float y=n.y; vec3 col=mix(mix(c*.9+a*.3,a*1.1,smoothstep(0.,.7,y)),b*.55,smoothstep(.04,-.25,y)); col+=c*pow(max(dot(n,d),0.),90.)*30.; col+=c*pow(max(dot(n,d),0.),6.)*.9; col+=a*pow(max(dot(n,normalize(vec3(-d.x,.35,-d.z))),0.),14.)*2.2; col*=.85+.3*step(.0,sin(atan(n.x,n.z)*5.)*sin(y*6.)); gl_FragColor=vec4(col,1.); }' })));
     const p = new THREE.PMREMGenerator(this.r); const old = this.scene.environment; this.scene.environment = p.fromScene(s, 0.02).texture; old?.dispose(); p.dispose(); g.dispose();
   }
-  /** centre the shadow map on what the camera sees; snapped to texels so edges don't crawl */
-  focus(x: number, z: number, r: number) { const l = this.sun, d = shared.uKeyDir.value, c = l.shadow.camera; const t = (2 * r) / l.shadow.mapSize.x; x = Math.round(x / t) * t; z = Math.round(z / t) * t; l.target.position.set(x, 0, z); l.position.set(x + d.x * 40, d.y * 40, z + d.z * 40); if (c.right !== r) { c.left = c.bottom = -r; c.right = c.top = r; c.near = 4; c.far = 90; c.updateProjectionMatrix(); } l.updateMatrixWorld(); l.target.updateMatrixWorld(); }
+  /** how far from the middle of the picture shadows are drawn, in metres */
+  focus(_x: number, _z: number, r: number) { this.reach = r; }
+  private aimSun(cam: THREE.PerspectiveCamera) { const d = shared.uKeyDir.value; if (this.sun.castShadow) this.shade.aim(cam, d, this.reach); else { this.sun.position.copy(d).multiplyScalar(40); this.sun.target.position.set(0, 0, 0); this.sun.updateMatrixWorld(); this.sun.target.updateMatrixWorld(); } }
   /** 0 at full resolution; the smaller the picture that gets stretched, the more its detail is brought out */
   set crisp(v: number) { this.comp.uniforms.shp.value = v; }
   /** several samples a pixel (0, 2 or 4). Without them the last pass smooths the edges */
   multi(n: number) { if (n === this.samples) return; this.samples = n; this.w = 0; }
   resize(w: number, h: number, dpr = 1) {
     this.dpr = dpr; this.r.setPixelRatio(1); const W = Math.max(2, Math.round(w * dpr)), H = Math.max(2, Math.round(h * dpr)); if (W === this.w && H === this.h && this.rt) return; this.w = W; this.h = H; this.r.setSize(W, H, false); this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
-    this.rt?.dispose(); this.mips.forEach(m => m.dispose()); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.samples, stencilBuffer: false }); this.mips = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < 6 && a > 6 && b > 6; i++) { this.mips.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })); a >>= 1; b >>= 1; }
+    this.rt?.dispose(); this.mips.forEach(m => m.dispose()); this.rt = new THREE.WebGLRenderTarget(W, H, { type: THREE.HalfFloatType, samples: this.samples, stencilBuffer: false }); this.mips = []; let a = W >> 1, b = H >> 1; for (let i = 0; i < (this.bloomOn ? 6 : 0) && a > 6 && b > 6; i++) { this.mips.push(new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false })); a >>= 1; b >>= 1; }
   }
   private pass(m: THREE.ShaderMaterial, to: THREE.WebGLRenderTarget | null) { this.q.material = m; this.r.setRenderTarget(to); this.q.render(this.r); }
   /** nothing broken may reach the final picture: one bad number here would blacken the whole screen */
   private sane() { const f = this.fx, F = (x: number, d: number, m = 1) => (x >= -m && x <= m ? x : d); f.aberr = F(f.aberr, 0); f.desat = F(f.desat, 0); f.dark = F(f.dark, 0); for (const v of [f.flash, f.tint]) if (!(v.w >= 0 && v.w <= 1 && Math.abs(v.x) + Math.abs(v.y) + Math.abs(v.z) < 99)) v.set(1, 1, 1, 0); }
   private eye: THREE.WebGLRenderTarget | null = null; private eyeBuf = new Uint8Array(16 * 9 * 4);
-  /** how bright the finished picture is, 0..255, read back without stalling. 0 = the screen is black */
-  async light(): Promise<number> { const e = this.eye ??= new THREE.WebGLRenderTarget(16, 9, { depthBuffer: false }); this.pass(this.comp, e); this.r.setRenderTarget(null); await this.r.readRenderTargetPixelsAsync(e, 0, 0, 16, 9, this.eyeBuf); let s = 0; for (let i = 0; i < this.eyeBuf.length; i += 4) s += Math.max(this.eyeBuf[i], this.eyeBuf[i + 1], this.eyeBuf[i + 2]); return s / 144; }
+  private small() { const e = this.eye ??= new THREE.WebGLRenderTarget(16, 9, { depthBuffer: false }), look = this.comp.uniforms.eye; look.value = 1; this.pass(this.comp, e); look.value = 0; return e; }
+  /** how bright the finished picture is, 0..255. 0 = the screen is black. For the tests: reading pixels back stops the page until the card has caught up */
+  async light(): Promise<number> { const e = this.small(); this.r.setRenderTarget(null); await this.r.readRenderTargetPixelsAsync(e, 0, 0, 16, 9, this.eyeBuf); let s = 0; for (let i = 0; i < this.eyeBuf.length; i += 4) s += Math.max(this.eyeBuf[i], this.eyeBuf[i + 1], this.eyeBuf[i + 2]); return s / 144; }
+  private one: THREE.WebGLRenderTarget | null = null; private asked: WebGLQuery | null = null; private lum = mat('uniform sampler2D t; uniform float k; void main(){ float s=0.; for(int y=0;y<9;y++) for(int x=0;x<16;x++){ vec3 c=texelFetch(t,ivec2(x,y),0).rgb; s+=max(c.r,max(c.g,c.b)); } if(s<k*144.) discard; gl_FragColor=vec4(1.); }', { t: { value: null }, k: { value: 0 } });
+  /** is the finished picture at least this bright (0..255)? Nothing is read back, so nobody waits: the picture is boiled down to one pixel, that pixel is only drawn if it is bright enough, and an occlusion query tells later whether it was */
+  ask(min: number) { const gl = this.r.getContext() as WebGL2RenderingContext, q = this.asked ? null : gl.createQuery(); if (!q) return; this.lum.uniforms.t.value = this.small().texture; this.lum.uniforms.k.value = min / 255; this.one ??= new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false }); this.r.setRenderTarget(this.one); gl.beginQuery(gl.ANY_SAMPLES_PASSED, q); this.pass(this.lum, this.one); gl.endQuery(gl.ANY_SAMPLES_PASSED); this.r.setRenderTarget(null); this.asked = q; }
+  /** the answer to ask(), null while it is on its way */
+  answer(): boolean | null { const gl = this.r.getContext() as WebGL2RenderingContext, q = this.asked; if (!q || !gl.getQueryParameter(q, gl.QUERY_RESULT_AVAILABLE)) return null; const yes = !!gl.getQueryParameter(q, gl.QUERY_RESULT); gl.deleteQuery(q); this.asked = null; return yes; }
   /** draw everything once, seen or not, on a tiny picture: every shader is compiled and every model uploaded before the match needs it */
   warm(extra: () => void = () => {}) {
     const S = this.scene, was: [THREE.Object3D, boolean, boolean][] = [], cnt: [any, number][] = []; S.traverse(o => { was.push([o, o.visible, o.frustumCulled]); }); for (const [o] of was) { o.visible = true; o.frustumCulled = false; const m = o as any; if (m.isMesh && m.geometry?.isInstancedBufferGeometry && m.geometry.instanceCount === 0) { cnt.push([m.geometry, 0]); m.geometry.instanceCount = 1; } if (m.isInstancedMesh && m.count === 0) { cnt.push([m, -1]); m.count = 1; } }
-    const w = this.w, h = this.h, rt = this.rt; this.rt = new THREE.WebGLRenderTarget(96, 54, { type: THREE.HalfFloatType, samples: this.samples }); try { for (let i = 0; i < 2; i++) { this.render(0); extra(); } } finally { this.rt.dispose(); this.rt = rt; this.w = w; this.h = h; for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } for (const [m, n] of cnt) if (n) m.count = 0; else m.instanceCount = 0; }
+    const w = this.w, h = this.h, rt = this.rt, look = this.shade.onLook; look?.(null); this.shade.onLook = null; this.shade.stale(); this.rt = new THREE.WebGLRenderTarget(96, 54, { type: THREE.HalfFloatType, samples: this.samples }); try { for (let i = 0; i < 2; i++) { this.render(0); extra(); } this.lum.uniforms.t.value = this.small().texture; this.pass(this.lum, this.one ??= new THREE.WebGLRenderTarget(1, 1, { depthBuffer: false })); this.r.setRenderTarget(null); } finally { this.shade.onLook = look; this.rt.dispose(); this.rt = rt; this.w = w; this.h = h; for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; } for (const [m, n] of cnt) if (n) m.count = 0; else m.instanceCount = 0; }
   }
   render(time = 0, scene: THREE.Scene = this.scene, cam: THREE.Camera = this.cam) {
-    this.sane(); const r = this.r, l = this.look; shared.uTime.value = time; r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam);
+    this.sane(); const r = this.r, l = this.look; shared.uTime.value = time; if (scene === this.scene) { daylight(this.sun, this.hemi, this.scene.environmentIntensity); lamps.pack(cam); this.aimSun(cam as THREE.PerspectiveCamera); } r.setRenderTarget(this.rt); r.clear(); r.render(scene, cam);
     const d = this.down.uniforms, u = this.up.uniforms, c = this.comp.uniforms, m = this.mips; let bl = 0;
     if (this.bloomOn && m.length) {
       let src: THREE.WebGLRenderTarget = this.rt; for (let i = 0; i < m.length; i++) { d.t.value = src.texture; d.px.value.set(1 / src.width, 1 / src.height); d.th.value = i === 0 ? 0.95 : 0; this.pass(this.down, m[i]); src = m[i]; }

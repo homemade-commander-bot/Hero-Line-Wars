@@ -5,7 +5,7 @@ import { NOISE } from './glsl';
 import { passMat, renderInto, runPass, target, uRnd } from './bake';
 
 export const LANE_W = 19.6, LANE_Z0 = -22.6, LANE_Z1 = 20.4, LANE_CX = [-18.04, 18.04];
-export interface LaneTex { albedo: THREE.Texture; normal: THREE.Texture; plan: Uint8Array; pw: number; ph: number }
+export interface LaneTex { albedo: THREE.Texture; normal: THREE.Texture; plan: Uint8Array; pw: number; ph: number; /** gives the big textures back, once something smaller was made from them */ drop?: () => void }
 
 /** where things are on a lane; the same function drives the bake, the 3D grass and the puddles */
 const PLAN = /* glsl */`
@@ -129,5 +129,5 @@ export function bakeLane(r: THREE.WebGLRenderer, lane: 0 | 1, H: number): LaneTe
   const mesh = new THREE.Mesh(g, sm); mesh.frustumCulled = false; const sc = new THREE.Scene(); sc.add(mesh); renderInto(r, sc, new THREE.Camera(), a);
   const o = target(W, H, { count: 2, mips: true, aniso: 8 }), rm = passMat(RESOLVE, { uH: { value: a.textures[0] }, uC: { value: a.textures[1] }, uSize: { value: size }, uRes: { value: new THREE.Vector2(W, H) } }); runPass(r, rm, o);
   a.dispose(); base.dispose(); cp.dispose(); tp.dispose(); g.dispose(); sm.dispose(); mm.dispose(); pm.dispose(); rm.dispose();
-  return { albedo: o.textures[0], normal: o.textures[1], plan, pw, ph };
+  return { albedo: o.textures[0], normal: o.textures[1], plan, pw, ph, drop: () => o.dispose() };
 }

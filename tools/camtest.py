@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """The camera with a real mouse: all four edges and corners, Space, the lock key and button, the map, the middle button, the Clash and a respawn."""
+from card import card
 import sys, argparse
 from playwright.sync_api import sync_playwright
 A = argparse.ArgumentParser(); A.add_argument('--port', default='4180'); A.add_argument('--shots', action='store_true'); a = A.parse_args(); bad = []
 with sync_playwright() as p:
-    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); cx = b.contexts[0]; pg = cx.new_page(); pg.set_viewport_size({'width': 1280, 'height': 720}); pg.set_default_timeout(240000); log = []; cx.new_cdp_session(pg).send('Emulation.setFocusEmulationEnabled', {'enabled': True})
+    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); cx = b.contexts[0]; pg = card(cx.new_page()); pg.set_viewport_size({'width': 1280, 'height': 720}); pg.set_default_timeout(240000); log = []; cx.new_cdp_session(pg).send('Emulation.setFocusEmulationEnabled', {'enabled': True})
     pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'AudioContext' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e) + str(e.stack)[:300]))
     pg.add_init_script("try{localStorage.setItem('hlw1',JSON.stringify({quality:'low'}));localStorage.setItem('hlw1.coach','move,rank,send,drum,forge,tele,low,scout,keep,council,ult,clash,boss,grub')}catch(e){};window.__now=1000;window.__q=[];window.requestAnimationFrame=f=>{window.__q.push(f);return window.__q.length};window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=dt;const q=window.__q;window.__q=[];for(const f of q)f(window.__now)}}")
     J = pg.evaluate; F = lambda n, dt=33: J('([n,dt])=>{const v=window.__hlw.view;for(let i=0;i<n;i++){v.shown=i===n-1;window.__step(1,dt)}v.shown=true}', [n, dt])

@@ -1,12 +1,14 @@
 // The magma river far below, and the floor of the Clash arena with its inlaid runes.
 import * as THREE from 'three';
-import { env, surface } from './env';
+import { env, grade, plain, surface } from './env';
 import { passMat, runPass, target } from './bake';
 
 export const LAVA_Y = -15.4;
 export function lava(): THREE.Mesh {
   const g = new THREE.PlaneGeometry(26, 118, 1, 1); g.rotateX(-Math.PI / 2); g.translate(0, LAVA_Y, -6);
-  const m = new THREE.ShaderMaterial({ uniforms: { uTime: env.uTime, uNoise: env.uNoise, uLavaI: env.uLavaI, uLavaCol: env.uLavaCol, uClash: env.uClash }, vertexShader: 'varying vec3 w; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }',
+  const m = !grade.q ? plain('lava', {}, 'varying vec3 w; void main(){ w=position; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', /* glsl */`varying vec3 w; uniform sampler2D uNoise; uniform float uTime,uLavaI,uClash; uniform vec3 uLavaCol;
+      void main(){ vec2 p=w.xz-vec2(0.,uTime*.12); float a=texture2D(uNoise,p*.030).g; vec4 b=texture2D(uNoise,p*.085+.31); float c0=texture2D(uNoise,p*.021+vec2(.5,.2)).r,edge=abs(b.r-.5)*2.,bank=smoothstep(3.6,7.2,abs(w.x)+(b.g-.5)*3.),crust=clamp(smoothstep(.39,.50,c0*.62+a*.38+edge*.1)+bank*.55,0.,1.),hot=((1.-crust)*(.16+.62*b.g+.22*(1.-edge))+pow(1.-smoothstep(0.,.10,edge),2.)*.55*(1.-bank*.75))*(1.+uClash*.35);
+        vec3 c=vec3(.030,.016,.014)*(.5+b.g)+vec3(1.,.085,.010)*smoothstep(.04,.5,hot)*.8+vec3(1.,.27,.03)*smoothstep(.38,.95,hot)*1.05+vec3(1.,.54,.11)*smoothstep(.95,1.5,hot)*.8; gl_FragColor=vec4(c*uLavaI*1.3+uLavaCol*.05,1.); }`) : new THREE.ShaderMaterial({ uniforms: { uTime: env.uTime, uNoise: env.uNoise, uLavaI: env.uLavaI, uLavaCol: env.uLavaCol, uClash: env.uClash }, vertexShader: 'varying vec3 w; void main(){ w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }',
     fragmentShader: /* glsl */`varying vec3 w; uniform sampler2D uNoise; uniform float uTime,uLavaI,uClash; uniform vec3 uLavaCol;
       vec3 layer(vec2 p,float ph){ vec2 q=p; vec4 a=texture2D(uNoise,q*.030),b=texture2D(uNoise,q*.085+.31),c=texture2D(uNoise,q*.021+vec2(.5,.2)); float plate=c.r*.62+a.g*.38; float edge=abs(b.r-.5)*2.; float crust=smoothstep(.37,.47,plate+edge*.10); float vein=pow(1.-smoothstep(.0,.10,abs(a.b-.62)),2.)*.55+pow(1.-smoothstep(.0,.09,edge),2.)*.5; return vec3(crust,vein,b.g); }
       void main(){ float t=uTime; float sp=mix(.35,1.25,exp(-w.x*w.x*.045)); vec2 wob=(texture2D(uNoise,w.xz*.02+t*.004).rg-.5)*3.; float ph=fract(t*.035),ph2=fract(t*.035+.5); vec2 p=w.xz+wob; float k=14.*sp; vec3 A=layer(p-vec2(0.,(ph-.5)*k),ph),B=layer(p+vec2(31.,17.)-vec2(0.,(ph2-.5)*k),ph2); vec3 L=mix(A,B,abs(ph*2.-1.));
@@ -41,7 +43,12 @@ export class ArenaFloor {
   mesh: THREE.Mesh; u = { uA0: { value: null as any }, uA1: { value: null as any }, uDetail: env.uDetail, uFlare: { value: 0 } };
   constructor(r: THREE.WebGLRenderer, N: number) {
     const a = target(N, N, { half: true, count: 2 }), o = target(N, N, { count: 2, mips: true, aniso: 8 }), U = { uPass: { value: 0 }, uH: { value: null as any }, uC: { value: null as any } }, m = passMat(FLOOR, U); runPass(r, m, a); U.uPass.value = 1; U.uH.value = a.textures[0]; U.uC.value = a.textures[1]; runPass(r, m, o); a.dispose(); m.dispose();
-    this.u.uA0.value = o.textures[0]; this.u.uA1.value = o.textures[1]; const g = new THREE.CircleGeometry(8.46, 72); g.rotateX(-Math.PI / 2);
+    this.u.uA0.value = o.textures[0]; this.u.uA1.value = o.textures[1]; const g = grade.q ? new THREE.CircleGeometry(8.46, 72) : new THREE.RingGeometry(0.01, 8.46, 56, 9); g.rotateX(-Math.PI / 2);
+    if (!grade.q) { // one painting with everything in it, runes in the alpha
+      const f = target(N, N, { mips: true, aniso: 2 }), pm = passMat('uniform sampler2D a,b; out vec4 o; void main(){ vec4 g0=texture(a,v),g1=texture(b,v); vec3 n=normalize(vec3(g1.r*2.-1.,1.,g1.g*2.-1.)); o=vec4(sqrt(g0.rgb*g0.rgb*g0.a*(.35+.65*clamp(dot(n,normalize(vec3(-.2,1.,.4)))*1.1,0.,1.3))*mix(1.,.4,g1.a)),g1.a); }', { a: { value: o.textures[0] }, b: { value: o.textures[1] } }); runPass(r, pm, f); pm.dispose(); o.dispose();
+      this.mesh = new THREE.Mesh(g, plain('arena', { uA: { value: f.texture }, uFlare: this.u.uFlare }, 'varying vec3 w; varying vec3 vLamp; void main(){ w=position; vLamp=lampAt(position,vec3(0.,1.,0.)); gl_Position=projectionMatrix*viewMatrix*vec4(position.x,.004,position.z,1.); }', /* glsl */`varying vec3 w; varying vec3 vLamp; uniform sampler2D uA; uniform float uFlare,uClash,uTime,uTorch,uLavaI; uniform vec4 uFlick; uniform vec3 uSunC,uSkyC,uLavaCol;
+        void main(){ vec4 g=texture2D(uA,w.xz/17.+.5); vec3 b=g.rgb*g.rgb; float r=length(w.xz),e=smoothstep(3.,8.6,r); vec3 c=b*(vLamp+uSunC*.68+uSkyC+vec3(1.,.42,.13)*e*e*e*(1.5+1.6*uClash)*(.8+.2*uFlick.x)*uTorch+uLavaCol*e*.5*uLavaI+mix(vec3(.10,.22,.6),vec3(.6,.06,.06),smoothstep(-5.,5.,w.x))*uClash*1.1);
+          if(g.a>.04){ float an=atan(w.x,w.z)/6.2831853+.5,lit=smoothstep(0.,.10,uClash*1.12-fract(an+r*.03)),flow=.55+.45*sin(r*2.6-uTime*3.2+sin(an*25.)*.6); vec3 rc=mix(mix(vec3(1.,.62,.20),vec3(1.,.16,.09),smoothstep(-2.5,2.5,w.x)),vec3(1.,.42,.14),.35); c+=rc*g.a*(.05+lit*(1.+1.3*flow)*1.25+uFlare*5.); } gl_FragColor=vec4(c,1.); }`)); this.mesh.matrixAutoUpdate = false; this.mesh.name = 'arena'; return; }
     this.mesh = new THREE.Mesh(g, surface('arena', this.u, {
       fragHead: 'uniform sampler2D uA0,uA1; uniform highp sampler2DArray uDetail; uniform float uFlare; vec4 g1; vec4 dt;',
       color: 'vec2 guv=vW.xz/17.+.5; vec4 g0=texture2D(uA0,guv); g1=texture2D(uA1,guv); dt=texture(uDetail,vec3(vW.xz*.7,7.)); vec3 base=g0.rgb*g0.rgb*(.82+.36*dt.r); diffuseColor.rgb=base; float mask=g1.a;',

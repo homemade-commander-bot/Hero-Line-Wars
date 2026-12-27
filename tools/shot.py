@@ -4,6 +4,7 @@
   tools/shot.py gorvana --views face,faceq       -> close-ups
   tools/shot.py gorvana --clip run --n 8         -> 8 frames of a clip (add --views q,game for 2 rows)
   options: --cell 420x520  --cols N  --zoom 1.2  --cy 1.4  --t 0,.2,.45  --out file.jpg"""
+from card import card
 import argparse, base64, fcntl, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -39,7 +40,7 @@ try:
         warm = True
         try: b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=45000); cx = b.contexts[0]
         except Exception: warm = False; b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=ARGS); cx = b.new_context()
-        pg = cx.new_page(); log = []
+        pg = card(cx.new_page()); log = []
         pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e)))
         try:
             pg.goto('file://' + html); pg.wait_for_function('window.ready===true', timeout=30000)

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Bundle a page script, call window.run(options) in the warm browser, save the pictures it returns.
   tools/pageshot.py src/viewtest.ts --o '{"w":1280,"h":720,"times":[0.5,0.8]}' --out shots/view"""
+from card import card
 import argparse, base64, fcntl, json, os, subprocess, time
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ap = argparse.ArgumentParser(); ap.add_argument('src'); ap.add_argument('--o', default='{}'); ap.add_argument('--out', default='shots/page'); a = ap.parse_args(); o = json.loads(a.o); o.setdefault('w', 1280); o.setdefault('h', 720)
@@ -18,7 +19,7 @@ def slot():
 try:
     lk = slot()
     with sync_playwright() as p:
-        b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=45000); pg = b.contexts[0].new_page(); log = []
+        b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=45000); pg = card(b.contexts[0].new_page()); log = []
         pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e)))
         try:
             pg.goto('file://' + html); pg.wait_for_function('window.ready===true', timeout=30000); pg.set_default_timeout(240000); r = pg.evaluate('o=>window.run(o)', o)

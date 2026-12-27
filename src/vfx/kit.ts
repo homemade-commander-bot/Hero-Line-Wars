@@ -1,6 +1,8 @@
 // The effects toolbox. Everything is metres and seconds in WORLD space (+Y up). Colours are '#rrggbb' or 0xrrggbb; `hdr` > 1 makes them bloom.
 // Every effect returns a handle: {pos?, set(...), kill(fadeSeconds)}. See src/vfx/README.md.
 import * as THREE from 'three';
+import { lamps, type Lamp } from '../view/lamps';
+import { drawnBySoftware } from '../view/soft';
 import { atlas, ATLAS_N, SPR_ID } from './sprites';
 
 export type V3 = [number, number, number];
@@ -22,15 +24,21 @@ export interface Burst {
 }
 export interface Handle { alive: boolean; kill(fade?: number): void }
 
+/** everything about an instance in one buffer: a single parcel to the card per picture instead of one for every property. v[i] = the i-th property; the next instance lies `step` further on */
+class Feed {
+  step: number; v: Float32Array[]; private ib: THREE.InstancedInterleavedBuffer;
+  constructor(g: THREE.InstancedBufferGeometry, names: string[], cap: number) { const w = this.step = names.length * 4, a = new Float32Array(cap * w); this.ib = new THREE.InstancedInterleavedBuffer(a, w, 1); this.ib.setUsage(THREE.DynamicDrawUsage); names.forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); this.v = names.map((_, i) => a.subarray(i * 4)); }
+  send(n: number) { const b = this.ib; b.clearUpdateRanges(); if (!n) return; b.addUpdateRange(0, n * this.step); b.needsUpdate = true; }
+}
 // ------------------------------------------------------------------ particles
 const PF = 32, PMAX = 7000;
 /** fire is never pastel: pale colours are pushed to their hue, so big flames stay flame-coloured */
 const FIRE = (c: V3): V3 => { const m = Math.max(c[0], c[1], c[2], 1e-4); return [m * (c[0] / m) ** 1.8, m * (c[1] / m) ** 1.8, m * (c[2] / m) ** 1.8]; };
 class Particles {
-  d = new Float32Array(PF * PMAX); n = 0; mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; b: THREE.InstancedBufferAttribute[]; scale = 1; tw: (((() => V3 | null) | null))[] = new Array(PMAX).fill(null);
+  d = new Float32Array(PF * PMAX); n = 0; mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; b: Feed; scale = 1; tw: (((() => V3 | null) | null))[] = new Array(PMAX).fill(null);
   constructor() {
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
-    this.b = ['iA', 'iB', 'iC', 'iD'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(PMAX * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; });
+    this.b = new Feed(g, ['iA', 'iB', 'iC', 'iD'], PMAX);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { t: { value: atlas() } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, side: THREE.DoubleSide,
       vertexShader: `attribute vec4 iA,iB,iC,iD; varying vec2 vU; varying vec4 vC; varying float vAdd; void main(){ vec4 c=viewMatrix*vec4(iA.xyz,1.); vec2 q=position.xy; float add=fract(iC.y*.5)*2.; float sp=floor(iC.y*.5);
         if(dot(iD.xyz,iD.xyz)>1e-7){ vec3 v=(viewMatrix*vec4(iD.xyz,0.)).xyz; float L=length(v.xy); vec2 d=L>1e-4?v.xy/L:vec2(0.,1.),n=vec2(d.y,-d.x); c.xy+=n*q.x*iA.w*iC.z+d*q.y*(iA.w+L); } else { float s=sin(iC.x),k=cos(iC.x); vec2 p=vec2(q.x*iC.z,q.y)*iA.w; c.xy+=vec2(p.x*k-p.y*s,p.x*s+p.y*k); }
@@ -52,7 +60,7 @@ class Particles {
     }
   }
   update(dt: number, time: number) {
-    const D = this.d, [A, B, C, E] = this.b.map(x => x.array as Float32Array); let w = 0;
+    const D = this.d, [A, B, C, E] = this.b.v, step = this.b.step; let w = 0;
     for (let i = 0; i < this.n; i++) {
       const p = i * PF; let age = D[p + 7] + dt; D[p + 7] = age; const life = D[p + 6];
       if (age >= life) { const l = --this.n; if (l !== i) { D.copyWithin(p, l * PF, l * PF + PF); this.tw[i] = this.tw[l]; } this.tw[l] = null; i--; continue; }
@@ -60,24 +68,24 @@ class Particles {
       const tb = D[p + 24]; if (tb) { const s = D[p + 29]; D[p + 3] += Math.sin(time * 3.1 + s + D[p + 2]) * tb * dt; D[p + 5] += Math.cos(time * 2.7 + s * 1.7 + D[p]) * tb * dt; D[p + 4] += Math.sin(time * 4.3 + s * 0.6) * tb * 0.4 * dt; }
       const tw = this.tw[i]; if (tw) { const q = tw(); if (q) { const u = age / life, k = D[p + 28] * (0.3 + u * 1.7) * dt, x = q[0] - D[p], y = q[1] - D[p + 1], z = q[2] - D[p + 2]; D[p + 3] += x * k * 6; D[p + 4] += y * k * 6; D[p + 5] += z * k * 6; const f = Math.exp(-3.2 * dt); D[p + 3] *= f; D[p + 4] *= f; D[p + 5] *= f; if (x * x + y * y + z * z < 0.12) { D[p + 7] = life; } } }
       D[p] += D[p + 3] * dt; D[p + 1] += D[p + 4] * dt; D[p + 2] += D[p + 5] * dt; if (D[p + 26] && D[p + 1] < 0.05 && D[p + 4] < 0) { D[p + 1] = 0.05; D[p + 4] *= -0.42; D[p + 3] *= 0.6; D[p + 5] *= 0.6; D[p + 11] *= 0.5; } D[p + 10] += D[p + 11] * dt;
-      const t = age / life, fi = D[p + 25], al = D[p + 18] * Math.min(1, fi > 0 ? t / fi : 1) * (t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1), o = w * 4, st = D[p + 22]; w++;
+      const t = age / life, fi = D[p + 25], al = D[p + 18] * Math.min(1, fi > 0 ? t / fi : 1) * (t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1), o = w * step, st = D[p + 22]; w++;
       A[o] = D[p]; A[o + 1] = D[p + 1]; A[o + 2] = D[p + 2]; A[o + 3] = D[p + 8] + (D[p + 9] - D[p + 8]) * (1 - (1 - t) * (1 - t)); B[o] = D[p + 12] + (D[p + 15] - D[p + 12]) * t; B[o + 1] = D[p + 13] + (D[p + 16] - D[p + 13]) * t; B[o + 2] = D[p + 14] + (D[p + 17] - D[p + 14]) * t; B[o + 3] = al;
       C[o] = D[p + 10]; C[o + 1] = D[p + 23] * 2 + Math.min(0.999, D[p + 19]); C[o + 2] = D[p + 27]; E[o] = D[p + 3] * st; E[o + 1] = D[p + 4] * st; E[o + 2] = D[p + 5] * st; E[o + 3] = 0.15;
     }
-    this.geo.instanceCount = w; this.mesh.visible = w > 0; for (const x of this.b) { x.clearUpdateRanges(); x.addUpdateRange(0, w * 4); x.needsUpdate = true; }
+    this.geo.instanceCount = w; this.mesh.visible = w > 0; this.b.send(w);
   }
 }
 
 // ------------------------------------------------------------------ instanced shader shapes (decals, domes, columns, arcs)
-const NOISE = `float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
-float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<4;i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return s; } float cell(vec2 p){ vec2 i=floor(p),f=fract(p); float d=9.,e=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); vec2 q=o+vec2(h21(i+o),h21(i+o+31.7))-f; float l=dot(q,q); if(l<d){ e=d; d=l; } else if(l<e) e=l; } return sqrt(e)-sqrt(d); }`;
+const FAST = drawnBySoftware(), NOISE = `float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); } float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y); }
+float fbm(vec2 p){ float s=0.,a=${FAST ? '.62' : '.5'}; for(int i=0;i<${FAST ? 2 : 4};i++){ s+=a*vn(p); p=p*2.03+vec2(17.1,9.2); a*=.5; } return s; } float cell(vec2 p){ vec2 i=floor(p),f=fract(p); float d=9.,e=9.; for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec2 o=vec2(x,y); vec2 q=o+vec2(h21(i+o),h21(i+o+31.7))-f; float l=dot(q,q); if(l<d){ e=d; d=l; } else if(l<e) e=l; } return sqrt(e)-sqrt(d); }`;
 interface Shp { t: number; life: number; fi: number; fo: number; at: V3; vel?: V3; s0: V3; s1: V3; ease: number; yaw: number; yawV: number; c0: V3; c1: V3; a: number; add: number; kind: number; p: [number, number, number]; prog: number | null; seed: number; h: ShapeHandle; dead: number; deadT: number }
 export interface ShapeHandle extends Handle { set(o: Partial<{ at: V3; r: number; scale: V3; yaw: number; a: number; prog: number; p: [number, number, number]; color: Col; color2: Col; hdr: number }>): void }
 class Shapes {
-  mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; b: THREE.InstancedBufferAttribute[]; L: Shp[] = []; time = { value: 0 };
+  mesh: THREE.Mesh; geo: THREE.InstancedBufferGeometry; b: Feed; L: Shp[] = []; time = { value: 0 };
   constructor(base: THREE.BufferGeometry, public cap: number, vert: string, frag: string, order: number, depthTest = true) {
     const g = this.geo = new THREE.InstancedBufferGeometry(); g.index = base.index; g.setAttribute('position', base.attributes.position); g.setAttribute('normal', base.attributes.normal); g.setAttribute('uv', base.attributes.uv);
-    this.b = ['sA', 'sB', 'sC', 'sD', 'sE', 'sF'].map(k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(cap * 4), 4); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; });
+    this.b = new Feed(g, ['sA', 'sB', 'sC', 'sD', 'sE', 'sF'], cap);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: this.time }, transparent: true, depthWrite: false, depthTest, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: `attribute vec4 sA,sB,sC,sD,sE,sF; varying vec2 vU; varying vec4 vC,vD,vE; varying float vK,vT; varying vec3 vN,vV;\n` + vert, fragmentShader: `uniform float uT; varying vec2 vU; varying vec4 vC,vD,vE; varying float vK,vT; varying vec3 vN,vV;\n${NOISE}\n` + frag }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = order; g.instanceCount = 0;
   }
@@ -87,13 +95,13 @@ class Shapes {
     this.L.push(q); return q.h;
   }
   update(dt: number, time: number) {
-    this.time.value = time; const [A, B, C, D, E, F] = this.b.map(x => x.array as Float32Array); let w = 0;
+    this.time.value = time; const [A, B, C, D, E, F] = this.b.v, step = this.b.step; let w = 0;
     for (let i = 0; i < this.L.length; i++) {
       const s = this.L[i]; s.t += dt; if (s.dead) s.deadT += dt; if (s.t >= s.life || (s.dead && s.deadT >= s.dead)) { s.h.alive = false; this.L.splice(i--, 1); continue; } if (s.t < 0) continue;
-      if (s.vel) s.at = [s.at[0] + s.vel[0] * dt, s.at[1] + s.vel[1] * dt, s.at[2] + s.vel[2] * dt]; const t = s.life === Infinity ? 0 : s.t / s.life, k = s.ease ? 1 - Math.pow(1 - t, s.ease) : t, al = s.a * Math.min(1, s.fi > 0 ? s.t / s.fi : 1) * (s.life === Infinity ? 1 : Math.min(1, s.fo > 0 ? (s.life - s.t) / s.fo : 1)) * (s.dead ? 1 - s.deadT / s.dead : 1), o = w++ * 4; s.yaw += s.yawV * dt;
+      if (s.vel) s.at = [s.at[0] + s.vel[0] * dt, s.at[1] + s.vel[1] * dt, s.at[2] + s.vel[2] * dt]; const t = s.life === Infinity ? 0 : s.t / s.life, k = s.ease ? 1 - Math.pow(1 - t, s.ease) : t, al = s.a * Math.min(1, s.fi > 0 ? s.t / s.fi : 1) * (s.life === Infinity ? 1 : Math.min(1, s.fo > 0 ? (s.life - s.t) / s.fo : 1)) * (s.dead ? 1 - s.deadT / s.dead : 1), o = w++ * step; s.yaw += s.yawV * dt;
       A[o] = s.at[0]; A[o + 1] = s.at[1]; A[o + 2] = s.at[2]; A[o + 3] = s.yaw; B[o] = s.s0[0] + (s.s1[0] - s.s0[0]) * k; B[o + 1] = s.s0[1] + (s.s1[1] - s.s0[1]) * k; B[o + 2] = s.s0[2] + (s.s1[2] - s.s0[2]) * k; B[o + 3] = s.prog ?? t; C[o] = s.c0[0]; C[o + 1] = s.c0[1]; C[o + 2] = s.c0[2]; C[o + 3] = al; D[o] = s.c1[0]; D[o + 1] = s.c1[1]; D[o + 2] = s.c1[2]; D[o + 3] = s.add; E[o] = s.p[0]; E[o + 1] = s.p[1]; E[o + 2] = s.p[2]; E[o + 3] = s.seed; F[o] = s.kind; F[o + 1] = s.t;
     }
-    this.geo.instanceCount = w; this.mesh.visible = w > 0; for (const x of this.b) { x.clearUpdateRanges(); x.addUpdateRange(0, w * 4); x.needsUpdate = true; }
+    this.geo.instanceCount = w; this.mesh.visible = w > 0; this.b.send(w);
   }
 }
 export const DECALS = ['glow', 'shock', 'rune', 'scorch', 'cracks', 'tcircle', 'tcone', 'tline', 'pool', 'frost', 'sun', 'vortex', 'roots', 'splat', 'ringglow', 'marker', 'aura', 'claw', 'tring', 'web', 'window', 'rays', 'lava', 'staff', 'space', 'runes', 'rift', 'haze', 'moon', 'eye'] as const;
@@ -194,9 +202,9 @@ const SHAPE_FRAG = /* glsl */`void main(){ int k=int(vK+.5); float f=clamp(1.-ab
 // ------------------------------------------------------------------ strips: trails, ribbons, bolts, beams, slash arcs
 const SV = 26000;
 class Strips {
-  P = new Float32Array(SV * 3); U = new Float32Array(SV * 4); C = new Float32Array(SV * 4); I = new Uint32Array(SV * 6); nv = 0; ni = 0; mesh: THREE.Mesh; geo = new THREE.BufferGeometry(); time = { value: 0 }; at: THREE.BufferAttribute[];
+  private V = new Float32Array(SV * 11); private I = new Uint32Array(SV * 6); nv = 0; ni = 0; mesh: THREE.Mesh; geo = new THREE.BufferGeometry(); time = { value: 0 }; private ib: THREE.InterleavedBuffer; // place 3, u v kind glow 4, colour 4
   constructor() {
-    const dyn = (a: THREE.BufferAttribute) => { a.setUsage(THREE.DynamicDrawUsage); return a; }; this.at = [dyn(new THREE.BufferAttribute(this.P, 3)), dyn(new THREE.BufferAttribute(this.U, 4)), dyn(new THREE.BufferAttribute(this.C, 4))]; this.geo.setAttribute('position', this.at[0]); this.geo.setAttribute('aU', this.at[1]); this.geo.setAttribute('aC', this.at[2]); this.geo.setIndex(dyn(new THREE.BufferAttribute(this.I, 1)));
+    const b = this.ib = new THREE.InterleavedBuffer(this.V, 11), ix = new THREE.BufferAttribute(this.I, 1); b.setUsage(THREE.DynamicDrawUsage); ix.setUsage(THREE.DynamicDrawUsage); this.geo.setAttribute('position', new THREE.InterleavedBufferAttribute(b, 3, 0)); this.geo.setAttribute('aU', new THREE.InterleavedBufferAttribute(b, 4, 3)); this.geo.setAttribute('aC', new THREE.InterleavedBufferAttribute(b, 4, 7)); this.geo.setIndex(ix);
     this.mesh = new THREE.Mesh(this.geo, new THREE.ShaderMaterial({ uniforms: { uT: this.time }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: 'attribute vec4 aU,aC; varying vec4 vU,vC; void main(){ vU=aU; vC=aC; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }',
       fragmentShader: `uniform float uT; varying vec4 vU,vC; ${NOISE} void main(){ int k=int(vU.z+.5); float u=vU.x,v=vU.y,a=vC.a,add=vU.w,hot=0.,m=0.; float e=1.-abs(v*2.-1.),n=0.,n2=0.; if(k!=0&&k!=2) n=fbm(k==1?vec2(u*5.-uT*1.5,v*3.):k==3?vec2(u*4.,v*2.5+uT*.4):k==4?vec2(u*7.-uT*7.,v*4.):vec2(u*9.,v*6.+uT*.2)); if(k==4) n2=fbm(vec2(u*16.-uT*13.,v*7.));
         if(k==0){ m=smoothstep(0.,.55,e); hot=smoothstep(.6,1.,e); }
@@ -209,9 +217,10 @@ class Strips {
   }
   begin() { this.nv = this.ni = 0; }
   seg(i: number, ax: number, ay: number, az: number, bx: number, by: number, bz: number, u: number, k: number, add: number, c: V3, a: number, join: boolean) {
-    if (this.nv + 2 > SV || this.ni + 6 > this.I.length) return; const o = this.nv; this.P.set([ax, ay, az, bx, by, bz], o * 3); this.U.set([u, 0, k, add, u, 1, k, add], o * 4); this.C.set([c[0], c[1], c[2], a, c[0], c[1], c[2], a], o * 4); this.nv += 2; if (join) { this.I.set([o - 2, o - 1, o, o - 1, o + 1, o], this.ni); this.ni += 6; }
+    if (this.nv + 2 > SV || this.ni + 6 > this.I.length) return; const o = this.nv, V = this.V, I = this.I; let q = o * 11; V[q] = ax; V[q + 1] = ay; V[q + 2] = az; for (let e = 0; e < 2; e++, q += 11) { V[q + 3] = u; V[q + 4] = e; V[q + 5] = k; V[q + 6] = add; V[q + 7] = c[0]; V[q + 8] = c[1]; V[q + 9] = c[2]; V[q + 10] = a; } V[q - 11] = bx; V[q - 10] = by; V[q - 9] = bz;
+    this.nv += 2; if (join) { q = this.ni; I[q] = o - 2; I[q + 1] = o - 1; I[q + 2] = o; I[q + 3] = o - 1; I[q + 4] = o + 1; I[q + 5] = o; this.ni += 6; }
   }
-  end(time: number) { this.time.value = time; this.geo.setDrawRange(0, this.ni); this.mesh.visible = this.ni > 0; this.at.forEach((a, i) => { a.clearUpdateRanges(); a.addUpdateRange(0, this.nv * (i ? 4 : 3)); a.needsUpdate = true; }); const ix = this.geo.index!; ix.clearUpdateRanges(); ix.addUpdateRange(0, this.ni); ix.needsUpdate = true; }
+  end(time: number) { this.time.value = time; this.geo.setDrawRange(0, this.ni); this.mesh.visible = this.ni > 0; if (!this.ni) return; const b = this.ib, ix = this.geo.index!; b.clearUpdateRanges(); b.addUpdateRange(0, this.nv * 11); b.needsUpdate = true; ix.clearUpdateRanges(); ix.addUpdateRange(0, this.ni); ix.needsUpdate = true; }
 }
 type P3 = V3 | (() => V3 | null);
 const pt = (p: P3) => typeof p === 'function' ? p() : p;
@@ -222,14 +231,14 @@ export interface PropHandle extends Handle { i: PropInst }
 export interface PropDraw { (model: string, i: PropInst): void }
 
 export class Fx {
-  root = new THREE.Group(); parts = new Particles(); strips = new Strips(); decals: Shapes; solids: Record<string, Shapes>; lights: { l: THREE.PointLight; t: number; life: number; i: number; f: (() => V3 | null) | null; flick: number }[] = []; time = 0; private lines: Line[] = []; private timers: { t: number; f: () => void }[] = []; private props: { m: string; i: PropInst; life: number; grav: number; bounce: number; fade: number; h: PropHandle; dead: number; deadT: number; up?: (i: PropInst, dt: number) => void }[] = []; private ticks: { f: (dt: number, t: number) => boolean | void; t: number }[] = [];
+  root = new THREE.Group(); parts = new Particles(); strips = new Strips(); decals: Shapes; solids: Record<string, Shapes>; lights: { l: Lamp; t: number; life: number; i: number; f: (() => V3 | null) | null; flick: number }[] = []; time = 0; private lines: Line[] = []; private timers: { t: number; f: () => void }[] = []; private props: { m: string; i: PropInst; life: number; grav: number; bounce: number; fade: number; h: PropHandle; dead: number; deadT: number; up?: (i: PropInst, dt: number) => void }[] = []; private ticks: { f: (dt: number, t: number) => boolean | void; t: number }[] = [];
   shakeAmt = 0; shakeDir: V3 = [0, 0, 0]; flashA = 0; flashC: V3 = [1, 1, 1]; flashD = 1; aberr = 0; stop = 0; quality = 1; camPos = new THREE.Vector3(); focus = new THREE.Vector3(); drawProp: PropDraw | null = null;
   constructor(scene: THREE.Scene, nLights = 6) {
     const pl = new THREE.PlaneGeometry(1, 1), dome = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), ball = new THREE.SphereGeometry(1, 28, 18), cyl = new THREE.CylinderGeometry(1, 1, 1, 36, 12, true).translate(0, 0.5, 0), tor = new THREE.CylinderGeometry(1, 0.22, 1, 36, 18, true).translate(0, 0.5, 0), cone = new THREE.CylinderGeometry(1.35, 0.8, 1, 32, 8, true).translate(0, 0.5, 0);
     { const p = tor.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i), a = Math.atan2(p.getX(i), p.getZ(i)), r = 0.16 + Math.pow(y, 1.7) * 0.84; p.setX(i, Math.sin(a) * r + Math.sin(y * 7) * 0.05); p.setZ(i, Math.cos(a) * r + Math.cos(y * 6) * 0.05); } tor.computeVertexNormals(); }
     this.decals = new Shapes(pl, 220, DECAL_VERT, DECAL_FRAG, 5); this.solids = { dome: new Shapes(dome, 40, SHAPE_VERT, SHAPE_FRAG, 15), ball: new Shapes(ball, 40, SHAPE_VERT, SHAPE_FRAG, 15), column: new Shapes(cyl, 60, SHAPE_VERT, SHAPE_FRAG, 16), tornado: new Shapes(tor, 12, SHAPE_VERT, SHAPE_FRAG, 16), flame: new Shapes(cone, 60, SHAPE_VERT, SHAPE_FRAG, 16) };
     this.root.add(this.decals.mesh, ...Object.values(this.solids).map(s => s.mesh), this.parts.mesh, this.strips.mesh); scene.add(this.root);
-    for (let i = 0; i < nLights; i++) { const l = new THREE.PointLight(0xffffff, 0, 12, 1.6); l.position.set(0, -50, 0); scene.add(l); this.lights.push({ l, t: 1, life: 0, i: 0, f: null, flick: 0 }); }
+    for (const l of lamps.make(Math.max(1, nLights), 1.6)) this.lights.push({ l, t: 1, life: 0, i: 0, f: null, flick: 0 });
   }
   /** particles */
   burst(o: Burst) { this.parts.burst(o); return this; }

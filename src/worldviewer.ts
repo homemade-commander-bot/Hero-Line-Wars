@@ -14,7 +14,7 @@ const w = window as any;
 
 w.initWorld = async (files: Record<string, string>, quality: 0 | 1 | 2) => {
   await decoderReady; const t0 = performance.now(); for (const k in files) models[k] = decodeModel(b64(files[k]));
-  stage = new Stage(document.getElementById('c') as HTMLCanvasElement, { samples: 4, shadow: 2048, preserve: true }); const t1 = performance.now(); stage.setLook(LOOKS.valeDawn);
+  stage = new Stage(document.getElementById('c') as HTMLCanvasElement, { samples: 4, shadow: [2048, 1664], preserve: true }); const t1 = performance.now(); stage.setLook(LOOKS.valeDawn);
   world = new World(stage, n => { if (!models[n]) throw new Error('model missing: ' + n + ' (python3 art/build.py ' + n + ')'); return models[n]; }, quality); stage.r.getContext().finish(); return `models ${(t1 - t0) | 0} ms, world ${(performance.now() - t1) | 0} ms [${world.prof.join(', ')}]`;
 };
 function scale(show: boolean, x: number, z: number, t: number) {

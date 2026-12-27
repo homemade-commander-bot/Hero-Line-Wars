@@ -15,6 +15,7 @@ import { Chronicle } from './log';
 import { carve } from './pieces';
 import { player } from './rules';
 import { End, Loading, Menu, Select, board, howHtml, settingsHtml, wireSettings } from './screens';
+import { wakeHtml, wireWake } from './wake';
 
 /** the keys that learn ability 1 to 4: the row below them, one key each */
 const LEARN = ['Z', 'X', 'C', 'V'];
@@ -61,7 +62,8 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   // ------------------------------------------------------------------ overlays
   const shut = () => { veil?.remove(); veil = null; tips.hide(); if (host.isPaused()) host.pause(false); };
   const sheet = (html: string, k = '') => { veil?.remove(); tips.hide(); const v = (veil = el(`veil hit ${k}`, `<div class="vbox frame">${html}</div>`)); root.append(v); v.addEventListener('pointerdown', e => { if (e.target === v) shut(); }); return v; };
-  const settings = (back?: () => void) => { const v = sheet(`<header><h2>Settings</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${settingsHtml(c, store.get('ui', '1'))}`, 'vset'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); wireSettings(q(v, '.set'), c, () => { measure(); settle(); }, () => settings(back), () => coach.forget()); };
+  const settings = (back?: () => void) => { const v = sheet(`<header><h2>Settings</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${settingsHtml(c, store.get('ui', '1'))}`, 'vset'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); wireSettings(q(v, '.set'), c, () => { measure(); settle(); }, () => settings(back), () => coach.forget()); v.querySelector('.wk1')?.addEventListener('click', () => { c.sfx('click'); wake(() => settings(back)); }); };
+  const wake = (back?: () => void) => { const v = sheet(`<header><h2>Wake your graphics card</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${wakeHtml(host.frame.app)}`, 'vwake'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); wireWake(v, c, host.frame.app); };
   const how = (back?: () => void) => { const v = sheet(`<header><h2>The law of the Vale</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${howHtml(c)}`, 'vhow'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); };
   const scores = () => { if (!c.g) return; const v = sheet(`<header><h2>The reckoning so far</h2><button class="x" aria-label="Close">${ic('close')}</button></header><div class="scroll">${board(c, c.g)}</div>`, 'vscore'); q(v, '.x').addEventListener('click', shut); };
   const pause = () => {
@@ -74,7 +76,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   // ------------------------------------------------------------------ screens
   const toMenu = () => { mode = 'menu'; c.g = null; hud.hide(); c.panel(null); panel = null; forge.close(); council.close(); root.classList.remove('docked', 'mustered'); coach.hide(); select.close(); end.close(); void menu.open(); };
   const toSelect = () => { mode = 'select'; menu.close(); end.close(); hud.hide(); c.g = null; coach.hide(); select.open(); };
-  const menu = new Menu(c, { select: toSelect, how: () => how(), settings: () => settings() });
+  const menu = new Menu(c, { select: toSelect, how: () => how(), settings: () => settings(), wake: () => wake() });
   const select = new Select(c, () => { host.showcase(null); toMenu(); }, (h, l) => host.start({ mode: 'play', teamSize: menu.size, difficulty: menu.diff, heroId: h, loadout: l }));
   const end = new End(c, { again: () => host.rematch(), select: () => { host.quitToMenu(); toSelect(); }, menu: () => { host.quitToMenu(); toMenu(); } });
   /** pictures are drawn in quiet moments, so opening a screen never stutters */

@@ -4,6 +4,7 @@ nothing half hidden behind a neighbour, nothing outside the window.
   tools/sizes.py                       all sizes, all screens
   tools/sizes.py --size 711x893,390x844 --state forge,hud-3 -v
   tools/sizes.py --hud .6,1.5 --state late-3,forge,coach-3     the player's own HUD sizes"""
+from card import card
 import argparse, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -32,7 +33,7 @@ CHECK = r"""() => {
 }"""
 bad = n = 0
 with sync_playwright() as p:
-    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=120000); pg = b.contexts[0].new_page(); pg.set_default_timeout(300000); cdp = pg.context.new_cdp_session(pg)
+    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=120000); pg = card(b.contexts[0].new_page()); pg.set_default_timeout(300000); cdp = pg.context.new_cdp_session(pg)
     for size in a.size.split(','):
         W, H = map(int, size.split('x')); touch = min(W, H) < 520; cdp.send('Emulation.setDeviceMetricsOverride', {'width': W, 'height': H, 'deviceScaleFactor': 1, 'mobile': touch}); cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': touch}); line = []
         for hud, st in [(h, s) for h in a.hud.split(',') for s in a.state.split(',')]:

@@ -13,15 +13,17 @@ import { ActorSet } from './view/actors';
 import { Input } from './input';
 import { Voice } from './voice';
 import { createUi } from './ui';
-import { GpuTimer, Pace } from './view/pace';
+import { Beat, GpuTimer, Pace } from './view/pace';
+import { cardName, drawnBySoftware } from './view/soft';
 import type { Host, MatchOpts, Settings, Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
 import { soundsFor } from './audio/map';
 import { frame as shell } from './shell';
+import { darkHtml } from './ui/wake';
 import { version } from '../package.json';
 import { BARKS } from './data/barks/registry.gen';
 
-const DEF: Settings = { quality: 'auto', controls: 'moba', master: 0.8, music: 0.55, sfx: 0.85, shake: 1, numbers: true, speed: 1, barks: true, camera: 'follow', pan: 0.5, zoom: 32 };
+const DEF: Settings = { quality: 'auto', controls: 'moba', master: 0.8, music: 0.55, sfx: 0.85, shake: 1, numbers: true, speed: 1, barks: true, camera: 'follow', pan: 0.5, zoom: 32, fps: 60 };
 const settings: Settings = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('hlw1') ?? '{}') }; } catch { return { ...DEF }; } })();
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('gl') as HTMLCanvasElement, over = $('over') as HTMLCanvasElement;
@@ -34,31 +36,36 @@ const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p =
 
 // ------------------------------------------------------------------ the picture: built once, and rebuilt from the running match if the browser ever loses it
 let loose = false, wasDead = false, unlocked: 'follow' | 'free' = settings.camera === 'free' ? 'free' : 'follow'; // loose = a spectator moved the camera by hand
-let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, lit = false, badFrames = 0, faults = 0, shownQuality = settings.quality, card: GpuTimer; const auto = new Pace(); let away = false; document.addEventListener('visibilitychange', () => { away = true; });
-const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : small() ? 0 : 2);
+let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, asked = 0, lit = false, badFrames = 0, faults = 0, shownQuality = settings.quality, card: GpuTimer, soft = false; const auto = new Pace(), beat = new Beat(); let away = false; /* soft = there is no graphics card at work: the processor draws */ document.addEventListener('visibilitychange', () => { away = true; });
+const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (soft || q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : known?.tier ?? (small() ? 1 : 2));
 const gfxLog: string[] = (() => { try { return JSON.parse(localStorage.getItem('hlw1.gfx') ?? '[]'); } catch { return []; } })();
 function note(s: string) { gfxLog.push(`${new Date().toISOString().slice(0, 16)}  ${phase}${g ? ' ' + Math.floor(g.t / 60) + ':' + String(Math.floor(g.t % 60)).padStart(2, '0') : ''}${g?.clashPhase === 'active' ? ' in a Clash' : ''}  ${s}`.slice(0, 400)); while (gfxLog.length > 12) gfxLog.shift(); try { localStorage.setItem('hlw1.gfx', JSON.stringify(gfxLog)); } catch { /* private mode */ } }
-function gpu(): string { try { const c = view.stage.r.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'); return String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); } catch { return 'unknown'; } }
+const gpu = cardName;
 function raise(cv: HTMLCanvasElement) {
   const v = new GameView(cv, over, models, tier); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view === v) relight('the browser dropped the graphics context'); });
   for (const n in models) if (!HERO_BY_ID[n]) v.bank.crowd(n); portrait = new Portrait(v.stage); if (thumbs) thumbs.move(v.stage); else thumbs = new Thumbs(v.stage, models); v.numbers = settings.numbers; v.onSfx = (n, at, gain) => { if (phase !== 'menu') audio.play(n, at ? { x: at[0] * 26 + 800, y: at[2] * 26 + 640, gain } : { gain }); };
-  if (auto.rich !== tier > 0) auto.reset(tier > 0); view = v; card = new GpuTimer(v.stage.r.getContext() as WebGL2RenderingContext); tune(v); lit = false; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
+  if (auto.kind !== ladder()) auto.reset(ladder()); view = v; card = new GpuTimer(v.stage.r.getContext() as WebGL2RenderingContext); tune(v); lit = false; asked = 0; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
 }
 /** put the running game back on a fresh picture */
 function repaint(from: GameView) {
   if (phase === 'select' && show) { const { id, load } = show; show = null; showcase(id, load); return; } if (!g) return; const team = from.team; view.start(g, me, team); view.bars = phase !== 'menu'; view.numbers = phase !== 'menu' && settings.numbers; const a = from.cam, b = view.cam; view.face = from.face; view.hint = from.hint; Object.assign(b, { x: a.x, z: a.z, fx: a.fx, fz: a.fz, dist: a.dist, want: a.want, mode: a.mode, yaw: a.yaw, pitch: a.pitch });
   if (phase === 'match' && me >= 0) face(E.allPlayers(g).find(p => p.id === me)!.hero.defId); view.stage.warm();
 }
-function relight(why: string) {
-  if (holding) return; holding = true; const lost = !!why; if (lost) { note(why); if (losses++ && settings.quality === 'auto' && tier > 0) tier = (tier - 1) as 0 | 1; } audio.duck(true); ui.curtain(lost ? 'Relighting the braziers' : 'Repainting the Vale', lost ? 'The picture went out. Your match is paused and safe.' : 'One moment.'); const from = view;
+/** a new canvas with a new picture on it; the old one gives everything back first */
+function fresh(from: GameView) { try { if (!from.stage.r.getContext().isContextLost()) { from.stage.r.dispose(); from.stage.r.forceContextLoss(); } } catch { /* already gone */ } const cv = document.createElement('canvas'); cv.id = 'gl'; $('gl').replaceWith(cv); raise(cv); }
+function relight(why: string, sub = 'One moment.') {
+  if (holding) return; holding = true; const lost = !!why; if (lost) { note(why); if (losses++ && settings.quality === 'auto' && tier > 0) tier = (tier - 1) as 0 | 1; } audio.duck(true); ui.curtain(lost ? 'Relighting the braziers' : 'Repainting the Vale', lost ? 'The picture went out. Your match is paused and safe.' : sub); const from = view;
   const go = (n: number) => setTimeout(() => {
-    try { try { if (!from.stage.r.getContext().isContextLost()) { from.stage.r.dispose(); from.stage.r.forceContextLoss(); } } catch { /* already gone */ } const cv = document.createElement('canvas'); cv.id = 'gl'; $('gl').replaceWith(cv); raise(cv); repaint(from); } catch (e) {
+    try { fresh(from); repaint(from); } catch (e) {
       note('could not rebuild: ' + String(e).slice(0, 160)); if (n < 4) { go(n + 1); return; } ui.curtain('The lights stay out', 'Your browser has switched off 3D graphics for this page. Reloading the page usually brings it back.', () => location.reload()); return; }
     holding = false; badFrames = darkN = 0; acc = 0; last = performance.now(); ui.curtain(null); audio.duck(paused);
   }, lost ? [300, 900, 2000, 4000, 6000][n] : 60); go(0);
 }
-/** every second or so, look at the finished picture: once it has been bright, a black screen is a fault, whatever caused it. Browsers that refuse to be read never look bright and are left alone */
-function watch(dt: number) { lookT += dt; if (lookT < 1.2 || document.visibilityState !== 'visible') return; lookT = 0; const v = view; v.stage.light().then(x => { if (v !== view || holding) return; if (x > 5) lit = true; darkN = lit && x < 2 ? darkN + 1 : 0; if (darkN >= 2) relight('the picture turned black'); }).catch(() => { /* asked again soon */ }); }
+/** every second or so, look at the finished picture: once it has been bright, a black screen is a fault, whatever caused it. Browsers that keep the answer to themselves never look bright and are left alone */
+function watch(dt: number) {
+  const a = asked ? view.stage.answer() : null; if (a !== null) { const min = asked; asked = 0; if (min > 2) lit = a; else if ((darkN = a ? 0 : darkN + 1) >= 2) { relight('the picture turned black'); return; } }
+  if ((lookT += dt) < 1.2 || asked || document.visibilityState !== 'visible') return; lookT = 0; asked = lit ? 2 : 5; view.stage.ask(asked);
+}
 const face = (id: string) => { portrait.hero(id, view.bank.data[id] ?? view.bank.data.gorvana, HERO_BY_ID[id].palette.glow); portrait.dead = false; };
 
 // ------------------------------------------------------------------ matches
@@ -97,8 +104,11 @@ function cinematic(dt: number, t: number) { // menu / spectator director: drift 
   const c = view.cam; if (loose && phase === 'match') return; if (phase === 'match' && watchId >= 0) { const h = view.heroes.get(watchId); if (h) { c.x = h.vx; c.z = h.vz - 1; return; } } let bx = -18, bz = 6, bw = -1; if (g?.clashPhase === 'active') { bx = 0; bz = 1; } else for (const h of view.heroes.values()) { let w = h.alive ? 1 : 0, n = 0; for (const u of view.units.values()) if (Math.hypot(u.vx - h.vx, u.vz - h.vz) < 9) n += 1 + u.big; w += n; if ((h as any)._w !== undefined) w += (h as any)._w; if (w > bw) { bw = w; bx = h.vx; bz = h.vz; (h as any).best = t; } } const s = Math.min(1, dt * (phase === 'menu' ? 0.35 : 0.9)); c.x += (bx - c.x) * s; c.z += (Math.min(15, Math.max(-11, bz - 2)) - c.z) * s;
   if (phase === 'menu') { c.pitch = (40 + 5 * Math.sin(t * 0.07)) * Math.PI / 180; c.yaw = 0.35 * Math.sin(t * 0.05); c.want = 23 + 4 * Math.sin(t * 0.06 + 1); }
 }
+/** pictures a second worth drawing right now. Behind the menu, while you work in another window, or when the processor has to draw, half as many do */
+const rate = () => { const cap = settings.fps || 1e9; return paused ? Math.min(cap, 12) : phase === 'menu' || soft || !document.hasFocus() ? Math.min(cap, 30) : cap; };
+let nap = 0; const again = () => { nap = 0; requestAnimationFrame(frame); }; // paused: nothing moves, so the page may sleep in between
 function frame(now: number) {
-  requestAnimationFrame(frame); const began = performance.now(), gap = (now - last) / 1000, real = Math.max(0, Math.min(0.1, gap || 0.016)); last = now; if (holding) return; resize(); const t = now / 1000; voice.now = t;
+  if (paused && !nap) nap = window.setTimeout(again, 70); else if (!nap) requestAnimationFrame(frame); const want = rate(); if (!beat.due(now, want)) return; const began = performance.now(), gap = (now - last) / 1000, real = Math.max(0, Math.min(0.1, gap || 0.016)); last = now; if (holding) return; resize(); const t = now / 1000; voice.now = t;
   if (phase === 'over') slow += (0.6 - slow) * real * 0.3; else slow = 1; const run = g && !paused && (phase === 'match' || phase === 'menu' || phase === 'select' || (phase === 'over' && !g.over)); if (phase === 'match') { input.update(real); const dead = !!human()?.hero.dead; if (wasDead && !dead && view.cam.mode === 'free') fetchCam(); wasDead = dead; }
   if (g && run) { acc += real * (phase === 'match' ? speed : 1) * slow * (view.fx.stop > 0 ? 0.06 : 1); let n = 0; while (acc >= C.DT && n < 10) { acc -= C.DT; n++; if (!step(g)) return; if (g.over && phase === 'menu') { attract(); return; } } if (n >= 10) acc = 0; }
   if (phase === 'menu' || (phase === 'match' && me < 0) ) cinematic(real, t); if (phase === 'select' && show) { const c = view.cam, h = show.h.set.m.height; const k = Math.min(1, real * 3); c.fx += (show.h.vx * 0.5 - c.fx) * k; c.fz += (show.h.vz * 0.5 + 0.1 - c.fz) * k; const busy = !!(g && (E.allPlayers(g)[0].hero.cast || g.zones.length || g.projectiles.length || E.allPlayers(g)[0].hero.motion)); const m = ui.room(), clear = Math.max(0.15, m.bot - m.top), wide = 2.7 / (0.6115 * Math.max(0.3, view.stage.cam.aspect)), far = !m.tall ? (busy ? 13.5 : 7.4 + (h - 2) * 2.4) : Math.max(wide, busy ? Math.min(25, 7 / clear) : (1.83 * h) / clear), see = 0.6115 * far; c.dist += (far - c.dist) * Math.min(1, real * 2.2); c.look += ((!m.tall ? 0.9 : busy ? ((m.top + m.bot) / 2 - 0.5) * see : (m.bot - 0.5) * see) - c.look) * Math.min(1, real * 2.2); c.pitch += (((busy ? 30 : 13) * Math.PI) / 180 - c.pitch) * Math.min(1, real * 2.2); c.yaw = 0.16 * Math.sin(t * 0.3); }
@@ -108,7 +118,7 @@ function frame(now: number) {
     card.end(); badFrames = 0; watch(real);
   } catch (e) { card.end(); if (!badFrames++) { console.error(e); note('drawing error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } if (badFrames > 40) relight('drawing kept failing'); }
   ui.frame(phase === 'match' ? g : null, real); if (g && phase === 'match') { const h = view.heroes.get(me) ?? null, c = view.cam; audio.setListener(h ? h.vx * 26 + 800 : c.fx * 26 + 800, (h ? h.vz : c.fz) * 26 + 640); if (g.clashPhase !== 'active' && g.bossPhase !== 'active') { const tm = view.team; let v = 0; for (const u of g.units) if (u.lane === tm && u.hp > 0) v += u.levy ? 6 : 20; const low = 1 - g.teams[tm].castleHp / g.teams[tm].castleMaxHp; audio.setMusic('battle', Math.min(1, 0.12 + v / 900 + low * 0.45)); } }
-  if (settings.quality === 'auto' && auto.step(t, gap, performance.now() - began, card.ms, document.hasFocus() && !away)) { tune(view); card.forget(); } away = false;
+  if (self() && phase !== 'menu' && !paused) { if (auto.step(t, gap, performance.now() - began, card.ms, document.hasFocus() && !away, beat.span(want))) { tune(view); card.forget(); } if (auto.heavy > 2 && tier > 0 && settings.quality === 'auto') { simpler(); relight('', 'This PC gets a lighter picture, so the battle runs smoothly.'); } else if (card.ms > 0 && tier < 2 && !soft && (known?.ups ?? 0) < 2 && t - fitT > 20) { fitT = t; if (auto.now.samples === 4 && card.ms < auto.room * 0.25) remember((tier + 1) as 1 | 2); } } away = false;
 }
 /** one step of the rules, with everything that listens to it. A fault in one step is noted and skipped, never fatal */
 function step(s: GameState): boolean {
@@ -117,16 +127,31 @@ function step(s: GameState): boolean {
 /** Auto picture: sharper while there is time to spare, softer when there is not, and no going back and forth */
 let rw = 0, rh = 0; function resize() { const w = Math.max(16, innerWidth), h = Math.max(16, innerHeight); if (w === rw && h === rh) return; rw = w; rh = h; view.resize(w, h, devicePixelRatio || 1); } // a hidden pane has no size at all
 /** put the Auto picture's current choice into effect; every other setting draws at full strength */
-function tune(v: GameView) { const on = settings.quality === 'auto'; v.renderScale = on ? auto.now.scale : 1; v.stage.multi(on ? auto.now.samples : tier ? 4 : 0); rw = 0; }
+function tune(v: GameView) { const on = self(); v.renderScale = on ? auto.now.scale : 1; v.stage.multi(on ? auto.now.samples : 4); v.soft = soft; rw = 0; }
+/** the picture looks after itself: on Auto, and always when the processor draws */
+const self = () => soft || settings.quality === 'auto', ladder = () => (soft ? 'soft' : 'rich'); /* the light picture is lit per corner: several samples a pixel cost it next to nothing */
+// what this PC can carry, found out once per graphics card and kept
+interface Known { gpu: string; tier: 0 | 1 | 2; v: number; ups?: number } const FIT = 1; /* ups = how often it was trusted with a richer picture: twice at most, so no PC goes back and forth at every start */ let known: Known | null = null, fitT = 0;
+const remember = (t: 0 | 1 | 2) => { known = { gpu: gpu(), tier: t, v: FIT, ups: (known?.ups ?? 0) + (known && t > known.tier ? 1 : 0) }; try { localStorage.setItem('hlw1.card', JSON.stringify(known)); } catch { /* private mode */ } };
+const simpler = () => { tier = Math.max(0, tier - 1) as 0 | 1; auto.reset(ladder()); remember(tier); note('too slow, simpler picture ' + tier); };
+/** ms for one battle picture, start to finish: the page waits for the card each time */
+function clock(v: GameView): number {
+  const gl = v.stage.r.getContext(), px = new Uint8Array(4), c = v.cam, was = { ...c }, side = v.team ? 18 : -18; Object.assign(c, { mode: 'free', x: side, z: 6, fx: side, fz: 6, dist: 32, want: 32, pitch: 56 * Math.PI / 180, yaw: 0, look: 0.9, hold: 0 }); let best = 1e9; const t0 = performance.now();
+  for (let i = 0; i < 12 && (i < 3 || performance.now() - t0 < 900); i++) { const a = performance.now(); v.frame(0.001, 1); const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) best = Math.min(best, performance.now() - a - (b - a) * 0.5); } Object.assign(c, was); return best;
+}
+/** a few real pictures are drawn behind the loading screen and timed, so nobody begins on one his PC cannot carry in this window */
+function fit() {
+  if (!self()) return; for (let k = 0; k < 3; k++) { resize(); const left = auto.start(clock(view), soft ? 1000 / 30 : beat.span(settings.fps || 60)); if (!tier || !(auto.poor || left > auto.room * 1.25)) break; const from = view; simpler(); fresh(from); view.start(g!, -1, 0); view.bars = view.numbers = false; view.cam.mode = 'free'; } tune(view); if (!soft && known?.tier !== tier) remember(tier);
+}
 
 // ------------------------------------------------------------------ host for the UI
 const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
 const host: Host = {
-  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality); auto.reset(t > 0); tune(view); if (t !== tier) { tier = t; relight(''); } } },
+  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality), same = t === tier; tier = t; auto.reset(ladder()); tune(view); if (!same) relight(''); } },
   frame: shell,
-  graphics: () => ({ line: `${['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars ${version}${shell.app ? ' for Windows' : ''}, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%, ${view.stage.samples || 'no'} samples`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
-  start(o) { view.end(); if (auto.heavy > 3 && tier > 0 && settings.quality === 'auto') { tier = (tier - 1) as 0 | 1; auto.reset(tier > 0); note('too slow, lowering detail'); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
-  pause(on) { paused = on && phase === 'match'; audio.duck(paused); }, isPaused: () => paused,
+  graphics: () => ({ soft, line: `${soft ? 'Light' : ['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${soft ? 'your processor (no graphics card at work)' : gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars ${version}${shell.app ? ' for Windows' : ''}, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%, ${view.stage.samples || 'no'} samples`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
+  start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
+  pause(on) { paused = on && phase === 'match'; audio.duck(paused); if (!paused && nap) { clearTimeout(nap); again(); } }, isPaused: () => paused,
   send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
   peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
   camera(m) { const s = settings, to = m ?? (s.camera === 'lock' ? unlocked : 'lock'); if (to !== 'lock') unlocked = to; s.camera = to; host.saveSettings(); if (phase !== 'match' || me < 0) return; if (to !== 'free') view.home(true); ui.note({ lock: 'Camera locked on your champion', follow: 'Camera follows you. Push the edge of the screen to look around', free: 'Camera free. Push the edge of the screen to move it, hold Space for your champion' }[to]); },
@@ -144,11 +169,11 @@ let zoomT = 0; if (!shell.app) addEventListener('beforeunload', e => { if (phase
 async function boot() {
   audio = new AudioBank(); ui = createUi($('ui'), host); ui.loading(0.02, 'Opening the gates'); document.getElementById('boot')?.remove(); pack = await loadPack(p => ui.loading(p, 'Mustering the horde')); for (const k in pack) if (k.startsWith('fonts/')) { const [fam, w] = k.slice(6).split('|'); try { const f = new FontFace(fam, pack[k], { weight: String(parseInt(w)), style: w.endsWith('i') ? 'italic' : 'normal' }); await f.load(); document.fonts.add(f); } catch { /* fallback font */ } }
   if (pack['icons/icons.json']) { const j = JSON.parse(new TextDecoder().decode(pack['icons/icons.json'])), f = Object.keys(pack).find(k => /icons\/.*\.(webp|png|jpg)$/.test(k)); if (f) icons = { ...j, img: await createImageBitmap(new Blob([pack[f]])) }; }
-  ui.loading(0.84, 'Waking the champions'); await new Promise(r => setTimeout(r, 30)); const files: Record<string, ArrayBuffer> = {}; for (const k in pack) if (k.startsWith('models/')) files[k.slice(7)] = pack[k]; const data = await Bank.decode(files); models = data; tier = tierOf(settings.quality); raise(canvas);
+  ui.loading(0.84, 'Waking the champions'); await new Promise(r => setTimeout(r, 30)); const files: Record<string, ArrayBuffer> = {}; for (const k in pack) if (k.startsWith('models/')) files[k.slice(7)] = pack[k]; const data = await Bank.decode(files); models = data; soft = drawnBySoftware(); try { const k = JSON.parse(localStorage.getItem('hlw1.card') ?? 'null'); if (k?.v === FIT && k.gpu === cardName()) known = k; } catch { /* private mode */ } tier = tierOf(settings.quality); raise(canvas);
   voice = new Voice(view, s => { portrait.talk = Math.min(3, 0.4 + s.length * 0.05); }); voice.on = settings.barks;
   input = new Input(document.body, { view, ui, settings, player: human, game: () => g, send: host.send, useActive: () => { const p = human(); if (!p) return; const i = p.hero.items.findIndex(it => it && (E as any).itemHasActive?.(it.defId)); if (i >= 0) p.input.useItem[i] = true; }, togglePeek: on => host.peek(on), lock: () => host.camera(), roam: on => { if (me < 0 && (!on || watchId < 0)) loose = on; }, zoomed: () => { clearTimeout(zoomT); zoomT = window.setTimeout(() => host.saveSettings(), 400); }, active: () => phase === 'match' && !paused }); const wake = () => audio.init(async p => pack['audio/' + p]).then(() => audio.volumes(settings)).catch(() => {}); addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
-  ui.loading(0.93, 'Lighting the braziers'); await new Promise(r => setTimeout(r, 30)); phase = 'menu'; attract(); last = performance.now(); requestAnimationFrame(frame); await new Promise(r => setTimeout(r, 60)); ui.loading(1, 'To battle'); ui.ready();
+  ui.loading(0.93, 'Lighting the braziers'); await new Promise(r => setTimeout(r, 30)); phase = 'menu'; attract(); fit(); last = performance.now(); requestAnimationFrame(frame); await new Promise(r => setTimeout(r, 60)); ui.loading(1, 'To battle'); ui.ready();
 }
-boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; d.textContent = /webgl/i.test(String(e)) ? 'This game needs WebGL 2. Try another browser or enable hardware acceleration.' : 'The gates would not open: ' + e; });
+boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; if (/webgl/i.test(String(e))) d.innerHTML = darkHtml(shell.app); else d.textContent = 'The gates would not open: ' + e; });
 void BARKS; void HEROES;
-(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return phase; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, get pace() { return { sharp: view.renderScale, samples: view.stage.samples, ms: auto.ms, page: auto.work, card: card.ms, heavy: auto.heavy, focus: document.hasFocus() }; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };
+(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return phase; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, get pace() { return { sharp: view.renderScale, samples: view.stage.samples, ms: auto.ms, page: auto.work, card: card.ms, heavy: auto.heavy, focus: document.hasFocus(), tier, soft, tick: beat.tick, rate: rate(), known }; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };

@@ -14,3 +14,16 @@ export function nearFirst(g: THREE.BufferGeometry, run = 48) {
 }
 /** sort one finished group of scenery */
 export function paintNearFirst(group: THREE.Object3D) { group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.material.transparent) return; const r = RANK.find(([re]) => re.test(m.name)); if (!r) return; m.renderOrder = r[1]; nearFirst(m.geometry); }); }
+
+const STEP = 5, size = new THREE.Vector3();
+/** One mesh of scenery, cut across the road into strips of a few metres, near ones first. Only the run of strips in the picture is drawn: the walls of a whole lane are one draw call either way, but two thirds of them are usually out of sight */
+export class Strips {
+  private at: { box: THREE.Box3; from: number; n: number }[] = [];
+  constructor(public mesh: THREE.Mesh, sway = 0.4) {
+    const g = mesh.geometry, I = g.index!.array as Uint16Array | Uint32Array, P = g.attributes.position.array, tris = I.length / 3, key = new Int16Array(tris), cnt = new Map<number, number>(); for (let t = 0; t < tris; t++) { const z = (P[I[t * 3] * 3 + 2] + P[I[t * 3 + 1] * 3 + 2] + P[I[t * 3 + 2] * 3 + 2]) / 3, k = Math.floor(z / STEP); key[t] = k; cnt.set(k, (cnt.get(k) ?? 0) + 1); }
+    const order = [...cnt.keys()].sort((a, b) => b - a), start = new Map<number, number>(); let o = 0; for (const k of order) { start.set(k, o); this.at.push({ box: new THREE.Box3(), from: o * 3, n: cnt.get(k)! * 3 }); o += cnt.get(k)!; } const out = new (I.constructor as any)(I.length), slot = new Map(order.map((k, i) => [k, i]));
+    for (let t = 0; t < tris; t++) { const k = key[t], w = start.get(k)!; start.set(k, w + 1); const b = this.at[slot.get(k)!].box; for (let c = 0; c < 3; c++) { const i = I[t * 3 + c]; out[w * 3 + c] = i; b.expandByPoint(size.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); } } for (const s of this.at) s.box.expandByScalar(sway); g.setIndex(new THREE.BufferAttribute(out, 1)); mesh.frustumCulled = false;
+  }
+  all() { this.mesh.visible = true; this.mesh.geometry.setDrawRange(0, Infinity); }
+  look(f: THREE.Frustum) { let a = -1, b = -1; for (let i = 0; i < this.at.length; i++) if (f.intersectsBox(this.at[i].box)) { if (a < 0) a = i; b = i; } this.mesh.visible = a >= 0; if (a >= 0) { const s = this.at[a], e = this.at[b]; this.mesh.geometry.setDrawRange(s.from, e.from + e.n - s.from); } }
+}

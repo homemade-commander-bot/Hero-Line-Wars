@@ -21,8 +21,8 @@ export function landY(x: number, z: number): number {
   const sz = z - 20.6; if (sz > 0 && ax < 34) { const top = -0.55 - S(5, 16, sz) * 5 + (n2 - 0.5) * 0.6; const e = S(7.6, 9.4, ax) * (1 - S(29.5, 32, ax)); y = mixn(y < -15 ? -20 : y, top, e * (1 - S(10, 17, sz + n * 4))); }
   return y;
 }
-export function landModel(side: 0 | 1): ModelData {
-  const X0 = side ? 0 : -66, X1 = side ? 66 : 0, Z0 = -62, Z1 = 50, xs: number[] = [], zs: number[] = []; const near = (x: number) => { const a = Math.abs(x); return a > 27 && a < 45 ? 0.95 : a < 12 && a > 5 ? 1.0 : 1.9; }; for (let x = X0; x < X1; x += near(x)) xs.push(x); xs.push(X1); for (let z = Z0; z < Z1; z += z > -40 && z < 32 ? 1.05 : 2.4) zs.push(z); zs.push(Z1);
+export function landModel(side: 0 | 1, coarse = 1): ModelData {
+  const X0 = side ? 0 : -66, X1 = side ? 66 : 0, Z0 = -62, Z1 = 50, xs: number[] = [], zs: number[] = []; const near = (x: number) => { const a = Math.abs(x); return (a > 27 && a < 45 ? 0.95 : a < 12 && a > 5 ? 1.0 : 1.9) * coarse; }; for (let x = X0; x < X1; x += near(x)) xs.push(x); xs.push(X1); for (let z = Z0; z < Z1; z += (z > -40 && z < 32 ? 1.05 : 2.4) * coarse) zs.push(z); zs.push(Z1);
   const W = xs.length, H = zs.length, n = W * H, Y = new Float32Array(n), px = new Float32Array(n), pz = new Float32Array(n);
   for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const k = j * W + i, e = i > 0 && i < W - 1 && j > 0 && j < H - 1; px[k] = xs[i] + (e ? (rnd2(i, j) - 0.5) * 0.7 : 0); pz[k] = zs[j] + (e ? (rnd2(i + 99, j) - 0.5) * 0.7 : 0); Y[k] = landY(px[k], pz[k]); }
   const pos = new Uint16Array(n * 4), nrm = new Int8Array(n * 4), col = new Uint8Array(n * 4), bone = new Uint8Array(n * 4), ext = 116, mn = [X0 - 1, -24, Z0 - 1], idx: number[] = [], rock = id('bone'); const tone = side ? [150, 140, 158] : [160, 148, 138];

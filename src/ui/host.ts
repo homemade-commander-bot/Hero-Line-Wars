@@ -4,7 +4,7 @@ import type { Difficulty } from '../data/constants';
 
 export interface MatchOpts { mode: 'play' | 'spectate'; teamSize: 1 | 3; difficulty: Difficulty; heroId: string; loadout: string[]; }  // heroId '' = random
 export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; controls: 'moba' | 'wasd'; master: number; music: number; sfx: number; shake: number; numbers: boolean; speed: number; barks: boolean;
-  camera: 'follow' | 'free' | 'lock'; pan: number; zoom: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1, zoom = camera distance in metres (the wheel sets it)
+  camera: 'follow' | 'free' | 'lock'; pan: number; zoom: number; fps: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1, zoom = camera distance in metres (the wheel sets it), fps = pictures a second, 0 = as many as the screen shows
 
 /** what the shell offers the UI */
 export interface Host {
@@ -27,7 +27,7 @@ export interface Host {
   camera(m?: Settings['camera']): void;                      // no argument: lock or unlock
   minimapSeek(x: number, y: number, order: boolean): void;   // engine px; order=true issues a move
   frame: { app: boolean; can: boolean; full(): boolean; set(on: boolean): void; quit(): void }; // the window around the game: a browser tab, or our own program (then quit() works)
-  graphics(): { line: string; report: string; faults: number }; // for the settings page: what is drawing, and a report to copy
+  graphics(): { line: string; report: string; faults: number; soft: boolean }; // for the settings page: what is drawing, and a report to copy; soft = no graphics card is at work
 }
 /** what the shell calls on the UI */
 export interface Ui {

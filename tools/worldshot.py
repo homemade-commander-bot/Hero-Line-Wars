@@ -7,6 +7,7 @@
   tools/worldshot.py gated --event '{"t":"march","lane":0,"ids":[]}'
   presets: dawn dusk dawntop dawnbot dusktop duskbot arena over gated gatek keepd keepk keepdf keepkf zoom zoomk wide wided top0 top1 edge chasm; any with --x --z --dist --pitch --yaw --y
   The page stays open between runs (same code + models): only the first shot pays for the bake. --fresh reloads."""
+from card import card
 import argparse, base64, fcntl, glob, hashlib, io, json, os, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -53,7 +54,7 @@ with sync_playwright() as p:
     new = pg is None
     if new:
         for f in glob.glob('/tmp/hlw-world-*'): os.remove(f)
-        open(mine[:-5] + '.js', 'wb').write(bun); open(mine, 'w').write(f'<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas><script src="{mine[:-5]}.js"></script></body>'); pg = cx.new_page()
+        open(mine[:-5] + '.js', 'wb').write(bun); open(mine, 'w').write(f'<!doctype html><meta charset="utf-8"><body style="margin:0;background:#222"><canvas id="c"></canvas><script src="{mine[:-5]}.js"></script></body>'); pg = card(cx.new_page())
     pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e)))
     ok = False
     try:

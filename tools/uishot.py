@@ -5,6 +5,7 @@
   tools/uishot.py hud --sheet                        1600x900 + 1280x720 + phone landscape on one sheet
   tools/uishot.py hud --js "ui.key(...)"             run something before the picture (window.demo has {ui, g, host, step})
   options: --crop x,y,w,h  --scale 2 (device pixel ratio)  --wait .5  --perf (frame() cost)"""
+from card import card
 import argparse, base64, glob, io, json, os, subprocess, time
 from PIL import Image
 from playwright.sync_api import sync_playwright
@@ -27,7 +28,7 @@ def sheet(ims, out, cols):
     S.save(out, quality=91); print(out, S.size)
 sizes = [(1600, 900), (1280, 720), (844, 390)] if a.sheet else [tuple(map(int, s.split('x'))) for s in a.size.split(',')]
 with sync_playwright() as p:
-    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=120000); pg = b.contexts[0].new_page(); pg.set_default_timeout(300000); log = []
+    b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=120000); pg = card(b.contexts[0].new_page()); pg.set_default_timeout(300000); log = []
     pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e) + '\n' + (e.stack or '')[:600]))
     try:
         if a.thumbs:

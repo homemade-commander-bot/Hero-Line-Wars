@@ -4,6 +4,7 @@
   tools/fxshot.py magmamaul --t .1,.3,.45,.6,1,2 --cell 480x360 --zoom 1.3
   tools/fxshot.py --hero gorvana --attack                -> basic attack
   options: --clash (versus a champion in the arena)  --units golem,ogre,ogre  --dist 150 (px to the horde)  --second emberhide  --cols 3  --quality 0|1|2  --pitch 40  --cam x,z  --out f.jpg"""
+from card import card
 import argparse, base64, fcntl, os, re, subprocess, time
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -34,7 +35,7 @@ def slot():
 try:
     lk = slot()
     with sync_playwright() as p:
-        b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=45000); pg = b.contexts[0].new_page(); log = []
+        b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=45000); pg = card(b.contexts[0].new_page()); log = []
         pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e)))
         try:
             pg.goto('file://' + html); pg.wait_for_function('window.ready===true', timeout=30000); pg.set_default_timeout(170000)

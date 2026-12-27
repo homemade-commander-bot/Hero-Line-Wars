@@ -11,7 +11,7 @@ const loadB64 = (s: string) => { const b = atob(s), u = new Uint8Array(b.length)
 let stage: Stage | null = null; const cache: Record<string, ModelData> = {};
 (window as any).shot = async (o: { model: string; data: string; views?: string[]; clip?: string; times?: number[]; cell?: [number, number]; cols?: number; zoom?: number; cy?: number; look?: string; label?: boolean; scale?: number }) => {
   await decoderReady; const m = cache[o.model + o.data.length] ??= decodeModel(loadB64(o.data)); const [cw, ch] = o.cell ?? [420, 520];
-  const cv = document.getElementById('c') as HTMLCanvasElement; if (!stage) { stage = new Stage(cv, { samples: 4, shadow: 1024, preserve: true }); const g = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.95 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; stage.scene.add(g); }
+  const cv = document.getElementById('c') as HTMLCanvasElement; if (!stage) { stage = new Stage(cv, { samples: 4, shadow: [1024, 1024], preserve: true }); const g = new THREE.Mesh(new THREE.CircleGeometry(30, 48), new THREE.MeshStandardMaterial({ color: 0x4a4540, roughness: 0.95 })); g.rotation.x = -Math.PI / 2; g.receiveShadow = true; stage.scene.add(g); }
   stage.setLook({ ...LOOKS[o.look ?? 'dawn'], vig: 0.1 }); stage.resize(cw, ch, 1);
   const set = new ActorSet(m, 1, 1); stage.scene.add(set.mesh); const clips = CLIPS[o.model] ?? { idle: { dur: 1, loop: true, fn: () => {} } }, an = new Animator(m, clips); an.time = 3;
   const views = o.views ?? ['front', 'q', 'side', 'back', 'game'], times = o.times ?? [0]; const n = views.length * times.length, cols = o.cols ?? (times.length > 1 ? times.length : views.length), rows = Math.ceil(n / cols);
