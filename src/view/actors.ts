@@ -99,12 +99,12 @@ export class ActorSet {
   hero = { value: 0 }; fresh = true; // fresh = the poses have changed since they were last sent to the card
   static grade: 0 | 1 | 2 = 2; // 0 = light picture, 1 = medium, 2 = full
   static full = false; // sculpt detail (hero select) instead of battle detail
-  private cuts: THREE.BufferAttribute[]; private caster: THREE.InstancedBufferGeometry | null = null; cast: THREE.Mesh | null = null;
+  /** the full sculpt, the one for battle, and ever simpler ones */ private cuts: THREE.BufferAttribute[]; private caster: THREE.InstancedBufferGeometry | null = null; cast: THREE.Mesh | null = null;
   constructor(public m: ModelData, rows: number, cap: number, o: { shadow?: boolean } = {}) {
     this.rows = rows; this.cap = cap; const nb = m.bones.length;
     this.data = new Float32Array(nb * 3 * 4 * rows); this.pose = new THREE.DataTexture(this.data, nb * 3, rows, THREE.RGBAFormat, THREE.FloatType); this.pose.needsUpdate = true;
     const g = this.geo = new THREE.InstancedBufferGeometry();
-    this.cuts = [ActorSet.full ? m.idx : m.lods?.[0] ?? m.idx, ...(m.lods?.slice(1) ?? [])].map(i => new THREE.BufferAttribute(i, 1)); g.setIndex(this.cuts[0]); g.setAttribute('aPos', new THREE.BufferAttribute(m.pos, 4, true)); g.setAttribute('aNrm', new THREE.BufferAttribute(m.nrm, 4, true)); g.setAttribute('normal', g.getAttribute('aNrm')); /* three falls back to flat shading without this name */ g.setAttribute('aCol', new THREE.BufferAttribute(m.col, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(m.bone, 4, false));
+    this.cuts = [m.idx, ...(m.lods ?? [])].map(i => new THREE.BufferAttribute(i, 1)); g.setIndex(this.cuts[ActorSet.full ? 0 : Math.min(1, this.cuts.length - 1)]); g.setAttribute('aPos', new THREE.BufferAttribute(m.pos, 4, true)); g.setAttribute('aNrm', new THREE.BufferAttribute(m.nrm, 4, true)); g.setAttribute('normal', g.getAttribute('aNrm')); /* three falls back to flat shading without this name */ g.setAttribute('aCol', new THREE.BufferAttribute(m.col, 4, true)); g.setAttribute('aBone', new THREE.BufferAttribute(m.bone, 4, false));
     this.ib = new THREE.InstancedInterleavedBuffer(new Float32Array(cap * 20), 20, 1); this.ib.setUsage(THREE.DynamicDrawUsage); ['iPos', 'iRot', 'iAnim', 'iTint', 'iFx'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4)));
     if (ActorSet.grade) shared.uDetail.value ??= detailTexture();
     const u = { uPose: { value: this.pose }, uMin: { value: new THREE.Vector3(...(m.min as [number, number, number])) }, uExt: { value: m.ext }, uLamps: lamps.uLamps, uLampN: lamps.uLampN, uTeam: { value: new THREE.Color(1, 1, 1) }, uDetail: shared.uDetail, uTime: shared.uTime, uRim: shared.uRim, uHero: this.hero, uKeyDir: shared.uKeyDir, uLava: shared.uLava, uAO: shared.uAO };
@@ -116,7 +116,7 @@ export class ActorSet {
       const c = this.caster = new THREE.InstancedBufferGeometry(); for (const n in g.attributes) if (n !== 'aNrm' && n !== 'normal' && n !== 'aCol' && n !== 'iTint') c.setAttribute(n, g.attributes[n]); c.setIndex(this.cuts[this.cuts.length - 1]); c.instanceCount = 0; const s = this.cast = new THREE.Mesh(c, PLAIN); s.customDepthMaterial = dm; s.castShadow = true; s.frustumCulled = false; s.layers.set(LIVE); this.mesh.add(s); }
   }
   /** as many triangles as the eye can tell apart. px = how tall the figure stands on the screen, fine = 1 for the full picture, less for a lighter one */
-  detail(px: number, fine: number) { const want = 0.14 * px * px * fine; let k = 0; while (k + 1 < this.cuts.length && this.cuts[k + 1].count / 3 >= want) k++; if (this.geo.index !== this.cuts[k]) this.geo.setIndex(this.cuts[k]); }
+  detail(px: number, fine: number) { const want = 0.14 * px * px * fine; let k = ActorSet.full || this.cuts.length < 2 ? 0 : 1; while (k + 1 < this.cuts.length && this.cuts[k + 1].count / 3 >= want) k++; if (this.geo.index !== this.cuts[k]) this.geo.setIndex(this.cuts[k]); }
   begin() { this.count = 0; }
   add(i: Inst) {
     if (this.count >= this.cap) return; const o = this.count++ * 20, a = this.ib.array as Float32Array, t = i.tint;

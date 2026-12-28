@@ -71,7 +71,7 @@ export class Pace {
     }
     const guess = (i: number) => (gpu * L[i].cost) / L[this.at].cost, climb = () => { if (this.at > 0 && t > this.calm && (gpu < 0 || guess(this.at - 1) < room)) { this.set(this.at - 1); this.up = t; this.calm = t + (this.bound ? 2 : 8); } };
     if (ms < Math.max(G * 1.045, Math.min(OK, this.best * 1.05))) { this.cap = 0; this.heavy = 0; climb(); return; }
-    if (ms <= OK) { this.heavy = 0; return; }
+    if (ms <= OK) { this.heavy = 0; if (gpu > room && ms > G * 1.08 && this.at < end) { this.set(this.at + 1); this.calm = t + this.rest; } return; } // the card is just over its share and now and then a picture is late: one step, or it stays that way for ever
     // clearly fewer pictures than wanted. What is the brake?
     const hurt = () => { if (ms > G * 1.68) this.heavy++; };
     const lower = () => {

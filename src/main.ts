@@ -52,7 +52,7 @@ function repaint(from: GameView) {
   if (phase === 'match' && me >= 0) face(E.allPlayers(g).find(p => p.id === me)!.hero.defId); view.stage.warm();
 }
 /** a new canvas with a new picture on it; the old one gives everything back first */
-function fresh(from: GameView) { try { if (!from.stage.r.getContext().isContextLost()) { from.stage.r.dispose(); from.stage.r.forceContextLoss(); } } catch { /* already gone */ } const cv = document.createElement('canvas'); cv.id = 'gl'; $('gl').replaceWith(cv); raise(cv); }
+function fresh(from: GameView) { try { from.stage.r.dispose(); if (!from.stage.r.getContext().isContextLost()) from.stage.r.forceContextLoss(); } catch { /* already gone */ } const cv = document.createElement('canvas'); cv.id = 'gl'; $('gl').replaceWith(cv); raise(cv); }
 function relight(why: string, sub = 'One moment.') {
   if (holding) return; holding = true; const lost = !!why; if (lost) { note(why); if (losses++ && settings.quality === 'auto' && tier > 0) tier = (tier - 1) as 0 | 1; } audio.duck(true); ui.curtain(lost ? 'Relighting the braziers' : 'Repainting the Vale', lost ? 'The picture went out. Your match is paused and safe.' : sub); const from = view;
   const go = (n: number) => setTimeout(() => {
@@ -113,7 +113,7 @@ function frame(now: number) {
   if (g && run) { acc += real * (phase === 'match' ? speed : 1) * slow * (view.fx.stop > 0 ? 0.06 : 1); let n = 0; while (acc >= C.DT && n < 10) { acc -= C.DT; n++; if (!step(g)) return; if (g.over && phase === 'menu') { attract(); return; } } if (n >= 10) acc = 0; }
   if (phase === 'menu' || (phase === 'match' && me < 0) ) cinematic(real, t); if (phase === 'select' && show) { const c = view.cam, h = show.h.set.m.height; const k = Math.min(1, real * 3); c.fx += (show.h.vx * 0.5 - c.fx) * k; c.fz += (show.h.vz * 0.5 + 0.1 - c.fz) * k; const busy = !!(g && (E.allPlayers(g)[0].hero.cast || g.zones.length || g.projectiles.length || E.allPlayers(g)[0].hero.motion)); const m = ui.room(), clear = Math.max(0.15, m.bot - m.top), wide = 2.7 / (0.6115 * Math.max(0.3, view.stage.cam.aspect)), far = !m.tall ? (busy ? 13.5 : 7.4 + (h - 2) * 2.4) : Math.max(wide, busy ? Math.min(25, 7 / clear) : (1.83 * h) / clear), see = 0.6115 * far; c.dist += (far - c.dist) * Math.min(1, real * 2.2); c.look += ((!m.tall ? 0.9 : busy ? ((m.top + m.bot) / 2 - 0.5) * see : (m.bot - 0.5) * see) - c.look) * Math.min(1, real * 2.2); c.pitch += (((busy ? 30 : 13) * Math.PI) / 180 - c.pitch) * Math.min(1, real * 2.2); c.yaw = 0.16 * Math.sin(t * 0.3); }
   try {
-    view.cam.shakeOn = settings.shake; view.ov.k = ui.labels(); view.cam.aside = phase === 'match' ? ui.aside() : phase === 'select' ? ui.room().x : 0; if (phase !== 'select') view.cam.look = 0.9; card.read(); card.begin(t); view.frame(paused ? 0 : real * (phase === 'match' ? speed : 1) * slow, g ? Math.min(1, acc / C.DT) : 1);
+    view.cam.shakeOn = settings.shake; view.ov.k = ui.labels(); view.cam.aside = phase === 'match' ? ui.aside() : phase === 'select' ? ui.room().x : 0; if (phase !== 'select') view.cam.look = 0.9; card.read(); card.begin(t); view.frame(paused ? 0 : real * (phase === 'match' ? speed : 1) * slow, g ? Math.min(1, acc / C.DT) : 1, real);
     if ((phase === 'match' || phase === 'over') && me >= 0) { const r = ui.portrait(), p = human(); if (r && p) { portrait.dead = p.hero.dead; const k = view.stage.w / innerWidth; portrait.draw(real, [Math.round(r.left * k), Math.round((innerHeight - r.bottom) * k), Math.round(r.width * k), Math.round(r.height * k)]); } }
     card.end(); badFrames = 0; watch(real);
   } catch (e) { card.end(); if (!badFrames++) { console.error(e); note('drawing error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } if (badFrames > 40) relight('drawing kept failing'); }
@@ -136,8 +136,8 @@ const remember = (t: 0 | 1 | 2) => { known = { gpu: gpu(), tier: t, v: FIT, ups:
 const simpler = () => { tier = Math.max(0, tier - 1) as 0 | 1; auto.reset(ladder()); remember(tier); note('too slow, simpler picture ' + tier); };
 /** ms for one battle picture, start to finish: the page waits for the card each time */
 function clock(v: GameView): number {
-  const gl = v.stage.r.getContext(), px = new Uint8Array(4), c = v.cam, was = { ...c }, side = v.team ? 18 : -18; Object.assign(c, { mode: 'free', x: side, z: 6, fx: side, fz: 6, dist: 32, want: 32, pitch: 56 * Math.PI / 180, yaw: 0, look: 0.9, hold: 0 }); let best = 1e9; const t0 = performance.now();
-  for (let i = 0; i < 12 && (i < 3 || performance.now() - t0 < 900); i++) { const a = performance.now(); v.frame(0.001, 1); const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) best = Math.min(best, performance.now() - a - (b - a) * 0.5); } Object.assign(c, was); return best;
+  const gl = v.stage.r.getContext(), px = new Uint8Array(4), c = v.cam, was = { ...c }, side = v.team ? 18 : -18; Object.assign(c, { mode: 'free', x: side, z: 6, fx: side, fz: 6, dist: 32, want: 32, pitch: 56 * Math.PI / 180, yaw: 0, look: 0.9, hold: 0 }); let best = 1e9; const t0 = performance.now(), sh = v.stage.shade, every = sh.every; sh.every = 1; /* the dear pictures count, those with fresh shadows of walls and rocks */
+  for (let i = 0; i < 12 && (i < 3 || performance.now() - t0 < 900); i++) { const a = performance.now(); v.frame(0.001, 1); const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); if (i) best = Math.min(best, performance.now() - a - (b - a) * 0.5); } Object.assign(c, was); sh.every = every; return best;
 }
 /** a few real pictures are drawn behind the loading screen and timed, so nobody begins on one his PC cannot carry in this window */
 function fit() {

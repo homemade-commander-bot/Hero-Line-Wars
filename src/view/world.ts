@@ -83,7 +83,7 @@ export class World {
   update(dt: number, time: number, s: WorldState, camX: number, camZ: number) {
     env.uTime.value = time; this.mood.update(camX, s.clash, s.twilight, this.dusk); const f = env.uFlick.value; f.x = 0.92 + 0.05 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 12.7 + 1); f.y = 0.9 + 0.1 * Math.sin(time * 1.4); f.z = 0.85 + 0.15 * Math.sin(time * 0.8); const c = env.uCloud.value; c.x = time * 0.0021; c.y = -time * 0.0013; this.flash = Math.max(0, this.flash - dt * 1.4); this.arena.u.uFlare.value = this.flash;
     const pg = this.portal.u.uGate.value as THREE.Vector4, ax = propUniforms.uAuxI.value as THREE.Vector4; for (const g of this.gates) { g.update(dt, time, s.drumIn); const k = g.charge, fl = g.flare * g.flare; if (g.side) { pg.y = k; pg.w = fl; ax.y = 0.13 + k * 0.36 + fl * 2.2; } else { pg.x = k; pg.z = fl; ax.x = 0.13 + k * 0.36 + fl * 2.2; } const u = this.ground[g.side].u.uCharge.value; u.x = -0.3 + k * 0.42; u.y = fl * 0.5; }
-    for (const k of this.forts) { const q = s.castle[k.side]; if (q) k.update(dt, time, q.hp, q.keep, q.lastStand, q.siege); } this.mote.u.uCam.value.set(camX, camZ); this.lights(dt, camX, camZ);
+    for (const k of this.forts) { const q = s.castle[k.side]; if (q) { k.update(dt, time, q.hp, q.keep, q.lastStand, q.siege); if (k.moves && Math.abs(LANE_CX[k.side] - camX) < 30) this.stage.shade.soon(); } } this.mote.u.uCam.value.set(camX, camZ); this.lights(dt, camX, camZ);
   }
   /** a few real point lights hop to the fires nearest the camera, so characters catch their glow */
   private lights(dt: number, x: number, z: number) {

@@ -25,7 +25,7 @@ export class Overlay {
   }
   say(get: () => V3 | null, s: string, col: string) { this.says = this.says.filter(q => q.col !== col); this.says.push({ get, s, t: 0, life: 1.5 + s.length * 0.045, col }); }
   /** a canvas nobody touches costs nothing, so it is only wiped when something was drawn */
-  private used = false; begin() { const g = this.g; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); if (this.used) g.clearRect(0, 0, this.w, this.h); this.used = false; }
+  private used = true; begin() { const g = this.g; g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0); if (this.used) g.clearRect(0, 0, this.w, this.h); this.used = false; }
   /** a bar's shading, made once per colour and height */
   private fills = new Map<number, CanvasGradient>(); private fill(i: number, h: number): CanvasGradient { const k = i * 1000 + h; let f = this.fills.get(k); if (!f) { const c = BARS[i]; f = this.g.createLinearGradient(0, 0, 0, h); f.addColorStop(0, c[0]); f.addColorStop(1, c[1]); this.fills.set(k, f); } return f; }
   bar(b: Bar) {

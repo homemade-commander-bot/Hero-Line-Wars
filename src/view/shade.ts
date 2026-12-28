@@ -29,6 +29,8 @@ export class Shade {
   }
   /** scenery anew at the next picture (something was built, or fell) */
   stale() { this.age = 1e9; }
+  /** something large is moving: every second picture for as long as this is called */
+  soon() { if (this.age > 0) this.age = this.every; }
   private copy(from: THREE.WebGLRenderTarget, to: THREE.WebGLRenderTarget) { const r = this.r, gl = r.getContext() as WebGL2RenderingContext, P = r.properties as any, { x: w, y: h } = this.s.mapSize; r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, P.get(from).__webglFramebuffer); r.state.bindFramebuffer(gl.DRAW_FRAMEBUFFER, P.get(to).__webglFramebuffer); gl.blitFramebuffer(0, 0, w, h, 0, 0, w, h, gl.DEPTH_BUFFER_BIT, gl.NEAREST); r.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); }
   /** three wants to wipe the map before the figures; it gets the scenery's instead */
   private wipe = () => { const r = this.r, map = this.s.map as THREE.WebGLRenderTarget; if (this.keep) this.copy(this.still, map); r.state.bindFramebuffer((r.getContext() as WebGL2RenderingContext).FRAMEBUFFER, (r.properties as any).get(map).__webglFramebuffer); };

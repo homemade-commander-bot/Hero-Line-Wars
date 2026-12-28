@@ -35,6 +35,8 @@ jobs:
         working-directory: desktop
         env:
           SOFTWARE_GL: '1' # these machines have no graphics card
+      - run: node check.mjs --bare
+        working-directory: desktop
       - uses: actions/upload-artifact@v4
         if: always()
         with:

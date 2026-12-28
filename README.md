@@ -25,7 +25,12 @@ npm run pack                       # out/Hero Line Wars-win32-x64/Hero Line Wars
 npm run check                      # start the packed program and play it with real key strokes
 ```
 
-Needs a graphics card (or a browser) with WebGL 2. Settings has Low, Medium, High and Auto pictures; Auto lowers the resolution by itself when frames get slow.
+Needs WebGL 2, which every current browser has. It is built to run on weak PCs too:
+
+- **Auto** (the default) times a few pictures behind the loading screen, picks Low, Medium or High for your graphics card, remembers it, and lowers sharpness or level by itself if a battle gets too much.
+- **Frame rate** in Settings: 30, 60 (the default), 120 or no limit. On a 144 or 240 Hz screen every second to fourth refresh gets a picture, in even steps.
+- **Without a graphics card at work** (graphics acceleration switched off in the browser, a missing driver, a virtual machine) the game takes a light picture at 30 frames a second, and the main menu says which switch to flip.
+
 If the browser ever drops the graphics context, or the picture turns black, the match pauses, the picture is rebuilt and play goes on. Settings > *Copy report* gives you the details.
 
 ## How a match works

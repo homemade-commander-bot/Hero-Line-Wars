@@ -33,6 +33,6 @@ export class Blots {
   }
   begin() { this.n = 0; }
   /** high = metres above the road: whoever flies or falls casts a wider, fainter blot */
-  add(x: number, z: number, r: number, high: number, a = 0.62) { if (this.n >= this.cap) return; const o = this.n++ * 4, d = this.a.array as Float32Array, k = 1 + high * 0.18; d[o] = x; d[o + 1] = z; d[o + 2] = r * k; d[o + 3] = a / (k * k); }
+  add(x: number, z: number, r: number, high: number, a = 0.62) { if (this.n >= this.cap || high < -0.4) return; const o = this.n++ * 4, d = this.a.array as Float32Array, k = 1 + high * 0.18; d[o] = x; d[o + 1] = z; d[o + 2] = r * k; d[o + 3] = a / (k * k); }
   end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; if (!this.n) return; this.a.clearUpdateRanges(); this.a.addUpdateRange(0, this.n * 4); this.a.needsUpdate = true; }
 }
