@@ -18,7 +18,7 @@
 - Only your own abilities stop and shake your picture. Those of others no longer do, or only half as much.
 
 ### Pause
-- **`P`, or the new button above the map.** The field stays in sight, and you can read tooltips, the Forge and the Council meanwhile. Only in matches of your own: a mode for several players will not have it.
+- **`P`, or the new button beside the map.** The field stays in sight, and you can read tooltips, the Forge and the Council meanwhile. Only in matches of your own: a mode for several players will not have it.
 
 ### Tutorial
 - **A short first battle with a guide**, in the main menu, and offered once to new players. Fifteen things, each done once: walk, strike, learn and throw an ability, step off red ground, go home to heal, send monsters, wait for the drum, watch them march, forge a weapon, raise the Keep, burn a full road with your ultimate, and break the enemy keep. No walls of text, every step can be skipped, and nobody can lose it.

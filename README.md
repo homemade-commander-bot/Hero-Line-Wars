@@ -89,11 +89,11 @@ Tanks and bruisers hit harder the more monsters surround them, and draw monsters
 
 Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send more; in the mouse layout `Shift` sends three), `G` Forge, `H` Council, `K` raise the Keep, `N` scoreboard, `Tab` look at the enemy lane, `[` and `]` HUD size, `P` pause, `Esc` menu, `F11` full screen. Nothing needs `Ctrl`, `Alt` or the Windows key, so no command can collide with a browser.
 
-**Pause.** `P`, or the button above the map, stops the battle. The field stays in sight, and tooltips, Forge and Council can be read meanwhile. That is for matches of your own only: every kind of match has to say in `PAUSABLE` (`src/ui/host.ts`) whether one person may stop it, and a mode for several players will say no.
+**Pause.** `P`, or the button beside the map, stops the battle. The field stays in sight, and tooltips, Forge and Council can be read meanwhile. That is for matches of your own only: every kind of match has to say in `PAUSABLE` (`src/ui/host.ts`) whether one person may stop it, and a mode for several players will say no.
 
 **HUD size.** `[` makes everything around the battlefield smaller, `]` larger, from 60% to 150%; Settings has a slider that shows the result while you drag it. Menus and shops have a size of their own.
 
-**Camera.** It follows your champion. Push the mouse to any edge or corner of the screen (or drag with the middle button, or click the map) and it goes where you send it and stays there; `Space` brings it back. `L`, the button above the map, or Settings > Camera changes that: *Free* never follows by itself, *Locked* never leaves the champion. Edge speed is a slider. The mouse wheel zooms, and the game remembers how far.
+**Camera.** It follows your champion. Push the mouse to any edge or corner of the screen (or drag with the middle button, or click the map) and it goes where you send it and stays there; `Space` brings it back. `L`, the button beside the map, or Settings > Camera changes that: *Free* never follows by itself, *Locked* never leaves the champion. Edge speed is a slider. The mouse wheel zooms, and the game remembers how far.
 
 ## Where things live
 
