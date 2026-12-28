@@ -11,6 +11,8 @@
     "build": "node tools/gen.mjs && tsc --noEmit && vite build",
     "build:single": "node tools/gen.mjs && node tools/pack-assets.mjs && vite build --mode single && node tools/embed.mjs",
     "preview": "vite preview",
+    "lint": "eslint .",
+    "check": "node tools/gen.mjs && eslint . && node tools/lint/test.mjs && tsc --noEmit && node tools/pacetest.mjs",
     "sim": "tsx src/sim.ts",
     "art": "python3 art/build.py"
   },

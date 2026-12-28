@@ -34,7 +34,7 @@ export class Pose {
     const a = this.ikOn[limb] ??= new Float32Array(7); a[0] = w; a[1] = x; a[2] = y; a[3] = z; a[4] = px; a[5] = py; a[6] = pz; return this;
   }
   /** glue a hand to a point (rest-pose model coords) riding on another bone, e.g. the off-hand on an axe haft */
-  hold(hand: string, bone: string, x: number, y: number, z: number, w = 1) { const g = this.spare.pop() ?? /* fine: once per grip, they are used again */ { hand, bone, x, y, z, w }; g.hand = hand; g.bone = bone; g.x = x; g.y = y; g.z = z; g.w = w; this.grip.push(g); return this; }
+  hold(hand: string, bone: string, x: number, y: number, z: number, w = 1) { const g = this.spare.pop() ?? /* rare: once per grip, they are used again */ { hand, bone, x, y, z, w }; g.hand = hand; g.bone = bone; g.x = x; g.y = y; g.z = z; g.w = w; this.grip.push(g); return this; }
   blend(b: Pose, w: number, mask?: Float32Array) {
     const q = this.q, r = b.q;
     for (let i = 0; i < this.n; i++) {

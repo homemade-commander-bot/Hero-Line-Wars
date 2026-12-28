@@ -24,6 +24,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run check # lint, types, the frame limiter: nothing goes live that fails here
       - run: npm run build
       - uses: actions/upload-pages-artifact@v5
         with:

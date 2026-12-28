@@ -116,7 +116,22 @@ npm run sim -- 40 knight C.XP_GROW=50    # try a number without editing anything
 
 ## Checks
 
-These run on Linux or WSL from the project folder. They need Python with Playwright and a Chrome started with `bash tools/warm.sh`, plus `npx vite preview --port 4180` after a build. Pictures land in `shots/`.
+`npm run check` takes half a minute and needs no browser: lint, types, and the frame limiter and Auto picture on imaginary computers. GitHub runs it before every release.
+
+**Lint** (`npm run lint`) has no opinion on style. It catches what costs this game speed, or code: six rules of our own in `tools/lint/`, listed with their exceptions in `eslint.config.js`.
+
+| Rule | It stops |
+| --- | --- |
+| `no-swallowed-code` | a `//` comment in the middle of a line that quietly switches off the code behind it |
+| `no-graphics-wait` | asking the graphics card for something back, which makes the whole page stand still until it has caught up |
+| `no-frame-garbage` | new objects, lists, functions or texts in code that runs hundreds of times for every picture; the browser has to clear them away in the middle of a battle |
+| `no-extra-lights` | three.js point lights, which every pixel pays for (moving lights belong into `src/view/lamps.ts`), and a second light with shadows |
+| `no-layout-read` | asking the page for sizes in code that runs for every picture |
+| `cheap-css` | animations without an end, blur over the 3D picture, and animating anything but transform and opacity |
+
+An exception needs a reason: `/* rare: why */` in front of the spot, or an entry in the tables of `eslint.config.js`.
+
+These run on Linux or WSL from the project folder. They need Python with Playwright and a Chrome started with `bash tools/warm.sh`, plus `npx vite preview --port 4180` after a build. Pictures land in `shots/`. The tests pretend there is a graphics card; with `SOFT=1` in front they play as on a PC without one.
 
 | | |
 | --- | --- |
@@ -125,5 +140,6 @@ These run on Linux or WSL from the project folder. They need Python with Playwri
 | `python3 tools/camtest.py` | the camera with a real mouse: edges, corners, Space, lock, map, the Clash |
 | `python3 tools/hands.py` | every control in both layouts with a real mouse and keyboard, and that Ctrl, Alt and Windows key pairs do nothing |
 | `python3 tools/sizes.py` | every screen at 27 window sizes, measured: no text on text, nothing cut off or half hidden. `--hud .6,1.5` for the smallest and largest HUD |
-| `node tools/pacetest.mjs` | the Auto picture on twenty imaginary computers: perfect when only the frame rate is limited, simpler step by step when the card is slow |
+| `python3 tools/switch.py` | changing the picture in the middle of a battle, by hand and by Auto on a PC that cannot keep up |
+| `node tools/pacetest.mjs` | the frame limiter on screens from 50 to 360 Hz, and the Auto picture on 24 imaginary computers: perfect when only the frame rate is limited, simpler step by step when the card is slow |
 | `python3 tools/filetest.py` | the single-file build opened straight from disk |
