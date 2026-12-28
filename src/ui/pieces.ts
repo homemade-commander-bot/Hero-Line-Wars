@@ -1,5 +1,5 @@
 // Every carved part of the interface, in design px (the HUD is designed at 1600 x 900; css rem = 100 design px).
-import { Relief, blobsWork, tile, toUrl, type Ctx, type Draw, type MatName } from './relief';
+import { Relief, blobsWork, shown, tile, toUrl, type Ctx, type Draw, type MatName } from './relief';
 
 const TAU = Math.PI * 2;
 const poly = (c: Ctx, p: number[]) => { c.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) c.lineTo(p[i], p[i + 1]); c.closePath(); };
@@ -95,9 +95,10 @@ const write = async (k: string, v: Record<string, Blob>) => { const d = await ba
 export async function carve(k: number, on: HTMLElement, first = false): Promise<void> {
   k = Math.round(Math.min(1.75, Math.max(0.7, k)) * 20) / 20; if (Math.abs(k - kNow) / (kNow || 1) < 0.07 && !first && done.size >= Object.keys(PIECES).length) return; if (k !== kNow) done.clear(); kNow = k; const id = sign + '@' + k, kept = await read(id), all: Record<string, Blob> = kept ?? {}; if (kNow !== k) return;
   const put = (n: string, v: string, u: string) => { on.style.setProperty(v + n, `url(${u})`); const old = urls[v + n]; if (old?.startsWith('blob:') && old !== u) setTimeout(() => URL.revokeObjectURL(old), 4000); urls[v + n] = u; };
-  const make = async (n: string, v: string, c: () => HTMLCanvasElement) => { if (all[n] && (await blobsWork())) { const u = URL.createObjectURL(all[n]), i = new Image(); i.src = u; try { await i.decode(); } catch { /* used anyway */ } put(n, v, u); return; } const cv = c(), r = await toUrl(cv); if (r.blob) all[n] = r.blob; put(n, v, r.url); await wait(); };
+  const jobs: Promise<void>[] = [], blobs = await blobsWork(); // one after the other they are carved, all together they are made ready for the screen
+  const make = async (n: string, v: string, c: () => HTMLCanvasElement) => { const use = (u: string) => { if (kNow === k) put(n, v, u); }; if (all[n] && blobs) { jobs.push(shown(all[n]).then(use)); return; } jobs.push(toUrl(c()).then(r => { if (r.blob) all[n] = r.blob; use(r.url); })); await wait(); };
   for (const t in TILES) if (!urls['--t-' + t]) { const [m, l, c] = TILES[t]; await make(t, '--t-', () => tile(m, l, c)); }
-  for (const n of first ? FIRST : Object.keys(PIECES)) { if (done.has(n)) continue; await make(n, '--a-', () => PIECES[n](k).canvas()); if (kNow !== k) return; done.add(n); } if (!first && !kept && Object.keys(all).length >= Object.keys(PIECES).length) void write(id, all);
+  for (const n of first ? FIRST : Object.keys(PIECES)) { if (done.has(n)) continue; await make(n, '--a-', () => PIECES[n](k).canvas()); if (kNow !== k) return; done.add(n); } await Promise.all(jobs); if (kNow !== k) return; if (!first && !kept && Object.keys(all).length >= Object.keys(PIECES).length) void write(id, all);
 }
 /** big carved lettering */
 export async function lettering(text: string, font: string, px: number, k: number, mat: MatName = 'brass'): Promise<Piece & { url: string }> {

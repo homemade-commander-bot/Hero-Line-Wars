@@ -129,7 +129,7 @@ export class Relief {
   /** a soft dark (or coloured) wash: shape alpha times strength */
   wash(shape: Draw, col = '#000000', str = 0.5, blur = 0): this { const s = this.raster(shape, null), { W, H, px } = this, c = hex(col); let a: Float32Array = new Float32Array(W * H); for (let i = 0; i < a.length; i++) a[i] = s[i * 4 + 3] / 255; if (blur) a = box(a, W, H, blur * this.k) as any; for (let i = 0; i < a.length; i++) { const q = a[i] * str; if (q <= 0) continue; const j = i * 4; for (let t = 0; t < 3; t++) px[j + t] = c[t] / 255 * q + px[j + t] * (1 - q); px[j + 3] = q + px[j + 3] * (1 - q); } return this; }
   canvas(): HTMLCanvasElement {
-    const { W, H, px } = this, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d')!, im = g.createImageData(W, H), o = im.data, n = noise().s;
+    const { W, H, px } = this, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true })!, im = g.createImageData(W, H), o = im.data, n = noise().s;
     for (let i = 0, j = 0; i < W * H; i++, j += 4) { const a = px[j + 3]; if (a <= 0) continue; const q = 255 / a, r = (n[(i * 7) & (T * T - 1)] - 0.5) * 1.6; o[j] = clamp(px[j] * q + r, 0, 255); o[j + 1] = clamp(px[j + 1] * q + r, 0, 255); o[j + 2] = clamp(px[j + 2] * q + r, 0, 255); o[j + 3] = a * 255 + 0.5; }
     g.putImageData(im, 0, 0); return c;
   }
@@ -144,6 +144,10 @@ export function tile(mat: MatName, lum = 1, contrast = 1): HTMLCanvasElement {
 
 // ------------------------------------------------------------------ canvases as CSS pictures
 let blobOk: boolean | null = null;
-export async function blobsWork() { if (blobOk !== null) return blobOk; const c = document.createElement('canvas'); c.width = c.height = 2; blobOk = await new Promise<boolean>(res => { try { c.toBlob(b => { if (!b) return res(false); const u = URL.createObjectURL(b), i = new Image(); i.onload = () => { res(true); URL.revokeObjectURL(u); }; i.onerror = () => res(false); i.src = u; }); } catch { res(false); } }); return blobOk; }
-/** a url for a finished canvas: blob where the page allows it, data otherwise */
-export async function toUrl(c: HTMLCanvasElement): Promise<{ url: string; blob: Blob | null }> { if (await blobsWork()) { const b = await new Promise<Blob | null>(r => c.toBlob(r)); if (b) { const u = URL.createObjectURL(b), i = new Image(); i.src = u; try { await i.decode(); } catch { /* used anyway */ } return { url: u, blob: b }; } } return { url: c.toDataURL(), blob: null }; }
+const DOT = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=='; // one pixel, to try it out
+const unpack = (data: string): Blob => { const s = atob(data.slice(data.indexOf(',') + 1)), a = new Uint8Array(s.length); for (let i = 0; i < a.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: 'image/png' }); };
+export async function blobsWork() { if (blobOk !== null) return blobOk; blobOk = await new Promise<boolean>(res => { try { const u = URL.createObjectURL(unpack(DOT)), i = new Image(); i.onload = () => { res(true); URL.revokeObjectURL(u); }; i.onerror = () => res(false); i.src = u; } catch { res(false); } }); return blobOk; }
+/** a url for a finished canvas: blob where the page allows it, data otherwise. Packed at once: canvas.toBlob waits for a quiet moment, and a slow PC has none while a game starts */
+export async function toUrl(c: HTMLCanvasElement): Promise<{ url: string; blob: Blob | null }> { const d = c.toDataURL(); if (await blobsWork()) try { const b = unpack(d); return { url: await shown(b), blob: b }; } catch { /* then as text */ } return { url: d, blob: null }; }
+/** the address of a picture, given out once it is ready to be drawn */
+export async function shown(b: Blob): Promise<string> { const u = URL.createObjectURL(b), i = new Image(); i.src = u; try { await i.decode(); } catch { /* used anyway */ } return u; }
