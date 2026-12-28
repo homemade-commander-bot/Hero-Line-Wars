@@ -85,11 +85,11 @@ const struck = new Map<string, number>(), SIZE = new Map([...UNITS, ...WILDLIFE,
 /** What came of your own blows, on top of what the events themselves sound like: the weight of an ability in what it struck, and every kill. Quick kills climb the scale, so a good sweep plays a run */
 export function blowSounds(blows: Blow[], evs: GameEvent[], c: Ctx): Cue[] {
   if (c.player < 0) return NONE; const o: Cue[] = [], t = c.game?.t ?? 0; if (t < runAt) { run = 0; runAt = -9; struck.clear(); } // a new battle
-  for (const b of blows) if (b.by !== 'attack') {
+  for (const b of blows) if (b.by !== 'attack' && b.hero) {
     const last = t - (struck.get(b.by) ?? -9); if (last < 0.1 && b.power < 0.35) continue; struck.set(b.by, t); const k = last < 0.4 ? 0.7 : 1, p = b.power;
     o.push({ name: `blow.${b.hero}`, x: b.at.x, y: b.at.y, bus: 'own', gain: (0.36 + Math.pow(p, 0.6)) * k, rate: 1.12 - 0.2 * p, push: 0.1 + 0.5 * p }); if (p > (b.ult ? 0.42 : 0.88)) o.push({ name: 'boom', x: b.at.x, y: b.at.y, bus: 'own', gain: (0.5 + 0.5 * p) * k, rate: 1.06 - 0.12 * p, push: 0.7 });
   }
-  let n = 0; for (const e of evs) if (e.t === 'death' && e.player === c.player && n < 5) { run = t - runAt < 1.2 ? run + 1 : 0; runAt = t; const z = SIZE.get(e.defId) ?? 's'; o.push({ name: `kill.${z}`, x: e.pos.x, y: e.pos.y, bus: 'own', delay: n * 0.05, gain: 1 - n * 0.08, rate: z === 's' ? Math.pow(2, Math.min(run, 9) / 12) : 1, push: z === 'l' ? 0.6 : z === 'm' ? 0.3 : 0.12 }); n++; }
+  let n = 0; for (const e of evs) if (e.t === 'death' && e.player === c.player && n < 5) { run = t - runAt < 1.2 ? run + 1 : 0; runAt = t; const z = SIZE.get(e.defId) ?? 's'; o.push({ name: `kill.${z}`, x: e.pos.x, y: e.pos.y, bus: 'own', delay: n * 0.05, gain: (1 - n * 0.08) * (blows.some(b => b.by === e.by) ? 1 : 0.55) /* fallen to a tower or a poison */, rate: z === 's' ? Math.pow(2, Math.min(run, 9) / 12) : 1, push: z === 'l' ? 0.6 : z === 'm' ? 0.3 : 0.12 }); n++; }
   return o;
 }
 

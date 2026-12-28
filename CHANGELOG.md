@@ -1,12 +1,12 @@
 # Changelog
 
-## [1.3.0] - 2026-12-27
+## [1.3.0] - 2026-12-28
 
 **Umph**: every blow has weight now, for the ear and for the eye. And a pause button, and a tutorial.
 
 ### Blows
 - **New sounds for every basic attack, critical hit and kill.** The old ones were short, had no bass on light champions and no edge on any, and were quieter than the battle around them. Each blow is now built from three layers that start in the same instant: a crack, a body (steel, wood, stone, meat, glass) and a falling low note. They mix our own synthesis with public-domain recordings of real things hitting each other. Every champion has five takes of his own, so none repeats twice in a row.
-- **Your own blows come first.** They have their own path through the mix, and everything else steps back for a moment when one lands. In the finished mix a blow now rises 6 to 11 dB above what was there just before; it used to be 1 to 4.
+- **Your own blows come first.** They have their own path through the mix, and everything else steps back for a moment when one lands. Measured in the finished mix of eight champions' battles, a blow now rises 5 to 9 dB above what was there just before; it used to be 0 to 4.
 - **Blows stick.** When you hit something, your champion holds the blow for a few hundredths of a second and the monster flashes, shivers and is thrown back. Heavier weapons, critical hits and kills hold longer. The rules never wait, so you can walk on at once.
 - **You see where it lands.** Swords, axes and blades draw an arc, hammers and fists crack the ground, arrows go through, magic bursts, and sparks fly the way the blow went. The dead are knocked off their feet in the same direction.
 - **Faster hands.** The wind-up of a basic attack is about a quarter shorter. The attack rate is the same, and so is the balance (550 test matches before and after).
