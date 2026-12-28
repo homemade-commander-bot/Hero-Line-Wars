@@ -20,7 +20,7 @@ export interface Burst {
   r?: number; ring?: boolean; box?: V3;                                                                              // spawn area: disc radius r (ring: on its rim) or box half-size
   dir?: V3; cone?: number; vel?: number | [number, number]; up?: number | [number, number]; radial?: number | [number, number]; swirl?: number | [number, number]; // m/s
   life?: number | [number, number]; size?: number | [number, number]; end?: number; rot?: number | [number, number]; spin?: number | [number, number]; aspect?: number;
-  grav?: number; drag?: number; stretch?: number; turb?: number; delay?: number | [number, number]; fadeIn?: number; bounce?: boolean; toward?: () => V3 | null; pull?: number;
+  grav?: number; drag?: number; stretch?: number; turb?: number; delay?: number | [number, number]; fadeIn?: number; bounce?: boolean; toward?: () => V3 | null; pull?: number; front?: number; // front = how far it is drawn in front of where it is (metres): a flash on a body must not hide inside it
 }
 export interface Handle { alive: boolean; kill(fade?: number): void }
 
@@ -47,7 +47,7 @@ class Particles {
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 20;
   }
   burst(o: Burst) {
-    let n = (o.n ?? 8) * this.scale; n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); const c0 = rgb(o.color ?? '#ffffff'), c1 = rgb(o.color2 ?? o.color ?? '#ffffff'), h = HD(o.hdr ?? (o.add === 0 ? 1 : 2.2)), D = this.d, f0 = FIRE(c0), f1 = FIRE(c1);
+    let n = o.n ?? 8; if (n > 2) n = Math.max(2, n * this.scale); /* one or two are the heart of an effect: never leave those out */ n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); const c0 = rgb(o.color ?? '#ffffff'), c1 = rgb(o.color2 ?? o.color ?? '#ffffff'), h = HD(o.hdr ?? (o.add === 0 ? 1 : 2.2)), D = this.d, f0 = FIRE(c0), f1 = FIRE(c1);
     for (let i = 0; i < n; i++) {
       if (this.n >= PMAX) return; const k = this.n++, p = k * PF, a = Math.random() * Math.PI * 2, rr = (o.r ?? 0) * (o.ring ? 1 : Math.sqrt(Math.random())), sx = Math.sin(a), cz = Math.cos(a); this.tw[k] = o.toward ?? null;
       D[p] = o.at[0] + (o.box ? rnd(-o.box[0], o.box[0]) : sx * rr); D[p + 1] = o.at[1] + (o.box ? rnd(-o.box[1], o.box[1]) : 0); D[p + 2] = o.at[2] + (o.box ? rnd(-o.box[2], o.box[2]) : cz * rr);
@@ -56,7 +56,7 @@ class Particles {
       const ra = R2(o.radial, 0), sw = R2(o.swirl, 0); vx += sx * ra + cz * sw; vz += cz * ra - sx * sw; D[p + 3] = vx; D[p + 4] = vy; D[p + 5] = vz;
       D[p + 6] = R2(o.life, 0.6); D[p + 7] = -R2(o.delay, 0); const s = R2(o.size, 0.3); D[p + 8] = s; D[p + 9] = s * (o.end ?? 0.2); D[p + 10] = R2(o.rot, rnd(0, 6.28)); D[p + 11] = R2(o.spin, 0) * (Math.random() < 0.5 ? -1 : 1);
       D[p + 12] = c0[0] * h; D[p + 13] = c0[1] * h; D[p + 14] = c0[2] * h; D[p + 15] = c1[0] * h; D[p + 16] = c1[1] * h; D[p + 17] = c1[2] * h; D[p + 18] = o.a ?? 1; D[p + 19] = o.add ?? 1; D[p + 20] = o.grav ?? 0; D[p + 21] = o.drag ?? 0; D[p + 22] = o.stretch ?? 0;
-      const sp = Array.isArray(o.sprite) ? o.sprite[(Math.random() * o.sprite.length) | 0] : o.sprite ?? 'glow'; D[p + 23] = SPR_ID[sp] ?? 0; if (o.add === undefined && (sp === 'flame' || sp === 'flame2')) { D[p + 19] = 0.4; for (let q = 0; q < 3; q++) { D[p + 12 + q] = f0[q] * h; D[p + 15 + q] = f1[q] * h; } } /* flames cover each other, so a big fire stays orange */ D[p + 24] = o.turb ?? 0; D[p + 25] = o.fadeIn ?? 0.08; D[p + 26] = o.bounce ? 1 : 0; D[p + 27] = o.aspect ?? 1; D[p + 28] = o.pull ?? 0; D[p + 29] = Math.random() * 100;
+      const sp = Array.isArray(o.sprite) ? o.sprite[(Math.random() * o.sprite.length) | 0] : o.sprite ?? 'glow'; D[p + 23] = SPR_ID[sp] ?? 0; if (o.add === undefined && (sp === 'flame' || sp === 'flame2')) { D[p + 19] = 0.4; for (let q = 0; q < 3; q++) { D[p + 12 + q] = f0[q] * h; D[p + 15 + q] = f1[q] * h; } } /* flames cover each other, so a big fire stays orange */ D[p + 24] = o.turb ?? 0; D[p + 25] = o.fadeIn ?? 0.08; D[p + 26] = o.bounce ? 1 : 0; D[p + 27] = o.aspect ?? 1; D[p + 28] = o.pull ?? 0; D[p + 29] = Math.random() * 100; D[p + 30] = o.front ?? 0.15;
     }
   }
   update(dt: number, time: number) {
@@ -70,7 +70,7 @@ class Particles {
       D[p] += D[p + 3] * dt; D[p + 1] += D[p + 4] * dt; D[p + 2] += D[p + 5] * dt; if (D[p + 26] && D[p + 1] < 0.05 && D[p + 4] < 0) { D[p + 1] = 0.05; D[p + 4] *= -0.42; D[p + 3] *= 0.6; D[p + 5] *= 0.6; D[p + 11] *= 0.5; } D[p + 10] += D[p + 11] * dt;
       const t = age / life, fi = D[p + 25], al = D[p + 18] * Math.min(1, fi > 0 ? t / fi : 1) * (t > 0.55 ? 1 - (t - 0.55) / 0.45 : 1), o = w * step, st = D[p + 22]; w++;
       A[o] = D[p]; A[o + 1] = D[p + 1]; A[o + 2] = D[p + 2]; A[o + 3] = D[p + 8] + (D[p + 9] - D[p + 8]) * (1 - (1 - t) * (1 - t)); B[o] = D[p + 12] + (D[p + 15] - D[p + 12]) * t; B[o + 1] = D[p + 13] + (D[p + 16] - D[p + 13]) * t; B[o + 2] = D[p + 14] + (D[p + 17] - D[p + 14]) * t; B[o + 3] = al;
-      C[o] = D[p + 10]; C[o + 1] = D[p + 23] * 2 + Math.min(0.999, D[p + 19]); C[o + 2] = D[p + 27]; E[o] = D[p + 3] * st; E[o + 1] = D[p + 4] * st; E[o + 2] = D[p + 5] * st; E[o + 3] = 0.15;
+      C[o] = D[p + 10]; C[o + 1] = D[p + 23] * 2 + Math.min(0.999, D[p + 19]); C[o + 2] = D[p + 27]; E[o] = D[p + 3] * st; E[o + 1] = D[p + 4] * st; E[o + 2] = D[p + 5] * st; E[o + 3] = D[p + 30];
     }
     this.geo.instanceCount = w; this.mesh.visible = w > 0; this.b.send(w);
   }
@@ -112,7 +112,7 @@ float glyph(vec2 q,float id){ float h1=h21(vec2(id,1.3)),h2=h21(vec2(id,5.7)),h3
 void main(){ vec2 p=vU*2.-1.; float r=length(p),a=atan(p.x,p.y),t=vT,s=vE.w; vec3 c=vC.rgb; float m=0.,hot=0.; int k=int(vK+.5);
  // Noise is sampled once, here, for every picture; a kind only says where. The compiler copies each call into the program, and dozens of copies cost seconds on Windows
  vec2 A=p*3.+s,B=p,D=p,K=p; bool nA=false,nB=false,nD=false,nK=false;
- if(k==1){ A=vec2(a*3.,uT*2.+s); nA=true; } else if(k==3) nA=true;
+ if(k==1){ A=p/max(r,.001)*(9.+r)+s; nA=true; } else if(k==3) nA=true;
  else if(k==4){ A=p*2.+s; B=p*3.; K=p*(vE.x>0.?vE.x:3.2)+s; nA=true; nB=true; nK=true; }
  else if(k==8){ A=p*2.4+vec2(uT*.12,s); B=p*4.-vec2(uT*.2,-s); nA=true; nB=true; }
  else if(k==9){ A=p*4.+s; K=A; nA=true; nK=true; }
@@ -128,7 +128,8 @@ void main(){ vec2 p=vU*2.-1.; float r=length(p),a=atan(p.x,p.y),t=vT,s=vE.w; vec
  else if(k==29){ K=(p-vec2(vE.y,vE.z)*.24)*vec2(1.,1.08); A=vec2(atan(K.y,K.x)*6.,length(K)*5.-uT*.5); nA=true; }
  float n=0.,n2=0.,n3=0.,w0=0.; if(nA) n=fbm(A); if(nB) n2=fbm(B); if(nD) n3=fbm(D); if(k==22) K+=(vec2(n2,n3)-.5)*.9; if(nK) w0=cell(K);
  if(k==0){ m=pow(max(1.-r,0.),2.); hot=m*m; }
- else if(k==1){ float w=mix(.2,.04,t)*(vE.x>0.?vE.x:1.); float e=1.-w*.5-.02; m=smoothstep(w,0.,abs(r-e+n*.05))*(1.-t*t); hot=smoothstep(w*.3,0.,abs(r-e)); m+=smoothstep(e,e-.5,r)*step(r,e)*.16*(1.-t)*r; }
+ else if(k==1){ // a wave running outwards: a hard bright front, and behind it a torn wake that thins out
+  float w=mix(.17,.06,sqrt(t))*(vE.x>0.?vE.x:1.),d=.975-r+(n-.5)*.035,front=smoothstep(-.008,.012,d),x=max(d,0.)/w; float wake=exp(-x*2.1)*smoothstep(.25,.75,n)*.85; m=front*(wake+exp(-x*6.5)*1.15)*(1.-t*t)+front*.03*(1.-t)*r; hot=front*exp(-x*7.)*(1.-t*.6); }
  else if(k==2){ float cn=vE.x>0.?vE.x:12.,R=uT*.35*(vE.y==0.?1.:vE.y)+s; float g=0.; g+=smoothstep(.018,.0,abs(r-.95)); g+=smoothstep(.012,.0,abs(r-.86)); g+=smoothstep(.014,.0,abs(r-.52)); float aa=a+R; float seg=floor(aa/(2.*PI)*cn); vec2 q=vec2(fract(aa/(2.*PI)*cn)-.5,(r-.905)*12.); float hh=h21(vec2(seg,s)); g+=smoothstep(.12,.04,min(abs(q.x),abs(abs(q.y)-.3*hh)+step(.3,abs(q.x))))*step(abs(r-.905),.04)*.9; float b=a-R*1.4; float st=max(cos(b*3.)*r,max(cos(b*3.+2.094)*r,cos(b*3.+4.189)*r)); float tri=1e3; for(int i=0;i<3;i++){ float an=float(i)*2.0944-R*1.2; tri=min(tri,.26-dot(p,vec2(sin(an),cos(an)))); } float tri2=1e3; for(int i=0;i<3;i++){ float an=float(i)*2.0944+1.047-R*1.2; tri2=min(tri2,.26-dot(p,vec2(sin(an),cos(an)))); } g+=(smoothstep(.014,.0,abs(tri))+smoothstep(.014,.0,abs(tri2)))*step(r,.53); m=g+smoothstep(1.,.2,r)*.1; hot=g*.4; m*=smoothstep(0.,.12,min(vF(vE.z),1.)+.12); }
  else if(k==3){ m=smoothstep(1.,.25,r+(n-.5)*.7)*.85; float e=smoothstep(.12,0.,abs(r+(n-.5)*.7-.62)); c=mix(vC.rgb,vD.rgb,e*(1.-smoothstep(0.,.5,t))); hot=0.; }
  else if(k==4){ float w=w0; float rr=r+(n-.5)*.4; float g=smoothstep(.09*(1.1-r),.0,w)*smoothstep(1.,.55,rr); float ray=smoothstep(.05,.0,abs(sin(a*3.5+s+n2*2.))*r-.01)*smoothstep(1.,.4,r); m=max(g,ray*.9); hot=m*smoothstep(.8,.0,r)*(1.-t); c=mix(vC.rgb,vD.rgb,smoothstep(.2,.8,t)); }
@@ -141,7 +142,7 @@ void main(){ vec2 p=vU*2.-1.; float r=length(p),a=atan(p.x,p.y),t=vT,s=vE.w; vec
  else if(k==11){ float sp=sin(a*(vE.x>0.?vE.x:3.)+r*8.+uT*(vE.y==0.?5.:vE.y)); m=smoothstep(1.,.6,r)*(smoothstep(.1,.9,sp)*.7+n*.4)*smoothstep(0.,.25,r); hot=smoothstep(.7,1.,sp)*.3; }
  else if(k==12){ float w=1e3; for(int i=0;i<7;i++){ float an=float(i)*.8976+s; float wv=sin(r*9.+float(i)*2.+s)*.16; float da=abs(mod(a-an-wv+PI,2.*PI)-PI)*r; w=min(w,da-.05*(1.1-r)); } float g=clamp(t*2.5,0.,1.); m=smoothstep(.02,-.01,w)*step(r,g)*smoothstep(1.,.9,r); hot=0.; c=mix(vC.rgb,vD.rgb,smoothstep(.0,-.03,w)); }
  else if(k==13){ float e=r/(.45+n*.75); m=smoothstep(1.,.93,e); float dr=smoothstep(.09,.07,abs(fract(a*2.5+s)-.5)*r*2.)*step(.75,r)*step(r,.8+n2*.15); m=max(m,dr); hot=0.; }
- else if(k==14){ float w=vE.x>0.?vE.x:.12; m=smoothstep(w,0.,abs(r-(1.-w)))*(.75+.25*sin(uT*5.+a*4.)); hot=smoothstep(w*.4,0.,abs(r-(1.-w)))*.5; }
+ else if(k==14){ float w=vE.x>0.?vE.x:.085; m=smoothstep(w,0.,abs(r-(1.-w)))*(.75+.25*sin(uT*5.+a*4.)); hot=smoothstep(w*.4,0.,abs(r-(1.-w)))*.5; }
  else if(k==15){ float e=1.-t; float w=.09; float rr=mix(.25,.9,e); m=smoothstep(w,0.,abs(r-rr))*(.4+.6*step(.0,cos(a*4.))); m+=smoothstep(.2,0.,r)*.7; hot=m*.3; }
  else if(k==16){ float e=.78+n*.16; m=smoothstep(.2,0.,abs(r-e))*.8+smoothstep(e,.1,r)*.08; hot=smoothstep(.05,0.,abs(r-e))*.4; }
  else if(k==17){ float q=0.; for(int i=0;i<3;i++){ float o=(float(i)-1.)*.42; float d=abs(p.x-o-p.y*p.y*.15); float w=.1*(1.-p.y*p.y); q=max(q,smoothstep(w,w*.3,d)); } m=q*smoothstep(0.,.1,t*3.-(.5-p.y*.5)); hot=m*.4*(1.-t); }
@@ -240,7 +241,7 @@ export interface PropHandle extends Handle { i: PropInst }
 export interface PropDraw { (model: string, i: PropInst): void }
 
 export class Fx {
-  root = new THREE.Group(); parts = new Particles(); strips = new Strips(); decals: Shapes; solids: Record<string, Shapes>; lights: { l: Lamp; t: number; life: number; i: number; f: (() => V3 | null) | null; flick: number }[] = []; time = 0; private lines: Line[] = []; private timers: { t: number; f: () => void }[] = []; private props: { m: string; i: PropInst; life: number; grav: number; bounce: number; fade: number; h: PropHandle; dead: number; deadT: number; up?: (i: PropInst, dt: number) => void }[] = []; private ticks: { f: (dt: number, t: number) => boolean | void; t: number }[] = [];
+  root = new THREE.Group(); parts = new Particles(); strips = new Strips(); decals: Shapes; solids: Record<string, Shapes>; lights: { l: Lamp; t: number; life: number; i: number; f: (() => V3 | null) | null; flick: number }[] = []; time = 0; private lines: Line[] = []; private timers: { t: number; f: () => void; mine: boolean }[] = []; private props: { m: string; i: PropInst; life: number; grav: number; bounce: number; fade: number; h: PropHandle; dead: number; deadT: number; up?: (i: PropInst, dt: number) => void }[] = []; private ticks: { f: (dt: number, t: number) => boolean | void; t: number }[] = [];
   shakeAmt = 0; shakeDir: V3 = [0, 0, 0]; flashA = 0; flashC: V3 = [1, 1, 1]; flashD = 1; aberr = 0; stop = 0; quality = 1; camPos = new THREE.Vector3(); focus = new THREE.Vector3(); drawProp: PropDraw | null = null;
   constructor(scene: THREE.Scene, nLights = 6) {
     const pl = new THREE.PlaneGeometry(1, 1), dome = new THREE.SphereGeometry(1, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), ball = new THREE.SphereGeometry(1, 28, 18), cyl = new THREE.CylinderGeometry(1, 1, 1, 36, 12, true).translate(0, 0.5, 0), tor = new THREE.CylinderGeometry(1, 0.22, 1, 36, 18, true).translate(0, 0.5, 0), cone = new THREE.CylinderGeometry(1.35, 0.8, 1, 32, 8, true).translate(0, 0.5, 0);
@@ -254,12 +255,12 @@ export class Fx {
   /** ground picture. type: one of DECALS. r = radius (r1 = end radius). life in s (Infinity = until killed). prog overrides 0..1 progress */
   decal(o: { type: typeof DECALS[number]; at: V3; r?: number; r1?: number; w?: number; len?: number; yaw?: number; spin?: number; life?: number; fadeIn?: number; fadeOut?: number; color?: Col; color2?: Col; hdr?: number; a?: number; add?: number; ease?: number; p?: [number, number, number]; prog?: number; y?: number; delay?: number }): ShapeHandle {
     const r = o.r ?? 1, r1 = o.r1 ?? r, h = HD(o.hdr ?? (o.add === 0 ? 1 : 1.6)), line = o.type === 'tline' || o.type === 'staff' || o.type === 'rift' || o.type === 'haze', s0: V3 = line ? [o.w ?? 1, 1, o.len ?? 5] : [r, 1, r], s1: V3 = line ? s0 : [r1, 1, r1]; const y = (o.y ?? 0.035) + Math.random() * 0.02;
-    const q = this.decals.add({ at: [o.at[0], o.at[1] + y, o.at[2]], s0, s1, life: o.life ?? 0.6, fi: o.fadeIn ?? 0.04, fo: o.fadeOut ?? Math.min(0.4, (o.life ?? 0.6) * 0.5), ease: o.ease ?? 2.5, yaw: o.yaw ?? Math.random() * 6.28, yawV: o.spin ?? 0, c0: rgb(o.color ?? '#fff').map(v => v * h) as V3, c1: rgb(o.color2 ?? o.color ?? '#fff').map(v => v * h) as V3, a: o.a ?? 1, add: o.add ?? 1, kind: DECALS.indexOf(o.type), p: o.p ?? [0, 0, 0], prog: o.prog ?? null }); if (o.delay) this.decals.L[this.decals.L.length - 1].t = -o.delay; return q;
+    const q = this.decals.add({ at: [o.at[0], o.at[1] + y, o.at[2]], s0, s1, life: o.life ?? 0.6, fi: o.fadeIn ?? 0.015, fo: o.fadeOut ?? Math.min(0.4, (o.life ?? 0.6) * 0.5), ease: o.ease ?? 2.5, yaw: o.yaw ?? Math.random() * 6.28, yawV: o.spin ?? 0, c0: rgb(o.color ?? '#fff').map(v => v * h) as V3, c1: rgb(o.color2 ?? o.color ?? '#fff').map(v => v * h) as V3, a: o.a ?? 1, add: o.add ?? 1, kind: DECALS.indexOf(o.type), p: o.p ?? [0, 0, 0], prog: o.prog ?? null }); if (o.delay) this.decals.L[this.decals.L.length - 1].t = -o.delay; return q;
   }
   /** 3D energy shape. type: dome column tornado orb bubble flame void shaft. scale metres [x,y,z] -> scale1 */
   solid(o: { type: typeof SOLIDS[number]; at: V3; scale: V3; scale1?: V3; yaw?: number; spin?: number; life?: number; fadeIn?: number; fadeOut?: number; color?: Col; color2?: Col; hdr?: number; a?: number; add?: number; ease?: number; vel?: V3; delay?: number }): ShapeHandle {
     const g = { dome: 'dome', column: 'column', shaft: 'column', tornado: 'tornado', orb: 'ball', bubble: 'ball', void: 'ball', flame: 'flame' }[o.type], S = this.solids[g], h = HD(o.hdr ?? 1.6); const solidish = o.type === 'orb' || o.type === 'void';
-    const q = S.add({ at: [...o.at] as V3, vel: o.vel, s0: o.scale, s1: o.scale1 ?? o.scale, life: o.life ?? 0.5, fi: o.fadeIn ?? 0.03, fo: o.fadeOut ?? Math.min(0.3, (o.life ?? 0.5) * 0.5), ease: o.ease ?? 2.5, yaw: o.yaw ?? 0, yawV: o.spin ?? 0, c0: rgb(o.color ?? '#fff').map(v => v * h) as V3, c1: rgb(o.color2 ?? o.color ?? '#fff').map(v => v * h) as V3, a: o.a ?? 1, add: o.add ?? (solidish ? 0 : 1), kind: SOLIDS.indexOf(o.type), p: [0, 0, 0], prog: null }); if (o.delay) S.L[S.L.length - 1].t = -o.delay; return q;
+    const q = S.add({ at: [...o.at] as V3, vel: o.vel, s0: o.scale, s1: o.scale1 ?? o.scale, life: o.life ?? 0.5, fi: o.fadeIn ?? 0.015, fo: o.fadeOut ?? Math.min(0.3, (o.life ?? 0.5) * 0.5), ease: o.ease ?? 2.5, yaw: o.yaw ?? 0, yawV: o.spin ?? 0, c0: rgb(o.color ?? '#fff').map(v => v * h) as V3, c1: rgb(o.color2 ?? o.color ?? '#fff').map(v => v * h) as V3, a: o.a ?? 1, add: o.add ?? (solidish ? 0 : 1), kind: SOLIDS.indexOf(o.type), p: [0, 0, 0], prog: null }); if (o.delay) S.L[S.L.length - 1].t = -o.delay; return q;
   }
   /** m curve points per knot (Catmull-Rom), so fast arcs stay round whatever the frame rate. They go into o; returns how many */
   private smooth(P: Knot[], e: 'a' | 'b', m: number, o: V3[]): number {
@@ -306,18 +307,19 @@ export class Fx {
     const i: PropInst = { at: [...o.at] as V3, yaw: o.yaw ?? 0, pitch: o.pitch ?? 0, roll: o.roll ?? 0, scale: o.scale ?? 1, squash: 1, dissolve: 0, heat: o.heat ?? 0, frost: o.frost ?? 0, flash: 0, team: o.team ?? 0, tint: o.tint ?? [1, 1, 1, 0], vel: o.vel ?? [0, 0, 0], spin: o.spin ?? [0, 0, 0], clip: o.clip ?? '', clipT: 0, rate: o.rate ?? 1, hidden: false, t: 0 };
     const h: PropHandle = { alive: true, i, kill: (f = 0.25) => { if (!q.dead) { q.dead = Math.max(0.001, f); } } }, q = { m: model, i, life: o.life ?? 1, grav: o.grav ?? 0, bounce: o.bounce ?? 0, fade: o.fade ?? 0.3, h, dead: 0, deadT: 0, up: o.up }; this.props.push(q); return h;
   }
-  after(sec: number, f: () => void) { this.timers.push({ t: sec, f }); }
+  after(sec: number, f: () => void) { this.timers.push({ t: sec, f, mine: this.mine }); }
   /** run f(dt, t) each frame until it returns false */
   tick(f: (dt: number, t: number) => boolean | void) { this.ticks.push({ f, t: 0 }); }
   /** camera shake, 0..1. Falls off with distance from the camera focus */
-  shake(a: number, at?: V3) { if (at) { const d = Math.hypot(at[0] - this.focus.x, at[2] - this.focus.z); a *= Math.max(0, 1 - d / 26); } this.shakeAmt = Math.min(1, Math.max(this.shakeAmt, a)); }
+  shake(a: number, at?: V3) { if (!this.mine) a *= 0.5; if (at) { const d = Math.hypot(at[0] - this.focus.x, at[2] - this.focus.z); a *= Math.max(0, 1 - d / 26); } this.shakeAmt = Math.min(1, Math.max(this.shakeAmt, a)); }
   flash(c: Col, a = 0.25, dur = 0.25) { this.flashC = rgb(c); this.flashA = Math.max(this.flashA, a); this.flashD = dur; }
-  /** freeze the action for a few ms on huge hits */
-  hitstop(ms: number) { this.stop = Math.max(this.stop, ms / 1000); }
+  /** freeze the figures for a few ms on huge hits, never the effects: the flash of a blow is what there is to see while everybody stands still. Other people's blows do not stop your battle */
+  hitstop(ms: number) { if (this.mine) this.stop = Math.max(this.stop, ms / 1000); }
+  /** what is being drawn right now comes from you, or from nobody in particular */ mine = true;
   /** one broken effect must never take the picture down with it: it is dropped, the rest plays on */
   bad = 0; private try<T>(f: () => T, or?: T): T | undefined { try { return f(); } catch (e) { this.oops(e); return or; } } private oops(e: unknown) { if (this.bad++ < 8) console.error(e); }
   update(dt: number, time: number, cam: THREE.Camera) {
-    this.time = time; this.camPos.setFromMatrixPosition(cam.matrixWorld); for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if ((t.t -= dt) <= 0) { this.timers.splice(i--, 1); this.try(t.f); } } for (let i = 0; i < this.ticks.length; i++) { const t = this.ticks[i]; t.t += dt; let on: boolean | void = false; try { on = t.f(dt, t.t); } catch (e) { this.oops(e); } if (on === false) this.ticks.splice(i--, 1); }
+    this.time = time; this.camPos.setFromMatrixPosition(cam.matrixWorld); for (let i = 0; i < this.timers.length; i++) { const t = this.timers[i]; if ((t.t -= dt) <= 0) { this.timers.splice(i--, 1); this.mine = t.mine; this.try(t.f); this.mine = true; } } for (let i = 0; i < this.ticks.length; i++) { const t = this.ticks[i]; t.t += dt; let on: boolean | void = false; try { on = t.f(dt, t.t); } catch (e) { this.oops(e); } if (on === false) this.ticks.splice(i--, 1); }
     for (let k = 0; k < this.props.length; k++) { const q = this.props[k], i = q.i; i.t += dt; i.clipT += dt * i.rate; if (q.dead) q.deadT += dt; const left = q.dead ? q.dead - q.deadT : q.life - i.t, fd = q.dead || q.fade; if (left <= 0) { q.h.alive = false; this.props.splice(k--, 1); continue; } i.vel[1] -= q.grav * dt; for (let j = 0; j < 3; j++) i.at[j] += i.vel[j] * dt; i.yaw += i.spin[1] * dt; i.pitch += i.spin[0] * dt; i.roll += i.spin[2] * dt; if (q.bounce && i.at[1] < 0 && i.vel[1] < 0 && Math.abs(i.at[0]) > 8.4 && Math.abs(i.at[0]) < 27.6) { i.at[1] = 0; i.vel[1] *= -q.bounce; i.vel[0] *= 0.6; i.vel[2] *= 0.6; i.spin = /* rare: only when it hits the ground, and the old one may be shared */ [i.spin[0] * 0.5, i.spin[1] * 0.5, i.spin[2] * 0.5]; } if (q.up) try { q.up(i, dt); } catch (e) { this.oops(e); } const ds = i.dissolve; if (left < fd) i.dissolve = Math.max(ds, 1 - left / fd); if (!i.hidden) this.drawProp?.(q.m, i); i.dissolve = ds; }
     this.parts.update(dt, time); this.decals.update(dt, time); for (const k in this.solids) this.solids[k].update(dt, time); this.strips.begin(); for (let i = 0; i < this.lines.length; i++) { let on = false; try { on = this.lines[i].step(dt, this.strips, this.camPos); } catch (e) { this.oops(e); } if (!on) this.lines.splice(i--, 1); } this.strips.end(time);
     for (const l of this.lights) { l.t += dt; if (l.t >= l.life) { l.l.intensity = 0; continue; } if (l.f) { const p = this.try(l.f, null); if (p) l.l.position.set(p[0], p[1], p[2]); else l.life = Math.min(l.life, l.t + 0.1); } const q = l.l.position; if (!(Math.abs(q.x) + Math.abs(q.y) + Math.abs(q.z) < 1e4)) { l.life = 0; l.l.intensity = 0; q.set(0, -50, 0); continue; } const k = 1 - l.t / l.life; l.l.intensity = l.i * (l.life > 1 ? Math.min(1, k * l.life / 0.4) : k * k) * (1 - l.flick * Math.random()); }

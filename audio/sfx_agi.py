@@ -8,20 +8,7 @@ LOOP = dict(max=2, pr=5, jit=0, rv=.15)
 
 
 # ================================================================= SYLRI
-def twang(r, f=108, tight=1.):
-    """bowstring let go: thump of the limbs, buzz of the string"""
-    return lay((pluck(r, f, .28, .13 * tight, .45, .25, .15), 0, .8), (hit(r, .15, 'wood', 210, .8, .6), 0, .6), (crack(r, .03, 900, 5000, .018), 0, .35))
-
-
-@S('swing.sylri', -24, 2, **SW)
-def _(r, i): return lay((twang(r, 104 + 10 * i), 0, 1), (whoosh(r, .24, (1300, 2500, 700), .18, 2.4, 1, 2.2, .15), .008, .6), (hit(r, .2, 'glass', 1760, .25, .5), 0, .08))
-
-
 from nov import pipes as choir
-
-
-@S('hit.sylri', -22, 3, **HIT)
-def _(r, i): return lay((thud(r, .16, 165 + 12 * i, .08, .7), 0, .7), (knock(r, 1000, .1, .05), 0, .8), (hit(r, .14, 'wood', 470, .7, .85), 0, .5), (hit(r, .2, 'glass', 1480 + 160 * i, .25, .7), .004, .16))
 
 
 @S('moonpiercer', -15)
@@ -99,15 +86,6 @@ def cuts(r, times, f=2300):
     return m.out()
 
 
-@S('swing.vyrel', -26, 2, **{**SW, 'cd': .04})
-def _(r, i): return lay((whoosh(r, .16, (560, 1900 + 200 * i, 700), .5, 1.8, 1.8, 2, .2, edge=.35, edgef=3.6, edgeq=14), 0, 1), (whoosh(r, .15, (500, 1600, 640), .5, 1.8, 1.8, 2, .2, edge=.3, edgef=3.6, edgeq=14), .045, .7))
-
-
-@S('hit.vyrel', -21, 3, **HIT)
-def _(r, i):
-    one = lambda f: lay((knock(r, 1250, .1, .05), 0, .9), (thud(r, .1, 185, .06), 0, .5), (hit(r, .16, 'sword', f, .13, .95), 0, .5)); return lay((one(1080 + 90 * i), 0, 1), (one(1290 + 90 * i), .034, .75))
-
-
 @S('zephyrslash', -14)
 def _(r, i):  # he is air until the fourth cut
     return lay((whoosh(r, .5, (380, 2100, 420), .3, 1.5, 1.2, 2, .5, edge=.2), 0, .8), (cuts(r, (.06, .115, .165, .21)), 0, .8), (mono(flute(r, 'A5', .16, .6, prev='D5')), .02, .22), (sub(.3, 190, 70, .04, .2), .02, .5), (knock(r, 900, .14, .07), .21, .6))
@@ -166,12 +144,6 @@ def _(r, i): return lay((wind(r, .95, [(0, 560), (.95, 190)], 8, 2, dec(.95, 1.1
 
 
 # ================================================================= KORRIGAN
-@S('swing.korrigan', -27, 2, **{**SW, 'cd': .04})
-def _(r, i): return lay((whoosh(r, .11, (700, 2100 + 200 * i, 900), .5, 1.8, 1.8, 2, .15, edge=.35, edgef=3.4, edgeq=14), 0, 1), (whoosh(r, .1, (620, 1750, 760), .5, 1.8, 1.8, 2, .15, edge=.35, edgef=3.4, edgeq=14), .038, .7))
-
-
-@S('hit.korrigan', -21, 3, **HIT)
-def _(r, i): return lay((knock(r, 1450, .08, .04), 0, .9), (thud(r, .1, 170, .05), 0, .5), (squelch(r, .13, (420, 2300), 28) * dec(.13, .12), .006, .5), (hit(r, .12, 'sword', 1650 + 140 * i, .08, .95), 0, .35))
 
 
 @S('festeringfan', -17)

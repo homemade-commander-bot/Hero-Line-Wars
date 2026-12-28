@@ -9,7 +9,7 @@ export const FLESH: Record<string, [string, string, string]> = { // [spray, spra
 };
 export function hitUnit(fx: Fx, at: V3, def: string, kind: 'phys' | 'magic', k: number, from?: V3) {
   const f = FLESH[def] ?? FLESH.ogre, d: V3 = from ? [at[0] - from[0], 0.6, at[2] - from[2]] : [0, 1, 0];
-  if (kind === 'phys') { fx.burst({ at, n: 3 + k * 7, sprite: f[2], color: f[0], color2: f[1], add: f[2] === 'glow' || f[2] === 'ember' ? 1 : 0, hdr: 1, dir: d, cone: 80, vel: [2.5, 6 + k * 4], life: [0.25, 0.55], size: [0.09, 0.2], end: 0.4, grav: 14, spin: [4, 12], stretch: f[2] === 'drop' ? 0.03 : 0 }); fx.burst({ at, n: 1, sprite: 'star', color: '#fff1c8', size: 0.7 + k * 0.9, end: 0.2, life: 0.09, hdr: 2.2 }); fx.burst({ at, n: 3 + k * 4, sprite: 'streak', color: '#ffe2a0', vel: [5, 10], life: [0.08, 0.16], size: [0.06, 0.1], stretch: 0.05, dir: d, cone: 110 }); }
+  if (kind === 'phys') { fx.burst({ at, front: 0.8, n: 3 + k * 7, sprite: f[2], color: f[0], color2: f[1], add: f[2] === 'glow' || f[2] === 'ember' ? 1 : 0, hdr: 1, dir: d, cone: 80, vel: [2.5, 6 + k * 4], life: [0.25, 0.55], size: [0.09, 0.2], end: 0.4, grav: 14, spin: [4, 12], stretch: f[2] === 'drop' ? 0.03 : 0 }); fx.burst({ at, front: 1, n: 1, sprite: 'star', color: '#fff1c8', size: 0.7 + k * 0.9, end: 0.2, life: 0.09, hdr: 2.2 }); fx.burst({ at, front: 1, n: 3 + k * 4, sprite: 'streak', color: '#ffe2a0', vel: [5, 10], life: [0.08, 0.16], size: [0.06, 0.1], stretch: 0.05, dir: d, cone: 110 }); }
   else fx.burst({ at, n: 2 + k * 3, sprite: 'spark', color: '#ffffff', vel: [2, 5], life: [0.12, 0.25], size: [0.1, 0.2], a: 0.7 });
 }
 export function deathPuff(fx: Fx, at: V3, def: string, size: number) {

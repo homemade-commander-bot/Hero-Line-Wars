@@ -454,7 +454,7 @@ export interface Zone {
 // --------------------------------------------------------------------- events
 
 export type GameEvent =
-  | { t: 'dmg'; pos: Vec; amount: number; kind: 'phys' | 'magic'; target: 'unit' | 'hero' | 'castle' | 'summon'; team: TeamId; id?: number; by?: string; crit?: boolean } // id: unit id or player id; by: ability/item id or 'attack'
+  | { t: 'dmg'; pos: Vec; amount: number; kind: 'phys' | 'magic'; target: 'unit' | 'hero' | 'castle' | 'summon'; team: TeamId; id?: number; by?: string; crit?: boolean; player?: number; max?: number; tick?: boolean } // id: unit id or player id; by: ability/item id or 'attack'; player: whose blow it was; max: the victim's full health; tick: the sum of many small ones (poison, fire)
   | { t: 'death'; pos: Vec; defId: string; tier: number; lane: TeamId; id: number; ang: number; launched?: Vec; by?: string; player?: number } // launched: velocity px/s for a flung body
   | { t: 'castStart'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; hitIn: number; ult: boolean } // wind-up begins
   | { t: 'cast'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; ult: boolean } // effect fires

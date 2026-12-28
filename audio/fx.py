@@ -86,3 +86,8 @@ def ratchet(r, d, hz=(16, 34), f=900):
 def sizzle(r, d, env=None, hz=30):
     """acid, embers, fuse: spit above the ear's sore spot (3-6 kHz), a little body below it"""
     n = ns(d); x = (N(noise(r, d, 0, 6300, 10800)) + .55 * N(noise(r, d, -1, 700, 2400))) * drift(r, n, hz, .05, 1) ** 2; return N(x * (1 if env is None else ctl(env, n)))
+
+
+def twang(r, f=108, tight=1.):
+    """bowstring let go: thump of the limbs, buzz of the string"""
+    return lay((pluck(r, f, .28, .13 * tight, .45, .25, .15), 0, .8), (hit(r, .15, 'wood', 210, .8, .6), 0, .6), (crack(r, .03, 900, 5000, .018), 0, .35))

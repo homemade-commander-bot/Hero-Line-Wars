@@ -94,34 +94,6 @@ def _(r, i): return lay((thud(r, .16, 78 + 4 * i, .09, .8, 800), 0, 1), (knock(r
 MAT = dict(max=4, cd=.04, pr=2, jit=.07, rv=.12)
 
 
-@S('mat.flesh', -27, 2, **MAT)
-def _(r, i): return lay((thud(r, .13, 118, .07, .9, 1400), 0, 1), (squelch(r, .1, (300, 1500), 24) * dec(.1, .09), 0, .5))
-
-
-@S('mat.bone', -27, 2, **MAT)
-def _(r, i): return lay((hit(r, .1, 'bone', 760 + 120 * i, 1., .85), 0, 1), (grains(r, .12, [(0, 400), (.12, 20)], 'bone', 1000, .7), 0, .6))
-
-
-@S('mat.armour', -26, 2, **MAT)
-def _(r, i): return lay((hit(r, .2, 'plate', 420 + 60 * i, .16, .85), 0, .9), (knock(r, 1100, .08, .035), 0, .7), (chain(r, .1, 160, 1500, .2), .01, .25))
-
-
-@S('mat.stone', -26, 2, **MAT)
-def _(r, i): return lay((hit(r, .1, 'rock', 420 + 60 * i, .8, .85), 0, 1), (grains(r, .16, [(0, 500), (.16, 20)], 'stone', 760, .8), 0, .7))
-
-
-@S('mat.wood', -26, 2, **MAT)
-def _(r, i): return lay((hit(r, .16, 'plank', 230 + 40 * i, .8, .8), 0, 1), (grains(r, .12, [(0, 300), (.12, 20)], 'wood', 820, .8), 0, .5))
-
-
-@S('mat.ghost', -28, 2, **MAT)
-def _(r, i): return lay((whisper(r, .18, [(0, 'a'), (.18, 'u')], 1.05, dec(.18, .2, .004)), 0, .8), (hit(r, .2, 'glass', 620 + 80 * i, .25, .4), 0, .3))
-
-
-@S('crit', -17, 2, max=3, cd=.06, pr=5)
-def _(r, i): return lay((crack(r, .07, 600, 7000, .04), 0, .8), (knock(r, 900, .2, .1), 0, .9), (sub(.3, 180, 58, .03, .2, 2.2), 0, .8), (hit(r, .45, 'sword', 620 + 90 * i, .4, .95), 0, .4))
-
-
 # ------------------------------------------------------------------ the powers of forged things
 P = dict(max=2, cd=.1, pr=4)
 

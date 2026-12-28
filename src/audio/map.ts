@@ -3,16 +3,17 @@ import { castlePos, laneCenterX } from '../data/constants';
 import { ABILITY_BY_ID, HEROES } from '../data/heroes';
 import { ITEM_BY_ID } from '../data/items';
 import { BOSSES, UNITS, WILDLIFE } from '../data/units';
+import { HEFT, type Blow } from '../feel';
 import type { GameEvent, GameState, HeroState, TeamId, UnitState, Vec } from '../types';
 
-export interface Cue { name: string; x?: number; y?: number; gain?: number; rate?: number; delay?: number; bus?: 'sfx' | 'ui'; stops?: string }
+export interface Cue { name: string; x?: number; y?: number; gain?: number; rate?: number; delay?: number; bus?: 'sfx' | 'ui' | 'own'; stops?: string; /** how far the rest of the battle steps back for it, 0 to 1 */ push?: number }
 export interface Ctx { player: number; team: TeamId; game?: GameState | null }
 
 /** the match being heard: set by soundsFor, read by the scene watcher and the footsteps */
 export const heard: { game: GameState | null; player: number; team: TeamId; hero: string } = { game: null, player: -1, team: 0, hero: '' };
 
-// seconds from the start of a swing sound to its loudest moment; ranged champions make their sound at the release
-const LEAD: Record<string, number> = { baldric: 0.18, gorvana: 0.2, thrainn: 0.24, joruun: 0.2, tarvek: 0.17, vyrel: 0.1, korrigan: 0.07 };
+// seconds from the start of a swing sound to the blow. The air is loudest a moment earlier: that small gap is what makes the blow stand out. Ranged champions make their sound at the release
+const LEAD: Record<string, number> = { baldric: 0.2, gorvana: 0.22, thrainn: 0.26, joruun: 0.22, tarvek: 0.19, vyrel: 0.11, korrigan: 0.09, morrigan: 0.1 };
 const ULEAD: Record<string, number> = { ogre: 0.28, golem: 0.22, siege: 0.16, wyvern: 0.22, avatar: 0.3, titan: 0.36, 'titan:slam': 0.6, 'avatar:slam': 0.5, 'ogre:smash': 0.45, 'siege:ram': 0.5, 'wyvern:spit': 0.18, 'titan:charge': 1, 'titan:roar': 0.5, 'avatar:roar': 0.4 };
 export const STEP: Record<string, 'light' | 'medium' | 'heavy'> = { baldric: 'heavy', gorvana: 'heavy', thrainn: 'heavy', joruun: 'heavy', tarvek: 'medium', seraphine: 'medium' };
 const MAT: Record<string, string> = { skeleton: 'bone', necro: 'ghost', priest: 'ghost', banner: 'ghost', revenant: 'ghost', wisp: 'ghost', golem: 'stone', avatar: 'stone', titan: 'stone', siege: 'wood', baldric: 'armour', thrainn: 'armour', tarvek: 'armour', seraphine: 'armour', joruun: 'stone', morrigan: 'wood', maelis: 'ghost' };
@@ -31,17 +32,17 @@ const nearest = (g: GameState | null | undefined, at: Vec, team: TeamId) => { le
 export function soundsFor(e: GameEvent, c: Ctx): Cue[] {
   const g = c.game, me = c.player, my = c.team, t = g?.t ?? 0; heard.game = g ?? null; heard.player = me; heard.team = my;
   if (me >= 0 && heard.hero === '') heard.hero = heroOf(g, me)?.defId ?? ''; if (e.t === 'drum' || e.t === 'recall' || e.t === 'swing') heard.hero = heroOf(g, me)?.defId ?? heard.hero;
-  const at = (name: string, p?: Vec | null, gain = 1, delay = 0, rate = 1): Cue => ({ name, x: p?.x, y: p?.y, gain, delay, rate }), ui = (name: string, gain = 1, delay = 0): Cue => ({ name, gain, delay, bus: 'ui' }), own = (p?: number) => (p === me ? 1 : 0.62), gate = (l: TeamId) => ({ x: laneCenterX(l), y: 140 }), keep = (l: TeamId) => castlePos(l);
+  const at = (name: string, p?: Vec | null, gain = 1, delay = 0, rate = 1): Cue => ({ name, x: p?.x, y: p?.y, gain, delay, rate }), ui = (name: string, gain = 1, delay = 0): Cue => ({ name, gain, delay, bus: 'ui' }), own = (p?: number) => (p === me ? 1 : 0.5), swat = (p?: number) => (p === me ? 1 : 0.34) /* other champions' ordinary blows matter least */, mine = (q: Cue, p?: number, push = 0): Cue => (p === me && me >= 0 ? { ...q, bus: 'own', push } : q), gate = (l: TeamId) => ({ x: laneCenterX(l), y: 140 }), keep = (l: TeamId) => castlePos(l);
   switch (e.t) {
-    case 'castStart': { const h = heroOf(g, e.player), id = h?.defId ?? ABILITY_BY_ID[e.abId]?.hero, k = own(e.player); if (!id) return NONE; if (e.ult) return [at(`call.${id}`, e.pos, Math.max(0.8, k))]; const o: Cue[] = []; if (LEAD[id] && e.hitIn > 0.12) o.push(at(`swing.${id}`, e.pos, 1.1 * k, Math.max(0, e.hitIn - LEAD[id] * 1.2), 0.82)); return o; }
-    case 'cast': casts.set(e.abId + e.player, t); return [at(e.abId, e.pos, e.ult ? Math.max(0.8, own(e.player)) : own(e.player))];
-    case 'swing': { const h = heroOf(g, e.player); if (!h) return NONE; const L = LEAD[h.defId], o = [at(`swing.${h.defId}`, h.pos, own(e.player), Math.max(0, e.hitIn - (L ?? 0)))]; return o; }
-    case 'hit': { const h = heroOf(g, e.player), k = own(e.player), foe = e.id >= 0 ? unitOf(g, e.id)?.defId : heroOf(g, -e.id - 2)?.defId; const o = [at(`hit.${h?.defId ?? 'baldric'}`, e.pos, k)]; if (foe === 'grub') o.push(at('u.grub.squeak', e.pos)); else o.push(at(`mat.${MAT[foe ?? ''] ?? 'flesh'}`, e.pos, 0.8 * k)); if (e.crit) o.push(at('crit', e.pos, k)); if (h?.buffs?.some(b => b.id === 'colossus')) o.push(at('proc.nova', e.pos, 0.5 * k, 0, 0.8)); return o; }
+    case 'castStart': { const h = heroOf(g, e.player), id = h?.defId ?? ABILITY_BY_ID[e.abId]?.hero, k = own(e.player); if (!id) return NONE; if (e.ult) return [at(`call.${id}`, e.pos, Math.max(0.8, k))]; const o: Cue[] = []; if (LEAD[id] && e.hitIn > 0.12) o.push(mine(at(`swing.${id}`, e.pos, 1.1 * k, Math.max(0, e.hitIn - LEAD[id] * 1.2), 0.82), e.player)); return o; }
+    case 'cast': { casts.set(e.abId + e.player, t); const o = [mine(at(e.abId, e.pos, e.ult ? Math.max(0.8, own(e.player)) : own(e.player)), e.player, e.ult ? 0.3 : 0)]; if (e.player === me) o.push(mine(at(e.ult ? 'let.go' : 'let', e.pos, 1, 0, 1.12 - 0.2 * (HEFT[heard.hero] ?? 0.6)), me, e.ult ? 0.4 : 0.1)); return o; }
+    case 'swing': { const h = heroOf(g, e.player); if (!h) return NONE; const L = LEAD[h.defId], o = [mine(at(`swing.${h.defId}`, h.pos, swat(e.player), Math.max(0, e.hitIn - (L ?? 0))), e.player)]; return o; }
+    case 'hit': { const h = heroOf(g, e.player), k = swat(e.player), foe = e.id >= 0 ? unitOf(g, e.id)?.defId : heroOf(g, -e.id - 2)?.defId; const o = [mine(at(`hit.${h?.defId ?? 'baldric'}`, e.pos, k), e.player, e.crit ? 0.35 : 0.16)]; if (foe === 'grub') o.push(at('u.grub.squeak', e.pos)); else o.push(mine(at(`mat.${MAT[foe ?? ''] ?? 'flesh'}`, e.pos, k), e.player)); if (e.crit) o.push(mine(at('crit', e.pos, k), e.player, 0.4)); if (h?.buffs?.some(b => b.id === 'colossus')) o.push(at('proc.nova', e.pos, 0.5 * k, 0, 0.8)); return o; }
     case 'dmg': {
       if (e.target === 'hero' && e.id !== undefined && e.amount > 0) { const h = heroOf(g, e.id); if (!h) return NONE; const f = e.amount / (h.d?.maxHp || 1000), k = own(e.id); if (f < 0.012) return NONE; const o = [at(`mat.${MAT[h.defId] ?? 'flesh'}`, e.pos, Math.min(1.5, 0.55 + f * 8) * k)]; return o; }
-      if (e.by && e.target !== 'castle' && FLIGHT[e.by] && e.amount > 0) { for (const h of heroes(g)) { const s = casts.get(e.by + h.player); if (s !== undefined && t - s < FLIGHT[e.by] && t >= s) return [at(e.by + '.hit', e.pos, own(h.player))]; } } return NONE;
+      if (e.by && e.target !== 'castle' && FLIGHT[e.by] && e.amount > 0) { for (const h of heroes(g)) { const s = casts.get(e.by + h.player); if (s !== undefined && t - s < FLIGHT[e.by] && t >= s) return [mine(at(e.by + '.hit', e.pos, own(h.player)), h.player)]; } } return NONE;
     }
-    case 'death': if (e.defId === 'imp') return [at('u.imp.attack', e.pos, 0.8, 0, 1.15)]; if (e.launched && Math.random() < 0.2) return [at(`u.${e.defId}.die`, e.pos), at('proc.dash', e.pos, 0.3, 0, 0.8)]; return [at(`u.${e.defId}.die`, e.pos)];
+    case 'death': { const k = e.player === me ? 1 : 0.6; if (e.defId === 'imp') return [at('u.imp.attack', e.pos, 0.8, 0, 1.15)]; if (e.launched && Math.random() < 0.2) return [at(`u.${e.defId}.die`, e.pos, k), at('proc.dash', e.pos, 0.3, 0, 0.8)]; return [at(`u.${e.defId}.die`, e.pos, k)]; }
     case 'uswing': { const u = unitOf(g, e.id); if (u) return [at(`u.${u.defId}.attack`, u.pos, 1, Math.max(0, e.hitIn - (ULEAD[u.defId] ?? 0.1)))]; const s = g?.summons.find(q => q.id === e.id); return s ? s.kind === 'owl' ? [at('sylvanmurmur.hit', s.pos, 1, e.hitIn)] : s.kind === 'knight' ? [at('u.knight.attack', s.pos, 1, Math.max(0, e.hitIn - 0.15))] : NONE : NONE; }
     case 'uact': { const u = unitOf(g, e.id); if (!u) return NONE; const k = `${u.defId}:${e.kind}`; return [at(`u.${u.defId}.${e.kind}`, u.pos, 1, Math.max(0, e.hitIn - (ULEAD[k] ?? 0.12)))]; }
     case 'telegraph': { if (e.tg.src === 'imp:blast') return [at('u.imp.fuse', e.tg.pos, 1, Math.max(0, e.tg.t1 - e.tg.t0 - 0.62))]; const h = heroOf(g, me); return h && e.tg.lane === my && Math.hypot(h.pos.x - e.tg.pos.x, h.pos.y - e.tg.pos.y) < e.tg.r + 190 ? [at('telegraph', e.tg.pos)] : NONE; }
@@ -51,9 +52,9 @@ export function soundsFor(e: GameEvent, c: Ctx): Cue[] {
       const ab = e.ab ?? '', k = own(e.player);
       if (ab.startsWith('tower:')) return [at(ab === 'tower:tempest' ? 'tower.tempest' : ab === 'tower:citadel' ? 'tower.citadel.hit' : 'tower.burst', e.pos)];
       if (ab === 'eventhorizon') return e.kind === 'collapse' ? [at('eventhorizon.end', e.pos)] : NONE; if (ab === 'veilstep') return e.kind === 'burst' ? [at('veilstep.end', e.pos, k)] : NONE; if (ab === 'aegisdawn' && e.kind === 'nova') return [at('proc.nova', e.pos, k)];
-      if (ab === 'nullcage') return e.kind === 'collapse' ? [at('riftbolt.hit', e.pos, 1.1 * k, 0, 0.85)] : NONE;
-      if (ab === 'slipstream') return e.kind === 'blink' ? [at('slipstream.hit', e.pos, k)] : NONE; if (e.kind === 'bolt') return ab === 'openskywrath' ? [at('openskywrath.hit', e.pos)] : ABILITY_BY_ID[ab] ? [at('proc.chain', e.pos, 0.45 * k)] : NONE;
-      if (e.kind === 'explode') return [at('u.imp.die', e.pos)]; if (e.kind === 'towerfall') return [at('tower.fall', e.pos)]; if (e.kind === 'wallslam') return [at('mat.stone', e.pos, 1.7, 0, 0.8), at('mat.flesh', e.pos, 1.3)]; if (IMPACT[e.kind] && HAS_HIT.has(ab)) return [at(ab + IMPACT[e.kind], e.pos, k)]; return NONE;
+      if (ab === 'nullcage') return e.kind === 'collapse' ? [mine(at('riftbolt.hit', e.pos, 1.1 * k, 0, 0.85), e.player)] : NONE;
+      if (ab === 'slipstream') return e.kind === 'blink' ? [mine(at('slipstream.hit', e.pos, k), e.player)] : NONE; if (e.kind === 'bolt') return ab === 'openskywrath' ? [at('openskywrath.hit', e.pos)] : ABILITY_BY_ID[ab] ? [at('proc.chain', e.pos, 0.45 * k)] : NONE;
+      if (e.kind === 'explode') return [at('u.imp.die', e.pos)]; if (e.kind === 'towerfall') return [at('tower.fall', e.pos)]; if (e.kind === 'wallslam') return [at('mat.stone', e.pos, 1.7, 0, 0.8), at('mat.flesh', e.pos, 1.3)]; if (IMPACT[e.kind] && HAS_HIT.has(ab)) return [mine(at(ab + IMPACT[e.kind], e.pos, k), e.player)]; return NONE;
     }
     case 'proc': { const p = PROC[e.itemId]; return p ? [at('proc.' + p, e.pos, 0.85)] : NONE; }
     case 'spawn': { if (e.defId === 'titan' || e.defId === 'grub') return NONE; const tier = [...UNITS, ...WILDLIFE].find(u => u.id === e.defId)?.tier ?? 1; return tier === 3 || Math.random() < (tier === 2 ? 0.5 : 0.14) ? [at(`u.${e.defId}.spawn`, e.pos, 1, Math.random() * 0.4)] : NONE; }
@@ -80,14 +81,26 @@ export function soundsFor(e: GameEvent, c: Ctx): Cue[] {
   return NONE;
 }
 
+const struck = new Map<string, number>(), SIZE = new Map([...UNITS, ...WILDLIFE, ...BOSSES].map(u => [u.id, u.id === 'titan' || u.tier >= 3 ? 'l' : u.tier === 2 ? 'm' : 's'])); let run = 0, runAt = -9;
+/** What came of your own blows, on top of what the events themselves sound like: the weight of an ability in what it struck, and every kill. Quick kills climb the scale, so a good sweep plays a run */
+export function blowSounds(blows: Blow[], evs: GameEvent[], c: Ctx): Cue[] {
+  if (c.player < 0) return NONE; const o: Cue[] = [], t = c.game?.t ?? 0; if (t < runAt) { run = 0; runAt = -9; struck.clear(); } // a new battle
+  for (const b of blows) if (b.by !== 'attack') {
+    const last = t - (struck.get(b.by) ?? -9); if (last < 0.1 && b.power < 0.35) continue; struck.set(b.by, t); const k = last < 0.4 ? 0.7 : 1, p = b.power;
+    o.push({ name: `blow.${b.hero}`, x: b.at.x, y: b.at.y, bus: 'own', gain: (0.36 + Math.pow(p, 0.6)) * k, rate: 1.12 - 0.2 * p, push: 0.1 + 0.5 * p }); if (p > (b.ult ? 0.42 : 0.88)) o.push({ name: 'boom', x: b.at.x, y: b.at.y, bus: 'own', gain: (0.5 + 0.5 * p) * k, rate: 1.06 - 0.12 * p, push: 0.7 });
+  }
+  let n = 0; for (const e of evs) if (e.t === 'death' && e.player === c.player && n < 5) { run = t - runAt < 1.2 ? run + 1 : 0; runAt = t; const z = SIZE.get(e.defId) ?? 's'; o.push({ name: `kill.${z}`, x: e.pos.x, y: e.pos.y, bus: 'own', delay: n * 0.05, gain: 1 - n * 0.08, rate: z === 's' ? Math.pow(2, Math.min(run, 9) / 12) : 1, push: z === 'l' ? 0.6 : z === 'm' ? 0.3 : 0.12 }); n++; }
+  return o;
+}
+
 /** every name the game can ask for; audio/check.ts makes sure each one exists */
 export const ALL_SOUNDS: string[] = [
   ...Object.keys(ABILITY_BY_ID), ...[...HAS_HIT].map(a => a + '.hit'), 'veilstep.end', 'eventhorizon.end', 'colossus.end', 'wyrmfire.end', 'tempest.end', 'thousandteeth.end', 'twinfang.end',
   ...'bannervale magmamaul twinfang emberhide wyrmfire chains seismicrift anvilofages staticfield chargedhide openskywrath windwall tempest ratswarm chokingsmog thousandteeth gravitywell eventhorizon sporeburst strangleroots lifebloom censerburst choirchains sanctified tower.frost tower.tar u.titan horde.light horde.heavy'.split(' ').map(a => a + '.loop'), 'heart',
-  ...HEROES.flatMap(h => [`swing.${h.id}`, `hit.${h.id}`, `call.${h.id}`, `fall.${h.id}`]),
+  ...HEROES.flatMap(h => [`swing.${h.id}`, `hit.${h.id}`, `blow.${h.id}`, `call.${h.id}`, `fall.${h.id}`]),
   ...[...UNITS, ...WILDLIFE.filter(u => u.id !== 'grub'), ...BOSSES].flatMap(u => [`u.${u.id}.die`, `u.${u.id}.spawn`, ...(u.id === 'wisp' ? [] : [`u.${u.id}.attack`])]), 'u.knight.attack',
   ...'imp.fuse ogre.smash ogre.smash.hit priest.heal banner.rally necro.raise siege.ram siege.ram.hit wyvern.spit wyvern.spit.hit avatar.slam avatar.slam.hit avatar.roar titan.slam titan.slam.hit titan.roar titan.charge titan.charge.hit titan.bite grub.squeak grub.coins grub.die'.split(' ').map(a => 'u.' + a),
-  ...['ballista', 'splinter', 'tempest', 'flame', 'citadel'].map(k => 'tower.' + k), 'tower.ballista.hit', 'tower.splinter.hit', 'tower.citadel.hit', 'tower.burst', 'tower.fall', ...new Set(Object.values(PROC).map(p => 'proc.' + p)), ...['flesh', 'bone', 'armour', 'stone', 'wood', 'ghost'].map(m => 'mat.' + m), 'crit', 'step.light', 'step.medium', 'step.heavy',
+  ...['ballista', 'splinter', 'tempest', 'flame', 'citadel'].map(k => 'tower.' + k), 'tower.ballista.hit', 'tower.splinter.hit', 'tower.citadel.hit', 'tower.burst', 'tower.fall', ...new Set(Object.values(PROC).map(p => 'proc.' + p)), ...['flesh', 'bone', 'armour', 'stone', 'wood', 'ghost'].map(m => 'mat.' + m), 'crit', 'kill.s', 'kill.m', 'kill.l', 'boom', 'let', 'let.go', 'step.light', 'step.medium', 'step.heavy',
   ...'drum drum.tick horn.ours horn.theirs horde.march gate castle.hit castle.crit castle.shot castle.repair keep.up volley telegraph telegraph.hit clash.call clash.start clash.ko clash.win clash.lose siege.warn siege.slain siege.breach twilight underdog respawn herodeath mastery relic.spawn relic.bounty relic.haste relic.power recall.start recall.done recall.cancel multi.1 multi.2 multi.3'.split(' '),
   ...'hover click tab open close deny buy sell send council forge masterwork skill level gold income ready'.split(' ').map(n => 'ui.' + n),
 ];

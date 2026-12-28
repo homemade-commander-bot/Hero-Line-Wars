@@ -8,17 +8,9 @@ LOOP = dict(max=2, pr=5, jit=0, rv=.15)
 
 
 # ================================================================= BALDRIC
-@S('swing.baldric', -25, 2, **SW)
-def _(r, i):
-    return lay((whoosh(r, .3, (300, 1500 + 200 * i, 420), .6, 1.1, edge=.3), 0, 1), (hit(r, .3, 'sword', 980, .3, .4) * hump(.3, .5), 0, .08))
 
 
 from nov import pipes as choir
-
-
-@S('hit.baldric', -20, 3, **HIT)
-def _(r, i):
-    return chop(r, .3, 118 - 8 * i, 1.05, ('sword', (700, 820, 640)[i], .3, .5), .6, .08, 0, .25)
 
 
 @S('shieldbreaker', -15, push=9)
@@ -73,14 +65,6 @@ def _(r, i):
 
 
 # ================================================================= GORVANA
-@S('swing.gorvana', -24, 2, **SW)
-def _(r, i):
-    return lay((whoosh(r, .34, (150, 820 + 160 * i, 220), .6, 1., body=.8, air=.15, edge=.12), 0, 1), (fire(r, .3, hump(.3, .6), 1, .5), .02, .16))
-
-
-@S('hit.gorvana', -19, 3, **HIT)
-def _(r, i):
-    return chop(r, .32, 92 - 6 * i, 1.25, ('iron', (360, 430, 330)[i], .4, .42), .6, .2, .35, .3)
 
 
 @S('magmamaul', -17)
@@ -165,16 +149,6 @@ def rune(r, d, notes='D3 A3', a=.12, rel=.4):
     t = tt(d); x = sum(np.sin(TAU * note(n) * t + .8 * np.sin(TAU * note(n) * 2.003 * t)) * (1 + .25 * np.sin(TAU * 6.5 * t + k)) for k, n in enumerate(notes.split())); return N(x * ar(d, a, rel))
 
 
-@S('swing.thrainn', -23, 2, **SW)
-def _(r, i):
-    return lay((whoosh(r, .4, (90, 470 + 70 * i, 130), .62, 1., body=1., air=.08), 0, 1), (rune(r, .36, 'A3', .2, .15), .02, .07))
-
-
-@S('hit.thrainn', -18, 3, **HIT)
-def _(r, i):
-    return punch(lay((thud(r, .34, 72 - 4 * i, .2, .8, 1100), 0, .85), (knock(r, 520, .2, .12), 0, .75), (hit(r, .45, 'anvil', (690, 760, 620)[i], .2, .8), 0, .4), (crack(r, .05, 300, 4200, .03), 0, .5), (grains(r, .22, [(0, 380), (.22, 10)], 'stone', 520), .005, .3)), .5)
-
-
 @S('anvilfall', -18)
 def _(r, i):
     return lay((slam(r, .3, .6, 78, 'stone', 260, .4, .4), 0, .6), (whoosh(r, .5, (130, 560, 1200), .8, 1.1, 1.4, 1.3, .8), .02, .7), (rune(r, .5, 'D3 A3 D4', .4, .08) * np.linspace(.3, 1, ns(.5)), .02, .35))
@@ -241,12 +215,6 @@ def _(r, i): return lay((rune(r, 2.1, 'D2 A2 D3 F3', .01, .01), 0, .7), (creak(r
 
 
 # ================================================================= JORUUN
-@S('swing.joruun', -23, 2, **SW)
-def _(r, i): return lay((whoosh(r, .3, (110, 520 + 80 * i, 160), .65, 1.1, body=.9, air=.1), 0, 1), (zap(r, .28, hump(.28, .7), 96, (900, 3200), snaps=80), .02, .32))
-
-
-@S('hit.joruun', -18, 3, **HIT)
-def _(r, i): return punch(lay((thud(r, .34, 70 + 5 * i, .2, 1., 1500), 0, .85), (knock(r, 620, .18, .1), 0, .8), (crack(r, .05, 350, 3600, .035), 0, .7), (zap(r, .16, dec(.16, .14), 120, (900, 3600), snaps=160), .005, .3), (squelch(r, .08) * dec(.08, .07), .01, .12)), .5)
 
 
 @S('thunderfist', -13, push=9, duck=.2)
@@ -299,12 +267,6 @@ def _(r, i): return lay((thunder(r, .92, 1.15 + .1 * i, .9, 6 + 2 * i), 0, 1), (
 
 
 # ================================================================= TARVEK
-@S('swing.tarvek', -25, 2, **SW)
-def _(r, i): return lay((whoosh(r, .28, (170, 760 + 90 * i, 240), .6, body=.6), 0, 1), (chain(r, .22, 60, 1300, .3), .05, .1))
-
-
-@S('hit.tarvek', -20, 3, **HIT)
-def _(r, i): return punch(lay((thud(r, .26, 108 - 7 * i, .13, .6), 0, .8), (knock(r, 860, .14, .07), 0, .7), (hit(r, .3, 'iron', (520, 470, 580)[i], .5, .85), 0, .5), (hit(r, .2, 'plank', 240, .9, .6), 0, .45), (crack(r, .04, 500, 5200, .02), 0, .4)), .5)
 
 
 @S('ballista', -18)

@@ -17,7 +17,8 @@ import { Beat, GpuTimer, Pace } from './view/pace';
 import { cardName, drawnBySoftware, lookAgain, modest } from './view/soft';
 import type { Host, MatchOpts, Settings, Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
-import { soundsFor } from './audio/map';
+import { blowSounds, soundsFor } from './audio/map';
+import { blowsOf } from './feel';
 import { frame as shell } from './shell';
 import { darkHtml } from './ui/wake';
 import { version } from '../package.json';
@@ -92,7 +93,7 @@ function showStep(s: GameState) { const [a, b] = E.allPlayers(s), A = C.CLASH_AR
 // ------------------------------------------------------------------ audio + events
 let evCount = 0;
 function handle(evs: GameEvent[]) {
-  if (!evs.length || !g) return; view.consume(evs); const loud = phase === 'match' || phase === 'select' || phase === 'over'; if (loud) { voice.events(evs, g, me); const p = human(); evCount = 0; for (const e of evs) { if (evCount > 40) break; for (const s of soundsFor(e, { player: me, team: (p?.team ?? view.team) as TeamId, game: g })) { evCount++; audio.play(s.name, s); } } }
+  if (!evs.length || !g) return; const blows = blowsOf(evs, me); view.consume(evs, blows); const loud = phase === 'match' || phase === 'select' || phase === 'over'; if (loud) { voice.events(evs, g, me); const p = human(); evCount = 0; if (blows.length) for (const s of blowSounds(blows, evs, { player: me, team: (p?.team ?? view.team) as TeamId, game: g })) audio.play(s.name, s); for (const e of evs) { if (evCount > 40) break; for (const s of soundsFor(e, { player: me, team: (p?.team ?? view.team) as TeamId, game: g })) { evCount++; audio.play(s.name, s); } } }
   if (phase === 'match') { ui.events(evs); for (const e of evs) { if (e.t === 'dmg' && e.target === 'hero' && e.id === me && e.amount > 12) { portrait.hurt = Math.min(1, portrait.hurt + e.amount / 160); if (e.amount > 40) portrait.react('hit'); } if (e.t === 'clashStart') { audio.setMusic('clash', 1); speed = 1; fetchCam(); } if (e.t === 'clashEnd') { fetchCam(); speed = settings.speed; audio.setMusic('battle', 0.4); } if (e.t === 'bossSpawn') audio.setMusic('siege', 1); if (e.t === 'bossSlain' || e.t === 'bossBreach') audio.setMusic('battle', 0.5); if (e.t === 'win') finish(e.team); } }
 }
 /** the battle moved your champion: the camera goes with him, whatever the setting */

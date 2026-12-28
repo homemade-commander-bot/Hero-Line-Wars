@@ -346,7 +346,7 @@ export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 
   if (flags & F_SILENT) {
     if (!u.acc) { u.acc = 0; u.accAt = t + 0.4; }
     u.acc! += amount; u.accBy = by; u.accPl = player; if (flags & F_SPELL) u.accSpell = true;
-  } else emit(g, { t: 'dmg', pos: at(u.pos), amount, kind, target: 'unit', team, id: u.id, by, crit: !!(flags & F_CRIT) });
+  } else emit(g, { t: 'dmg', pos: at(u.pos), amount, kind, target: 'unit', team, id: u.id, by, crit: !!(flags & F_CRIT), player, max: u.maxHp });
   if (u.defId === 'grub') spillGrub(g, u, player);
   if (u.hp <= 0) killUnit(g, u, by, player, flags, px, py, -u.hp);
   return amount;
@@ -354,7 +354,7 @@ export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 
 
 function flushTicks(g: GameState, u: UnitState) {
   const h = u.accSpell && u.accPl! >= 0 ? playerById(g, u.accPl!).hero : null;
-  if (u.acc! >= 1) emit(g, { t: 'dmg', pos: at(u.pos), amount: u.acc!, kind: 'magic', target: 'unit', team: u.lane, id: u.id, by: u.accBy });
+  if (u.acc! >= 1) emit(g, { t: 'dmg', pos: at(u.pos), amount: u.acc!, kind: 'magic', target: 'unit', team: u.lane, id: u.id, by: u.accBy, player: u.accPl, max: u.maxHp, tick: true });
   u.acc = 0; u.accSpell = false;
   if (h && !h.dead) spellBurn(g, u, h);
 }
@@ -494,7 +494,7 @@ export function dmgHero(g: GameState, h: HeroState, raw: number, kind: 'phys' | 
   if (broken) { h.buffs.splice(h.buffs.indexOf(broken), 1); computeDerived(h); dawnBurst(g, h, broken); }
   if (amount <= 0) return 0;
   h.hp -= amount;
-  if (solid) emit(g, { t: 'dmg', pos: at(h.pos), amount, kind, target: 'hero', team: h.team, id: h.player, by });
+  if (solid) emit(g, { t: 'dmg', pos: at(h.pos), amount, kind, target: 'hero', team: h.team, id: h.player, by, player: attacker?.player, max: h.d.maxHp });
   else { if (!h.acc) h.accAt = t + 0.4; h.acc = (h.acc ?? 0) + amount; h.accBy = by; }
   if (h.hp <= 0) heroDown(g, h, attacker);
   return amount;
@@ -1543,7 +1543,7 @@ function acquire(g: GameState, h: HeroState, arena: boolean, r: number): Foe | n
 }
 
 function startSwing(g: GameState, pl: PlayerState, f: Foe, chilled: boolean) {
-  const h = pl.hero, t = g.t, ranged = h.d.range > 200, every = h.d.atkInterval * (chilled ? 1.25 : 1), wind = min(0.42, every * (ranged ? 0.3 : 0.34));
+  const h = pl.hero, t = g.t, ranged = h.d.range > 200, every = h.d.atkInterval * (chilled ? 1.25 : 1), wind = min(0.3, every * (ranged ? 0.22 : 0.26)); // short, so a click is answered at once; the rest of the interval is follow-through
   if (!inReach(h, f, 12)) { // Slipstream: distance forgets him
     const bl = buffOf(h, 'blinkStrike');
     if (!bl) return;
@@ -1677,7 +1677,7 @@ function updateHero(g: GameState, pl: PlayerState, dt: number) {
   }
   if (!arena) addXp(g, h, C.XP_DRIP * dt);
   if (g.tick! % 15 === 0) computeDerived(h); // catches level or loadout changes made from outside
-  if (h.acc! > 0 && t >= h.accAt!) { emit(g, { t: 'dmg', pos: at(h.pos), amount: h.acc!, kind: 'magic', target: 'hero', team: h.team, id: h.player, by: h.accBy }); h.acc = 0; }
+  if (h.acc! > 0 && t >= h.accAt!) { emit(g, { t: 'dmg', pos: at(h.pos), amount: h.acc!, kind: 'magic', target: 'hero', team: h.team, id: h.player, by: h.accBy, max: h.d.maxHp, tick: true }); h.acc = 0; }
 
   // --- buffs
   let stunned = false, feared = false, rooted = false, disarmed = false, haste = 0, changed = false;
