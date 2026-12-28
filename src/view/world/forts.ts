@@ -52,7 +52,7 @@ export class Gate extends Parts {
   constructor(public side: 0 | 1, model: ModelData, fires: Fire[]) { super('env_gate', model, LANE_CX[side], SPAWN_Z, side, fires, side ? [0.18, 0.5, 1] : [1, 0.17, 0.07], 0.22, side ? [0.92, 0.9, 1.02] : [1.02, 0.98, 0.95]); const I = (re: RegExp) => this.names.map((n, i) => (re.test(n) ? i : -1)).filter(i => i >= 0); this.rune = I(/^rune/); this.shard = I(/^shard/); }
   update(dt: number, t: number, drumIn: number) {
     this.charge = clamp(1 - drumIn / 20); this.flare = Math.max(0, this.flare - dt * 0.62); const c = this.charge, last = drumIn < 3.2 ? 0.55 + 0.45 * Math.sin(t * 12) : 0;
-    this.rune.forEach((i, k) => { const lit = clamp(c * 12.6 - k), r = this.R[i]; r.w = 0.12 + lit * (3.2 + 0.7 * Math.sin(t * 2.4 + k)) + last * 2.5 + this.flare * 9; });
-    this.shard.forEach((i, k) => { const p = this.P[i], r = this.R[i]; p.y = 0.16 * Math.sin(t * 0.9 + k * 1.7) + this.flare * this.flare * 0.7; r.y = t * (0.12 + 0.05 * k) * (k % 2 ? 1 : -1) + c * 0.4; r.x = 0.12 * Math.sin(t * 0.6 + k); r.w = 0.05 + c * 0.35 + this.flare * 2.5; });
+    for (let k = 0; k < this.rune.length; k++) { const lit = clamp(c * 12.6 - k), r = this.R[this.rune[k]]; r.w = 0.12 + lit * (3.2 + 0.7 * Math.sin(t * 2.4 + k)) + last * 2.5 + this.flare * 9; }
+    for (let k = 0; k < this.shard.length; k++) { const i = this.shard[k], p = this.P[i], r = this.R[i]; p.y = 0.16 * Math.sin(t * 0.9 + k * 1.7) + this.flare * this.flare * 0.7; r.y = t * (0.12 + 0.05 * k) * (k % 2 ? 1 : -1) + c * 0.4; r.x = 0.12 * Math.sin(t * 0.6 + k); r.w = 0.05 + c * 0.35 + this.flare * 2.5; }
   }
 }
