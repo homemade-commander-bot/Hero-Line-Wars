@@ -15,7 +15,7 @@ import { Voice } from './voice';
 import { createUi } from './ui';
 import { Beat, GpuTimer, Pace } from './view/pace';
 import { cardName, drawnBySoftware, lookAgain, modest } from './view/soft';
-import type { Host, MatchOpts, Settings, Ui } from './ui/host';
+import { PAUSABLE, type Host, type MatchOpts, type Settings, type Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
 import { blowSounds, soundsFor } from './audio/map';
 import { blowsOf } from './feel';
@@ -146,13 +146,13 @@ function fit() {
 }
 
 // ------------------------------------------------------------------ host for the UI
-const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
+const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); if (paused && p) ui.note('The battle is paused. Press P to go on'); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
 const host: Host = {
   settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality), same = t === tier; tier = t; auto.reset(ladder()); tune(view); if (!same) relight(''); } },
   frame: shell,
   graphics: () => ({ soft, line: `${soft ? 'Light' : ['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${soft ? 'your processor (no graphics card at work)' : gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars ${version}${shell.app ? ' for Windows' : ''}, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%, ${view.stage.samples || 'no'} samples`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
   start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
-  pause(on) { paused = on && phase === 'match'; audio.duck(paused); if (!paused && nap) { clearTimeout(nap); again(); } }, isPaused: () => paused,
+  pause(on) { paused = on && host.canPause(); audio.duck(paused); if (!paused && nap) { clearTimeout(nap); again(); } }, isPaused: () => paused, canPause: () => phase === 'match' && !!opts && PAUSABLE[opts.mode],
   send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
   peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
   camera(m) { const s = settings, to = m ?? (s.camera === 'lock' ? unlocked : 'lock'); if (to !== 'lock') unlocked = to; s.camera = to; host.saveSettings(); if (phase !== 'match' || me < 0) return; if (to !== 'free') view.home(true); ui.note({ lock: 'Camera locked on your champion', follow: 'Camera follows you. Push the edge of the screen to look around', free: 'Camera free. Push the edge of the screen to move it, hold Space for your champion' }[to]); },
@@ -178,4 +178,4 @@ async function boot() {
 }
 boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; if (/webgl/i.test(String(e))) d.innerHTML = darkHtml(shell.app); else d.textContent = 'The gates would not open: ' + e; });
 void BARKS; void HEROES;
-(window as any).__hlw = { get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return running ? phase : 'load'; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, get pace() { return { sharp: view.renderScale, samples: view.stage.samples, ms: auto.ms, page: auto.work, card: card.ms, heavy: auto.heavy, focus: document.hasFocus(), tier, soft, tick: beat.tick, rate: rate(), known }; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };
+(window as any).__hlw = { modes: PAUSABLE, get g() { return g; }, get view() { return view; }, get ui() { return ui; }, host, get phase() { return running ? phase : 'load'; }, itemIds: ITEMS.map(i => i.id), relight, get holding() { return holding; }, get pace() { return { sharp: view.renderScale, samples: view.stage.samples, ms: auto.ms, page: auto.work, card: card.ms, heavy: auto.heavy, focus: document.hasFocus(), tier, soft, tick: beat.tick, rate: rate(), known }; }, tick(n: number) { for (let i = 0; i < n && g; i++) { if (!step(g)) return; view.shown = false; view.frame(C.DT, 1); view.shown = true; } }, draw() { resize(); view.frame(0.016, 1); ui.frame(phase === 'match' ? g : null, 0.016); }, stop() { (window as any).requestAnimationFrame = () => 0; } };

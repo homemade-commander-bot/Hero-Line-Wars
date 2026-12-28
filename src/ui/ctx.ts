@@ -10,5 +10,5 @@ export interface Ctx {
   keys(): { ab: string[]; learn: string[]; item: string; recall: string };
   hudSize(v?: number): number;               // how big the battle HUD is, 1 = as designed; with a number: set it
   unit: number;                              // px of 1u, the HUD's own unit
-  sfx(n: string): void; deny(msg: string): void; menu(): void;
+  sfx(n: string): void; deny(msg: string): void; menu(): void; hold(): void; // hold = stop the battle, or let it go on
 }
