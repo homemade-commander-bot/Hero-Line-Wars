@@ -36,6 +36,7 @@ export class Coach {
   reset() { this.hide(); this.flags.clear(); this.hold = 1.5; }
   hide() { this.cur = null; this.box.classList.remove('on'); this.halo.classList.remove('on'); }
   forget() { this.seen.clear(); store.set('coach', ''); }
+  /** what the first battle has taught already */ knows(ids: string[]) { for (const i of ids) this.seen.add(i); store.set('coach', [...this.seen].join()); }
   events(evs: GameEvent[], team: number) { for (const e of evs) if (e.t === 'telegraph' && e.tg.lane === team) this.flags.add('telegraph'); }
   private done() { if (this.cur) { this.seen.add(this.cur.id); store.set('coach', [...this.seen].join()); } this.hide(); this.hold = 2.5; }
   private place(t: Tip) {

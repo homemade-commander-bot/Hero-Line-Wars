@@ -19,6 +19,7 @@ import { PAUSABLE, type Host, type MatchOpts, type Settings, type Ui } from './u
 import { AudioBank } from './audio/bank';
 import { blowSounds, soundsFor } from './audio/map';
 import { blowsOf } from './feel';
+import { Lesson, LESSON_FOE } from './lesson';
 import { frame as shell } from './shell';
 import { darkHtml } from './ui/wake';
 import { version } from '../package.json';
@@ -32,6 +33,7 @@ type Phase = 'boot' | 'menu' | 'select' | 'match' | 'over';
 
 let pack: Pack, view: GameView, ui: Ui, audio: AudioBank, input: Input, voice: Voice, portrait: Portrait, thumbs: Thumbs, icons: { img: ImageBitmap | HTMLImageElement; map: Record<string, number>; n: number; s: number } | null = null;
 let g: GameState | null = null, me = -1, phase: Phase = 'boot', paused = false, acc = 0, last = 0, opts: MatchOpts | null = null, speed = 1, overAt = 0, watchId = -1; const rnd = Math.random;
+let lesson: Lesson | null = null; // the first battle, while it is on
 let show: { h: HeroV; id: string; load: string[]; idle: number } | null = null, slow = 1;
 const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p => p.id === me) ?? null : null);
 
@@ -71,8 +73,8 @@ const face = (id: string) => { portrait.hero(id, view.bank.data[id] ?? view.bank
 
 // ------------------------------------------------------------------ matches
 function newMatch(o: MatchOpts) {
-  opts = o; let ids = E.randomHeroes(rnd, o.teamSize * 2); if (o.heroId) { ids = ids.filter(i => i !== o.heroId); ids.unshift(o.heroId); ids.length = o.teamSize * 2; } const loads = ids.map((id, i) => (i === 0 && o.heroId && o.loadout.length ? o.loadout : E.randomLoadout(id, rnd)));
-  show = null; ActorSet.full = false; view.extra = []; const spec = o.mode === 'spectate'; g = E.newGame({ teamSize: o.teamSize, heroIds: ids, loadouts: loads, humanPlayer: spec ? -1 : 0, difficulty: spec ? [o.difficulty, o.difficulty] : o.difficulty }); me = spec ? -1 : 0; watchId = -1; view.start(g, me, 0); view.cam.want = settings.zoom; view.cam.pitch = 56 * Math.PI / 180; view.cam.yaw = 0; view.bars = view.numbers = true; view.numbers = settings.numbers; phase = 'match'; loose = wasDead = false; view.face = me >= 0 ? thumbs.get(ids[0], 'bust') : null; view.hint = 'Space'; if (settings.camera === 'free') view.home(false, 1.5); paused = false; acc = 0; overAt = 0; speed = settings.speed; ui.hud(g, me); if (me >= 0) { face(ids[0]); voice.opening(g, me); } view.stage.warm(); audio.setMusic('battle', 0.15);
+  opts = o; let ids = E.randomHeroes(rnd, o.teamSize * 2); if (o.heroId) { ids = ids.filter(i => i !== o.heroId); ids.unshift(o.heroId); ids.length = o.teamSize * 2; } const first = o.mode === 'lesson'; if (first) ids[1] = LESSON_FOE; const loads = ids.map((id, i) => (first ? HERO_BY_ID[id].slots.map(s => s[0].id) : i === 0 && o.heroId && o.loadout.length ? o.loadout : E.randomLoadout(id, rnd)));
+  show = null; ActorSet.full = false; view.extra = []; const spec = o.mode === 'spectate'; g = E.newGame({ teamSize: o.teamSize, heroIds: ids, loadouts: loads, humanPlayer: spec ? -1 : 0, difficulty: spec ? [o.difficulty, o.difficulty] : o.difficulty }); me = spec ? -1 : 0; watchId = -1; view.start(g, me, 0); view.cam.want = settings.zoom; view.cam.pitch = 56 * Math.PI / 180; view.cam.yaw = 0; view.bars = view.numbers = true; view.numbers = settings.numbers; phase = 'match'; loose = wasDead = false; view.face = me >= 0 ? thumbs.get(ids[0], 'bust') : null; view.hint = 'Space'; if (settings.camera === 'free') view.home(false, 1.5); paused = false; acc = 0; overAt = 0; speed = first ? 1 : settings.speed; lesson = first ? new Lesson(g, E.allPlayers(g)[0], { panel: () => ui.panel(), peeking: () => view.cam.mode === 'peek' }) : null; ui.hud(g, me); if (me >= 0) { face(ids[0]); voice.on = settings.barks && !first; if (!first) voice.opening(g, me); } view.stage.warm(); audio.setMusic('battle', 0.15);
 }
 function attract() { // a live AI battle behind the menu
   ActorSet.full = false; const ids = E.randomHeroes(rnd, 6); g = E.newGame({ teamSize: 3, heroIds: ids, loadouts: ids.map(i => E.randomLoadout(i, rnd)), humanPlayer: -1, difficulty: ['warlord', 'warlord'] }); me = -1; view.start(g, -1, 0); view.bars = view.numbers = false; for (let i = 0; i < 30 * 95; i++) { think(g); E.step(g, C.DT); g.events.length = 0; } view.end(); view.start(g, -1, 0); view.bars = false; view.numbers = false; view.cam.mode = 'free'; acc = 0; paused = false; audio.setMusic('menu', 0);
@@ -123,7 +125,7 @@ function frame(now: number) {
 }
 /** one step of the rules, with everything that listens to it. A fault in one step is noted and skipped, never fatal */
 function step(s: GameState): boolean {
-  try { view.beforeStep(); if (show) showStep(s); think(s); E.step(s, C.DT); const ev = s.events; s.events = []; handle(ev); if (g !== s) return false; view.afterStep(); } catch (e) { if (faults++ < 5) { console.error(e); note('rule error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } s.events = []; } return g === s;
+  try { view.beforeStep(); if (show) showStep(s); think(s); E.step(s, C.DT); const ev = s.events; s.events = []; handle(ev); if (g !== s) return false; view.afterStep(); if (lesson && phase === 'match') { lesson.step(ev); const k = lesson.task; view.beacon(k?.spot ?? null, !!k?.foe); } } catch (e) { if (faults++ < 5) { console.error(e); note('rule error: ' + String((e as Error)?.stack ?? e).split('\n').slice(0, 3).join(' ')); } s.events = []; } return g === s;
 }
 /** Auto picture: sharper while there is time to spare, softer when there is not, and no going back and forth */
 let rw = 0, rh = 0; function resize() { const w = Math.max(16, innerWidth), h = Math.max(16, innerHeight); if (w === rw && h === rh) return; rw = w; rh = h; view.resize(w, h, devicePixelRatio || 1); } // a hidden pane has no size at all
@@ -148,10 +150,11 @@ function fit() {
 // ------------------------------------------------------------------ host for the UI
 const orders = <T>(f: (p: PlayerState) => T, no: T): T => { const p = human(); if (paused && p) ui.note('The battle is paused. Press P to go on'); return p && g && phase === 'match' && !paused && !g.over ? f(p) : no; };
 const host: Host = {
-  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality), same = t === tier; tier = t; auto.reset(ladder()); tune(view); if (!same) relight(''); } },
+  settings, saveSettings() { try { localStorage.setItem('hlw1', JSON.stringify(settings)); } catch { /* private mode */ } audio.volumes(settings); voice.on = settings.barks && !lesson; view.numbers = settings.numbers; if (phase === 'match') speed = settings.speed; if (settings.quality !== shownQuality) { shownQuality = settings.quality; const t = tierOf(settings.quality), same = t === tier; tier = t; auto.reset(ladder()); tune(view); if (!same) relight(''); } },
   frame: shell,
   graphics: () => ({ soft, line: `${soft ? 'Light' : ['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${soft ? 'your processor (no graphics card at work)' : gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars ${version}${shell.app ? ' for Windows' : ''}, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%, ${view.stage.samples || 'no'} samples`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
-  start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
+  lesson: () => lesson?.task ?? null, skip: () => lesson?.skip(),
+  start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; lesson = null; paused = false; audio.duck(false); phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
   pause(on) { paused = on && host.canPause(); audio.duck(paused); if (!paused && nap) { clearTimeout(nap); again(); } }, isPaused: () => paused, canPause: () => phase === 'match' && !!opts && PAUSABLE[opts.mode],
   send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
   peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
@@ -164,7 +167,7 @@ const iconCache = new Map<string, HTMLCanvasElement>(), ALIAS: Record<string, st
 function iconFor(id: string): HTMLCanvasElement { let c = iconCache.get(id); if (!c) { c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d')!, i = icons?.map[id] ?? icons?.map[ALIAS[id]]; if (icons && i !== undefined) { const s = icons.s; x.drawImage(icons.img as any, (i % icons.n) * s, Math.floor(i / icons.n) * s, s, s, 0, 0, 128, 128); } else { x.scale(4 / 3, 4 / 3); const gr = x.createRadialGradient(48, 36, 6, 48, 48, 66); gr.addColorStop(0, '#7a5a3a'); gr.addColorStop(1, '#1d1412'); x.fillStyle = gr; x.fillRect(0, 0, 96, 96); x.fillStyle = '#f0d9a8'; x.font = '700 34px "Alegreya Sans SC",serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(id.slice(0, 2).toUpperCase(), 48, 50); } iconCache.set(id, c); } const k = document.createElement('canvas'); k.width = k.height = 96; k.getContext('2d')!.drawImage(c, 0, 0); return k; }
 
 // a browser tab is closed by one wrong key: ask first while a battle is running (our own program has no such key)
-let zoomT = 0; if (!shell.app) addEventListener('beforeunload', e => { if (phase === 'match' && me >= 0 && g && !g.over && g.t > 20) { e.preventDefault(); e.returnValue = true; } });
+let zoomT = 0; if (!shell.app) addEventListener('beforeunload', e => { if (phase === 'match' && me >= 0 && g && !g.over && g.t > 20 && !lesson) { e.preventDefault(); e.returnValue = true; } });
 
 // ------------------------------------------------------------------ boot
 let running = false; // the picture loop has started

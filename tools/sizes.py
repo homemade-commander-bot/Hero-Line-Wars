@@ -8,7 +8,7 @@ from card import card
 import argparse, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); A = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-A.add_argument('--size', default='360x740,390x844,430x932,740x360,844x390,932x430,560x700,600x600,711x893,768x1024,800x600,900x900,1000x700,1024x768,1100x640,1180x760,1280x600,1280x720,1366x650,1366x768,1440x900,1536x730,1600x900,1707x930,1920x1080,2560x1080,2560x1440'); A.add_argument('--state', default='menu,select,hud-3,late-3,forge,council,pause,settings,score,how,end'); A.add_argument('--hud', default='1'); A.add_argument('-v', action='store_true'); a = A.parse_args()
+A.add_argument('--size', default='360x740,390x844,430x932,740x360,844x390,932x430,560x700,600x600,711x893,768x1024,800x600,900x900,1000x700,1024x768,1100x640,1180x760,1280x600,1280x720,1366x650,1366x768,1440x900,1536x730,1600x900,1707x930,1920x1080,2560x1080,2560x1440'); A.add_argument('--state', default='menu,offer,select,hud-3,late-3,forge,council,hold,pause,settings,score,how,end,guide-0,guide-2,guide-10,guide-14,taught'); A.add_argument('--hud', default='1'); A.add_argument('-v', action='store_true'); a = A.parse_args()
 if not os.path.exists('/tmp/hlw-ui/demo.html'): subprocess.check_call([sys.executable, 'tools/uishot.py', 'menu'], cwd=R)
 subprocess.check_call(['npx', 'esbuild', 'src/ui/demo.ts', '--bundle', '--format=iife', '--log-level=error', '--loader:.json=json', '--outfile=/tmp/hlw-ui/demo.js'], cwd=R)
 CHECK = r"""() => {

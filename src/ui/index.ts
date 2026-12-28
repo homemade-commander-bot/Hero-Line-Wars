@@ -1,9 +1,11 @@
 // The interface, assembled: one root element, one state machine, one set of keys.
 import type { GameEvent, GameState } from '../types';
 import { HEROES, HERO_BY_ID } from '../data/heroes';
+import { LESSON_HERO } from '../lesson';
 import { ITEMS } from '../data/items';
 import { HOTKEY_UNIT, UNITS } from '../data/units';
 import { Coach } from './coach';
+import { Guide } from './guide';
 import { Council } from './council';
 import { PARTS } from './css';
 import type { Ctx } from './ctx';
@@ -44,7 +46,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   const measure = () => {
     const W = innerWidth || 1280, H = innerHeight || 720, mine = +store.get('ui', '1') || 1, full = Math.min(Math.pow(Math.min(W / 1600, H / 900), 0.8), W / 1530), small = Math.min(W, H) < 520, mid = !small && full < 0.8, col = small ? W < H : W < H * 1.08;
     scale = small ? (col ? W / 805 : Math.min(H / 690, W / 1400)) : mid ? (col ? Math.min(W / 1040, H / 1420) : Math.min(W / 1430, H / 910)) * (mine < 1 ? 0.92 : mine > 1 ? 1.04 : 1) : Math.min(Math.min(2.4, full) * Math.min(mine, Math.min(W / 1240, H / 820) / 0.8), W / 1530);
-    c.phone = small || mid; c.small = small; c.mid = mid; c.touch = matchMedia('(pointer: coarse)').matches; doc.style.fontSize = `${(scale * 100).toFixed(2)}px`; const on = { low: !c.phone && (scale < 0.93 || H / scale < 890), phone: c.phone, mid, small, col: c.phone && col, tall: small && col, touch: c.touch }; for (const k in on) root.classList.toggle(k, on[k as keyof typeof on]); measureHud(W, H); hud?.relayout(); coach?.relayout(); cover();
+    c.phone = small || mid; c.small = small; c.mid = mid; c.touch = matchMedia('(pointer: coarse)').matches; doc.style.fontSize = `${(scale * 100).toFixed(2)}px`; const on = { low: !c.phone && (scale < 0.93 || H / scale < 890), phone: c.phone, mid, small, col: c.phone && col, tall: small && col, touch: c.touch }; for (const k in on) root.classList.toggle(k, on[k as keyof typeof on]); measureHud(W, H); hud?.relayout(); coach?.relayout(); guide?.relayout(); cover();
   };
   const fine = () => Math.max(scale, c.unit / 100) * (devicePixelRatio || 1); let rz = 0; const settle = () => { clearTimeout(rz); rz = window.setTimeout(() => { if (panel === 'forge') forge.layout(); void carve(fine(), root); }, 280); }; addEventListener('resize', () => { measure(); settle(); });
 
@@ -56,15 +58,16 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
     sfx: n => { try { host.sfx(n); } catch { /* silent */ } }, deny: m => hud.deny(m), menu: () => pause(), hold: () => hold(),
     panel(n) { if (!c.g || c.me < 0) return; tips.hide(); const same = n === panel; if (panel === 'forge') forge.close(); if (panel === 'council') council.close(); root.classList.remove('mustered'); if (!n || same) { if (panel) c.sfx('close'); panel = null; root.classList.remove('docked'); cover(); return; } panel = n; c.sfx('open'); if (n === 'forge') forge.open(); else if (n === 'council') council.open(); else root.classList.add('mustered'); root.classList.toggle('docked', n !== 'muster'); cover(); },
   };
-  const hud = new Hud(c), forge = new Forge(c), council = new Council(c), coach = new Coach(c), loading = new Loading(root);
+  const hud = new Hud(c), forge = new Forge(c), council = new Council(c), coach = new Coach(c), guide = new Guide(c, { skip: () => host.skip(), leave: () => { shut(); host.quitToMenu(); toMenu(); } }), loading = new Loading(root);
   measure(); const carved = (async () => { const k = fine(); await carve(k, root, true); await carve(k, root); })();
 
   // ------------------------------------------------------------------ overlays
-  const shut = () => { veil?.remove(); veil = null; tips.hide(); if (host.isPaused()) host.pause(false); };
+  /** what happens when a sheet is closed without an answer */ let closed: (() => void) | null = null;
+  const shut = () => { veil?.remove(); veil = null; tips.hide(); if (host.isPaused()) host.pause(false); const f = closed; closed = null; f?.(); };
   const sheet = (html: string, k = '') => { veil?.remove(); tips.hide(); const v = (veil = el(`veil hit ${k}`, `<div class="vbox frame">${html}</div>`)); root.append(v); v.addEventListener('pointerdown', e => { if (e.target === v) shut(); }); return v; };
   const settings = (back?: () => void) => { const v = sheet(`<header><h2>Settings</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${settingsHtml(c, store.get('ui', '1'))}`, 'vset'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); wireSettings(q(v, '.set'), c, () => { measure(); settle(); }, () => settings(back), () => coach.forget()); v.querySelector('.wk1')?.addEventListener('click', () => { c.sfx('click'); wake(() => settings(back)); }); };
   const wake = (back?: () => void) => { const v = sheet(`<header><h2>Wake your graphics card</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${wakeHtml(host.frame.app)}`, 'vwake'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); wireWake(v, c, host.frame.app); };
-  const how = (back?: () => void) => { const v = sheet(`<header><h2>The law of the Vale</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${howHtml(c)}`, 'vhow'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); };
+  const how = (back?: () => void) => { const v = sheet(`<header><h2>The law of the Vale</h2><button class="x" aria-label="Close">${ic('close')}</button></header>${howHtml(c)}${mode === 'menu' ? `<div class="offer"><div class="mrow"><button class="btn blue y">${ic('flag')}Rather learn by playing? Start the tutorial</button></div></div>` : ''}`, 'vhow'); q(v, '.x').addEventListener('click', () => (back ? back() : shut())); v.querySelector('.offer .y')?.addEventListener('click', () => { c.sfx('click'); shut(); learn(); }); };
   const scores = () => { if (!c.g) return; const v = sheet(`<header><h2>The reckoning so far</h2><button class="x" aria-label="Close">${ic('close')}</button></header><div class="scroll">${board(c, c.g)}</div>`, 'vscore'); q(v, '.x').addEventListener('click', shut); };
   /** Stop the battle, or let it go on. The field stays in sight and the tooltips keep working, so there is time to read */
   const hold = () => {
@@ -79,9 +82,21 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   };
 
   // ------------------------------------------------------------------ screens
-  const toMenu = () => { mode = 'menu'; c.g = null; hud.hide(); c.panel(null); panel = null; forge.close(); council.close(); root.classList.remove('docked', 'mustered'); coach.hide(); select.close(); end.close(); void menu.open(); };
-  const toSelect = () => { mode = 'select'; menu.close(); end.close(); hud.hide(); c.g = null; coach.hide(); select.open(); };
-  const menu = new Menu(c, { select: toSelect, how: () => how(), settings: () => settings(), wake: () => wake() });
+  const toMenu = () => { mode = 'menu'; c.g = null; hud.hide(); c.panel(null); panel = null; forge.close(); council.close(); root.classList.remove('docked', 'mustered'); coach.hide(); guide.hide(); taught = false; root.classList.remove('lesson'); select.close(); end.close(); void menu.open(); };
+  const toSelect = () => { mode = 'select'; menu.close(); end.close(); hud.hide(); c.g = null; coach.hide(); guide.hide(); select.open(); };
+  /** the match on the field is the first battle, with its guide */ let taught = false;
+  const learn = () => host.start({ mode: 'lesson', teamSize: 1, difficulty: 'squire', heroId: LESSON_HERO, loadout: [] });
+  /** asked once, and only somebody who has never been here: whoever has picked a champion before knows the way */
+  const first = (then: () => void) => () => {
+    if (store.get('lesson') || store.get('hero')) { then(); return; } const v = sheet(`<header><h2>New to the Vale?</h2><button class="x" aria-label="Close">${ic('close')}</button></header><div class="offer"><p>Play a short first battle with a guide. It takes a few minutes, and you can leave whenever you like.</p><div class="mrow"><button class="btn blue y">${ic('play')}Show me the ropes</button><button class="btn n">Straight to war</button></div></div>`, 'voffer');
+    q(v, '.x').addEventListener('click', shut); q(v, '.y').addEventListener('click', () => { c.sfx('click'); shut(); learn(); }); q(v, '.n').addEventListener('click', () => { c.sfx('click'); store.set('lesson', 'no'); shut(); then(); });
+  };
+  /** the end of the first battle: what is still to come, and off to a real one */
+  const taughtAll = () => {
+    store.set('lesson', 'done'); coach.knows(['move', 'rank', 'send', 'drum', 'forge', 'tele', 'low', 'keep', 'ult']); const I = (k: 'icon' | 'bust', id: string) => `<i class="pic" style="background-image:${pic(host, k, id)}"></i>`;
+    const v = sheet(`<header><h2>You know the road</h2><button class="x" aria-label="Close">${ic('close')}</button></header><div class="offer done"><p>That was the whole war in small: hold your road, send more than they can hold, break their keep. Two things you will meet on the way:</p><div class="two2"><div>${ic('swords')}<span><b>The Clash</b>Every few minutes all champions meet in one arena. Win it, and your side hits harder.</span></div><div>${I('bust', 'titan')}<span><b>Korghul</b>He marches on the stronger keep. Drop everything and bring him down.</span></div></div><p class="hint"><kbd>P</kbd> stops the battle whenever you need a moment. Hold the mouse over anything to read what it does.</p><div class="mrow"><button class="btn blue y">${ic('swords')}Choose your champion</button><button class="btn a">Once more</button><button class="btn n">Main menu</button></div></div>`, 'voffer'); const off = (f: () => void) => () => { c.sfx('click'); closed = null; shut(); f(); }, out = () => { host.quitToMenu(); toMenu(); }; closed = out; q(v, '.x').addEventListener('click', shut); q(v, '.y').addEventListener('click', off(() => { host.quitToMenu(); root.classList.remove('lesson'); toSelect(); })); q(v, '.a').addEventListener('click', off(() => host.rematch())); q(v, '.n').addEventListener('click', off(out));
+  };
+  const menu = new Menu(c, { select: first(toSelect), fates: go => first(go)(), learn, how: () => how(), settings: () => settings(), wake: () => wake() });
   const select = new Select(c, () => { host.showcase(null); toMenu(); }, (h, l) => host.start({ mode: 'play', teamSize: menu.size, difficulty: menu.diff, heroId: h, loadout: l }));
   const end = new End(c, { again: () => host.rematch(), select: () => { host.quitToMenu(); toSelect(); }, menu: () => { host.quitToMenu(); toMenu(); } });
   /** pictures are drawn in quiet moments, so opening a screen never stutters */
@@ -90,10 +105,10 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
   const ui: Ui = {
     loading: (p, label) => loading.set(p, label),
     async ready() { await carved; if (mode === 'load') { await menu.open(); mode = 'menu'; } setTimeout(() => { loading.done(); warm(); }, 60); /* the first picture has to stand by then */ },
-    hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); cover(); coach.reset(); log.sample(g); if (me >= 0) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
-    frame(g, dt) { tips.tick(dt); if (!g || mode !== 'match') return; c.g = g; hud.frame(g, dt); const p = c.who(); if (!p || c.me < 0) return; if ((pt += dt) > 0.12) { if (panel === 'forge') forge.tick(g, p); else if (panel === 'council') council.tick(g, p); if (!veil) coach.tick(g, p, pt); pt = 0; } },
+    hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); cover(); coach.reset(); guide.hide(); taught = !!host.lesson(); root.classList.toggle('lesson', taught); log.sample(g); if (me >= 0 && !taught) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
+    frame(g, dt) { tips.tick(dt); if (!g || mode !== 'match') return; c.g = g; hud.frame(g, dt); const p = c.who(); if (!p || c.me < 0) return; if ((pt += dt) > 0.12) { if (panel === 'forge') forge.tick(g, p); else if (panel === 'council') council.tick(g, p); if (taught) guide.tick(host.lesson(), pt); else if (!veil) coach.tick(g, p, pt); pt = 0; } },
     events(evs: GameEvent[]) { if (!c.g) return; log.events(c.g, evs); hud.events(evs); if (c.me >= 0) coach.events(evs, c.who()?.team ?? 0); for (const e of evs) if (e.t === 'win') { c.panel(null); shut(); coach.hide(); hud.announce(`${['Dawnhold', 'Duskreach'][1 - e.team]} falls`, '', c.me < 0 || e.team === (c.who()?.team ?? 0) ? 'good' : 'bad', 9, 6); } },
-    ended(g, won) { mode = 'end'; shut(); hud.hide(); coach.hide(); void end.open(g, won, log); },
+    ended(g, won) { mode = 'end'; shut(); hud.hide(); coach.hide(); guide.hide(); if (taught) { taughtAll(); return; } void end.open(g, won, log); },
     portrait: () => (mode === 'match' ? hud.portrait() : null),
     key(e, down) {
       if (!down) return false; const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey) return false; // those belong to the browser and to Windows
@@ -106,7 +121,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
       if (k === 'g') { c.panel('forge'); return true; } if (k === 'h') { c.panel('council'); return true; } if (k === 'k') { if (host.upgradeKeep()) c.sfx('upgrade'); return true; } return false;
     },
     blocksPointer: e => { const t = e.target as Node | null; return t instanceof Node && t !== root && root.contains(t); },
-    busy: () => !!veil || (!!panel && panel !== 'muster') || mode !== 'match', note: msg => { if (!veil) hud.note(msg); },
+    panel: () => panel, busy: () => !!veil || (!!panel && panel !== 'muster') || mode !== 'match', note: msg => { if (!veil) hud.note(msg); },
     sendKeys: HOTKEY_UNIT, curtain(title, sub = '', retry) { curt?.remove(); curt = null; if (!title) return; curt = el('curt', `<div class="crest"></div><b>${title}</b><p>${sub}</p>`); if (retry) { const b = el('btn', 'Reload the page', 'button'); b.addEventListener('click', retry); curt.append(b); } root.append(curt); },
     room: () => select.room(),
     labels: () => Math.max(0.75, Math.min(1.15, 0.55 + c.unit / 253)), aside: () => aside,

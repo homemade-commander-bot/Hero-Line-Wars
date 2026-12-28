@@ -1,6 +1,7 @@
 // The contract between the interface (src/ui) and the game shell (src/main.ts).
 import type { GameEvent, GameState } from '../types';
 import type { Difficulty } from '../data/constants';
+import type { Task } from '../lesson';
 
 /** the kinds of match. lesson = the first battle, step by step */
 export type Mode = 'play' | 'spectate' | 'lesson';
@@ -15,7 +16,7 @@ export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; control
 export interface Host {
   settings: Settings; saveSettings(): void;
   start(o: MatchOpts): void; quitToMenu(): void; concede(): void; rematch(): void;
-  pause(on: boolean): void; isPaused(): boolean; canPause(): boolean;   // canPause = this match is yours alone, see PAUSABLE
+  pause(on: boolean): void; isPaused(): boolean; canPause(): boolean; lesson(): Task | null; skip(): void;   // canPause = this match is yours alone, see PAUSABLE
   // orders for the human player (all return true on success; denials arrive as 'deny' events)
   send(defId: string, n: number): void; buyItem(id: string): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
   council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; cast(slot: number): void; recall(): void;
@@ -45,6 +46,7 @@ export interface Ui {
   portrait(): DOMRect | null;                                // on-screen rectangle of the transparent hole in the HUD where the shell draws the live 3D portrait
   key(e: KeyboardEvent, down: boolean): boolean;             // first look at keys (panels, menus); true = handled
   blocksPointer(e: PointerEvent): boolean;                   // pointer is over an interactive UI element
+  panel(): string | null;                                    // which of the Forge, the Council and the muster is open
   busy(): boolean;                                           // a menu, the Forge or the Council is open: the screen edges rest
   room(): { x: number; top: number; bot: number; tall: boolean };  // champion select: the clear part of the screen
   labels(): number;                                          // size of names and bars over the champions, follows the HUD size

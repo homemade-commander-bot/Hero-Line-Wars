@@ -565,7 +565,7 @@ export function dmgCastle(g: GameState, team: TeamState, amount: number, attacke
   }
 }
 
-function addXp(g: GameState, h: HeroState, xp: number) {
+export function addXp(g: GameState, h: HeroState, xp: number) {
   if (h.level >= C.MAX_LEVEL || h.dead) return;
   h.xp += xp;
   let need = xpNeed(h.level);
