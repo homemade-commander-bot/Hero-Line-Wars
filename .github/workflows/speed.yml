@@ -1,0 +1,43 @@
+name: Speed on Windows
+
+# The live version against this one: the same crowded battle in real browsers on a real Windows machine without a graphics card.
+# Prints pictures per second and the processor time of the whole browser (tools/speed.mjs).
+on:
+  push:
+    branches: ['try-*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: speed
+  cancel-in-progress: true
+
+jobs:
+  speed:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: git worktree add ../live origin/main
+      - run: npm ci
+        working-directory: ../live
+      - run: npx vite build
+        working-directory: ../live
+      - run: node tools/speed.mjs --dirs new=dist,live=../live/dist --browser chrome
+      - run: node tools/speed.mjs --dirs new=dist,live=../live/dist --browser edge
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pictures
+          path: shots/speed-*.jpg
+          retention-days: 3
