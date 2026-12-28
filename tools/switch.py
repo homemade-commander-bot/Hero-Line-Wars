@@ -14,6 +14,7 @@ WAIT = "async()=>{const t=performance.now();while((window.__hlw.holding||window.
 with sync_playwright() as p:
     b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); pg = card(b.contexts[0].new_page()); pg.set_default_timeout(300000); pg.set_viewport_size({'width': 640, 'height': 400}); log = []
     pg.on('console', lambda m: log.append(m.text[:300]) if m.type in ('error', 'warning') and not any(k in m.text for k in ('GPU stall', 'AudioContext', 'Context Lost', 'too many active WebGL')) else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e)[:300]))
+    pg.add_init_script("(()=>{const P=WebGL2RenderingContext.prototype,f=P.getExtension;P.getExtension=function(n){return /timer_query/.test(n)?null:f.call(this,n)}})()") # this machine's own drawing time has nothing to do with the pretended one below
     pg.add_init_script("try{if(!sessionStorage.on){localStorage.clear();localStorage.setItem('hlw1',JSON.stringify({quality:'high',barks:false}));sessionStorage.on=1}}catch(e){};window.__now=1000;window.__q=[];window.requestAnimationFrame=f=>{window.__q.push(f);return window.__q.length};window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=dt;const q=window.__q;window.__q=[];for(const f of q)f(window.__now)}}")
     try:
         pg.goto(f'http://127.0.0.1:{a.port}/'); pg.wait_for_function('window.__hlw&&window.__hlw.phase==="menu"', polling=300); pg.evaluate("()=>window.__hlw.host.start({mode:'play',teamSize:3,difficulty:'knight',heroId:'baldric',loadout:[]})")
