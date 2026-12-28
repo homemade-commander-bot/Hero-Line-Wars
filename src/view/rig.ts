@@ -54,10 +54,27 @@ export class Pose {
   }
 }
 
+/** What a hand is made to hold: from the wrist to the middle of the grip, the line the haft takes (thumb side), and which way the wrist lies from the haft. All in the rest pose */
+interface Fist { i: number; c: P3; a: P3; u: P3; b: P3; m: P3; r: number }
+/** a part of the body no hand can pass through: an ellipsoid riding on a bone, in rest-pose coordinates */
+interface Solid { i: number; c: P3; r: P3; side: number }
+const HELD = /^(sword|axe|hammer|tool|bow|blade|knife|staff)/;
+const X = p3(), Y = p3(), W = p3(), H = p3(), P0 = p3(), T9 = new Float64Array(9), cross = (o: P3, p: P3, q: P3): P3 => put(o, p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]), dot = (p: P3, q: P3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2], norm = (o: P3): number => { const l = Math.hypot(o[0], o[1], o[2]); if (l > 1e-9) { o[0] /= l; o[1] /= l; o[2] /= l; } return l; };
 /** Turns a Pose into bone matrices. G = bone->model (3x4 rows), out = skin matrices. */
 export class Rig {
   G: Float32Array; private kids: number[][] = [];
-  constructor(public m: ModelData) { this.G = new Float32Array(m.bones.length * 12); m.bones.forEach((b, i) => { this.kids[i] = []; if (b.parent >= 0) this.kids[b.parent].push(i); }); }
+  /** hands that are closed round something, weapons in them, hafts a second hand can take, and the solid parts of the body */
+  private fists: Record<string, Fist> = {}; private held: [number, string][] = []; private hafts: Record<string, number[]> = {}; private solid: Solid[] = [];
+  /** off = leave the hands where the clip puts them (for measuring) */ static loose = false;
+  constructor(public m: ModelData) {
+    this.G = new Float32Array(m.bones.length * 12); m.bones.forEach((b, i) => { this.kids[i] = []; if (b.parent >= 0) this.kids[b.parent].push(i); });
+    const info = m.info ?? {}, palm: Record<string, number[]> = info.palm ?? {};
+    for (const h of ['hand.L', 'hand.R']) {
+      const i = m.bi[h], g: number[] | undefined = info.grip?.[h], pm = palm[h]; if (i === undefined || (!g && !pm)) continue; const w = m.bones[i].pos, q = g ?? [...pm.slice(0, 3), 0, 0, 1], f: Fist = { i, c: [q[0] - w[0], q[1] - w[1], q[2] - w[2]], a: [q[3], q[4], q[5]], u: p3(), b: p3(), m: pm ? [pm[0] - w[0], pm[1] - w[1], pm[2] - w[2]] : [q[0] - w[0], q[1] - w[1], q[2] - w[2]], r: pm?.[3] ?? 0.06 };
+      const k = dot(f.c, f.a); put(f.u, f.a[0] * k - f.c[0], f.a[1] * k - f.c[1], f.a[2] * k - f.c[2]); norm(f.u); cross(f.b, f.a, f.u); this.fists[h] = f; if (g) for (const j of this.kids[i]) if (HELD.test(m.bones[j].name)) { this.held.push([j, h]); this.hafts[m.bones[j].name] = g; }
+    }
+    Object.assign(this.hafts, info.haft ?? {}); for (const [b, c0, c1, c2, r0, r1, r2] of (info.solid ?? []) as [string, number, number, number, number, number, number][]) if (b in m.bi) this.solid.push({ i: m.bi[b], c: [c0, c1, c2], r: [r0, r1, r2], side: b.endsWith('.L') ? 1 : b.endsWith('.R') ? -1 : 0 });
+  }
   private bone(p: Pose, i: number) {
     const G = this.G, b = this.m.bones[i], o = i * 12, q = p.q, k = i * 4, x = q[k], y = q[k + 1], z = q[k + 2], w = q[k + 3], s = p.s[i];
     const r0 = (1 - 2 * (y * y + z * z)) * s, r1 = 2 * (x * y - z * w) * s, r2 = 2 * (x * z + y * w) * s, r3 = 2 * (x * y + z * w) * s, r4 = (1 - 2 * (x * x + z * z)) * s, r5 = 2 * (y * z - x * w) * s, r6 = 2 * (x * z - y * w) * s, r7 = 2 * (y * z + x * w) * s, r8 = (1 - 2 * (x * x + y * y)) * s;
@@ -90,6 +107,46 @@ export class Rig {
     put(B2, G[b * 12 + 3], G[b * 12 + 7], G[b * 12 + 11]); put(C2, G[c * 12 + 3], G[c * 12 + 7], G[c * 12 + 11]);
     this.turn(p, b, put(from, C2[0] - B2[0], C2[1] - B2[1], C2[2] - B2[2]), put(to, E[0] - B2[0], E[1] - B2[1], E[2] - B2[2]), w); this.sub(p, b);
   }
+  /** which way the elbow points now, so that a hand can be moved without the arm flipping over */
+  private elbow(c: number, o: P3): P3 { const b = this.m.bones[c].parent, a = this.m.bones[b].parent, G = this.G; put(X, G[c * 12 + 3] - G[a * 12 + 3], G[c * 12 + 7] - G[a * 12 + 7], G[c * 12 + 11] - G[a * 12 + 11]); put(o, G[b * 12 + 3] - G[a * 12 + 3], G[b * 12 + 7] - G[a * 12 + 7], G[b * 12 + 11] - G[a * 12 + 11]); norm(X); const k = dot(o, X); put(o, o[0] - X[0] * k, o[1] - X[1] * k, o[2] - X[2] * k); if (norm(o) < 0.01) put(o, c === this.m.bi['hand.L'] ? 0.5 : -0.5, -0.6, -0.7); return o; }
+  /** give bone i this orientation in the model (rows of T9), whatever its parents do; w = how much of the way */
+  private face(p: Pose, i: number, w: number) {
+    const G = this.G, o = this.m.bones[i].parent * 12, s = 1 / (Math.hypot(G[o], G[o + 4], G[o + 8]) || 1), R = (r: number, c: number) => (G[o + r] * T9[c] + G[o + 4 + r] * T9[3 + c] + G[o + 8 + r] * T9[6 + c]) * s;
+    const m0 = R(0, 0), m1 = R(0, 1), m2 = R(0, 2), m3 = R(1, 0), m4 = R(1, 1), m5 = R(1, 2), m6 = R(2, 0), m7 = R(2, 1), m8 = R(2, 2), t = m0 + m4 + m8; let x: number, y: number, z: number, v: number;
+    if (t > 0) { const k = 0.5 / Math.sqrt(t + 1); v = 0.25 / k; x = (m7 - m5) * k; y = (m2 - m6) * k; z = (m3 - m1) * k; } else if (m0 > m4 && m0 > m8) { const k = 2 * Math.sqrt(1 + m0 - m4 - m8); v = (m7 - m5) / k; x = 0.25 * k; y = (m1 + m3) / k; z = (m2 + m6) / k; } else if (m4 > m8) { const k = 2 * Math.sqrt(1 + m4 - m0 - m8); v = (m2 - m6) / k; x = (m1 + m3) / k; y = 0.25 * k; z = (m5 + m7) / k; } else { const k = 2 * Math.sqrt(1 + m8 - m0 - m4); v = (m3 - m1) / k; x = (m2 + m6) / k; y = (m5 + m7) / k; z = 0.25 * k; }
+    const q = p.q, j = i * 4, sg = q[j] * x + q[j + 1] * y + q[j + 2] * z + q[j + 3] * v < 0 ? -w : w, e = 1 - w; x = q[j] * e + x * sg; y = q[j + 1] * e + y * sg; z = q[j + 2] * e + z * sg; v = q[j + 3] * e + v * sg; const l = 1 / (Math.hypot(x, y, z, v) || 1); q[j] = x * l; q[j + 1] = y * l; q[j + 2] = z * l; q[j + 3] = v * l; this.sub(p, i);
+  }
+  /** a clip turned the weapon inside the fist: the weapon stays where the clip wants it, and the hand goes with it */
+  private follow(p: Pose) {
+    for (const [w, name] of this.held) {
+      const k = w * 4, u = w * 3, q = p.q, t = p.t; if (Math.abs(q[k + 3]) > 0.99998 && Math.abs(t[u]) + Math.abs(t[u + 1]) + Math.abs(t[u + 2]) < 1e-4) continue; const G = this.G, o = w * 12, f = this.fists[name], h = this.m.bones[f.i].pos, s = 1 / (Math.hypot(G[o], G[o + 4], G[o + 8]) || 1); if (p.s[w] < 0.5) continue; // put away
+      this.point(w, h[0], h[1], h[2], goal); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) T9[r * 3 + c] = G[o + r * 4 + c] * s; this.limb(p, name, goal, 1, this.elbow(f.i, pole)); q[k] = q[k + 1] = q[k + 2] = 0; q[k + 3] = 1; t[u] = t[u + 1] = t[u + 2] = 0; this.face(p, f.i, 1);
+    }
+  }
+  /** the second hand closes round the haft: its palm turns to it and the wrist lies on the elbow's side */
+  private grasp(p: Pose, f: Fist, name: string, bone: number, g: Grip, haft: number[]) {
+    const G = this.G, o = bone * 12, s = 1 / (Math.hypot(G[o], G[o + 4], G[o + 8]) || 1), k = (g.x - haft[0]) * haft[3] + (g.y - haft[1]) * haft[4] + (g.z - haft[2]) * haft[5], el = this.m.bones[f.i].parent * 12; this.point(bone, haft[0] + haft[3] * k, haft[1] + haft[4] * k, haft[2] + haft[5] * k, H);
+    put(Y, (G[o] * haft[3] + G[o + 1] * haft[4] + G[o + 2] * haft[5]) * s, (G[o + 4] * haft[3] + G[o + 5] * haft[4] + G[o + 6] * haft[5]) * s, (G[o + 8] * haft[3] + G[o + 9] * haft[4] + G[o + 10] * haft[5]) * s);
+    for (let n = 0; n < 2; n++) {
+      put(W, G[el + 3] - H[0], G[el + 7] - H[1], G[el + 11] - H[2]); const d = dot(W, Y); put(W, W[0] - Y[0] * d, W[1] - Y[1] * d, W[2] - Y[2] * d); if (norm(W) < 1e-4) return; cross(X, Y, W);
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) T9[r * 3 + c] = Y[r] * f.a[c] + W[r] * f.u[c] + X[r] * f.b[c]; for (let r = 0; r < 3; r++) goal[r] = H[r] - (T9[r * 3] * f.c[0] + T9[r * 3 + 1] * f.c[1] + T9[r * 3 + 2] * f.c[2]); this.limb(p, name, goal, g.w, put(pole, 0.6 * (name.endsWith('.L') ? 1 : -1), -0.8, -0.3));
+    }
+    this.face(p, f.i, g.w);
+  }
+  /** no hand sinks into the body: whatever is inside comes out the shortest way, and the arm follows */
+  private clear(p: Pose, name: string) {
+    const f = this.fists[name], G = this.G, o = f.i * 12, sd = name.endsWith('.L') ? 1 : -1;
+    for (let n = 0; n < 3; n++) {
+      put(W, 0, 0, 0); let hit = 0; put(H, G[o] * f.m[0] + G[o + 1] * f.m[1] + G[o + 2] * f.m[2] + G[o + 3], G[o + 4] * f.m[0] + G[o + 5] * f.m[1] + G[o + 6] * f.m[2] + G[o + 7], G[o + 8] * f.m[0] + G[o + 9] * f.m[1] + G[o + 10] * f.m[2] + G[o + 11]);
+      for (const b of this.solid) {
+        const e = b.i * 12, s2 = 1 / (G[e] * G[e] + G[e + 4] * G[e + 4] + G[e + 8] * G[e + 8] || 1), r0 = this.m.bones[b.i].pos, x = H[0] + W[0] - G[e + 3], y = H[1] + W[1] - G[e + 7], z = H[2] + W[2] - G[e + 11], a0 = b.r[0] + f.r, a1 = b.r[1] + f.r, a2 = b.r[2] + f.r;
+        const qx = (G[e] * x + G[e + 4] * y + G[e + 8] * z) * s2 + r0[0] - b.c[0], qy = (G[e + 1] * x + G[e + 5] * y + G[e + 9] * z) * s2 + r0[1] - b.c[1], qz = (G[e + 2] * x + G[e + 6] * y + G[e + 10] * z) * s2 + r0[2] - b.c[2], l = Math.sqrt((qx / a0) ** 2 + (qy / a1) ** 2 + (qz / a2) ** 2); if (l >= 1 || l < 1e-4) continue;
+        /* straight along the slope of the ellipsoid, not away from its middle: a hand on a flat belly goes forward, not sideways */ let nx = qx / (a0 * a0), ny = qy / (a1 * a1), nz = qz / (a2 * a2); const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl; const A2 = (nx / a0) ** 2 + (ny / a1) ** 2 + (nz / a2) ** 2, B = (qx * nx) / (a0 * a0) + (qy * ny) / (a1 * a1) + (qz * nz) / (a2 * a2), k = Math.min(0.4, (-B + Math.sqrt(Math.max(0, B * B - A2 * (l * l - 1)))) / A2);
+        W[0] += (G[e] * nx + G[e + 1] * ny + G[e + 2] * nz) * k; W[1] += (G[e + 4] * nx + G[e + 5] * ny + G[e + 6] * nz) * k; W[2] += (G[e + 8] * nx + G[e + 9] * ny + G[e + 10] * nz) * k; hit++;
+      }
+      if (!hit) return; put(goal, G[o + 3] + W[0], G[o + 7] + W[1], G[o + 11] + W[2]); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) T9[r * 3 + c] = G[o + r * 4 + c]; const s = Math.hypot(T9[0], T9[3], T9[6]) || 1; for (let i = 0; i < 9; i++) T9[i] /= s; this.elbow(f.i, pole); pole[0] += 0.25 * sd; this.limb(p, name, goal, 1, pole); this.face(p, f.i, 1); if (Math.hypot(W[0], W[1], W[2]) < 0.004) return;
+    }
+  }
   /** pose -> matrices (writes 12 floats per bone into out at offset) */
   solve(p: Pose, out: Float32Array, off = 0) {
     const bs = this.m.bones; for (let i = 0; i < bs.length; i++) this.bone(p, i);
@@ -98,7 +155,8 @@ export class Rig {
       if (leg) { // keep the sole level unless the clip turned the foot itself
         const G = this.G, o = i * 12, q = p.q, j = i * 4; const s = Math.hypot(G[o], G[o + 4], G[o + 8]) || 1; const lx = 2 * (q[j] * q[j + 1] - q[j + 2] * q[j + 3]), ly = 1 - 2 * (q[j] * q[j] + q[j + 2] * q[j + 2]), lz = 2 * (q[j + 1] * q[j + 2] + q[j] * q[j + 3]);
         this.turn(p, i, put(from, G[o + 1] / s, G[o + 5] / s, G[o + 9] / s), put(to, lx, ly, lz), a[0]); this.sub(p, i); } }
-    for (const g of p.grip) { if (g.w <= 0.001) continue; const j = this.m.bi[g.bone]; if (j === undefined) continue; const sd = g.hand.endsWith('.L') ? 1 : -1; this.limb(p, g.hand, this.point(j, g.x, g.y, g.z, goal), g.w, put(pole, 0.6 * sd, -0.8, -0.3)); }
+    const tight = !Rig.loose, held = p.grip; if (tight) { this.follow(p); if (this.solid.length) for (const h in this.fists) { let w = 0; for (const g of held) if (g.hand === h) w += g.w; if (w < 0.5) this.clear(p, h); } }
+    for (const g of held) { if (g.w <= 0.001) continue; const j = this.m.bi[g.bone]; if (j === undefined) continue; const f = this.fists[g.hand], line = this.hafts[g.bone]; if (tight && f && line) { this.grasp(p, f, g.hand, j, g, line); continue; } const sd = g.hand.endsWith('.L') ? 1 : -1; this.limb(p, g.hand, this.point(j, g.x, g.y, g.z, goal), g.w, put(pole, 0.6 * sd, -0.8, -0.3)); }
     this.skin(out, off);
   }
   skin(out: Float32Array, off = 0) { const G = this.G, bs = this.m.bones; for (let i = 0; i < bs.length; i++) { const o = i * 12, b = bs[i].pos; for (let r = 0; r < 3; r++) { const h = o + r * 4, k = off + h; out[k] = G[h]; out[k + 1] = G[h + 1]; out[k + 2] = G[h + 2]; out[k + 3] = G[h + 3] - G[h] * b[0] - G[h + 1] * b[1] - G[h + 2] * b[2]; } } }

@@ -1,6 +1,7 @@
 """Ser Baldric the Unbroken - last knight of a fallen order: battered steel, old gold, tired eyes and one enormous shield.
 The shield hangs off `root`, not the hand: clips move the shield and p.hold() makes the left arm follow it (see src/anim/heroes/baldric.ts)."""
 from sculpt import *
+from human import Head, Hand, blade, gauntlet
 import ctypes
 import sculpt as _kit
 
@@ -138,13 +139,11 @@ def make():
     d_ = rotm((-14, 0, 32)); ar = m.part('armPlate', h=.0315, mat='steel', col=STEEL, mirror=True, rigid=True, paint=plate)
     sleeve(ar, (.555, 1.53, -.02), (.625, 1.43, -.02), .142, .128, bone='armU*'); sleeve(ar, (.688, 1.322, -.002), (.80, 1.145, .053), .122, .09, bone='armL*'); hoop(ar, (.694, 1.31, 0), .122, .0205, d_, bone='armL*', **AU)
     ar.ellipsoid((.66, 1.38, -.035), (.126, .115, .128), bone='armL*'); ar.ellipsoid((.752, 1.405, -.05), (.034, .13, .125), rot=(0, 0, 32), k=.03, bone='armL*'); ar.ellipsoid((.785, 1.41, -.05), (.026, .052, .052), rot=(0, 0, 32), bone='armL*', **AU)
-    # gauntlets: flared cuff, big plated fists closed round a grip that runs along z
-    ga = m.part('gauntlets', h=.0225, mat='steel', col='#6c788d', mirror=True, rigid=True, bone='hand*', k=.012, paint=steel)
-    sleeve(ga, (.770, 1.198, .037), (.832, 1.092, .07), .114, .078, k=0); ga.ellipsoid((.865, 1.05, .088), (.064, .068, .086), k=.03)
-    for i in range(4):
-        z = .148 - i * .036; ga.tube([(.905, 1.066, z, .027), (.938, 1.02, z + .002, .0265), (.914, .972, z + .002, .025), (.868, .966, z, .022), (.838, .992, z - .002, .018)], n=7)
-        ga.ellipsoid((.920, 1.066, z), (.027, .025, .019), rot=(0, 0, 35), k=.006)
-    ga.tube([(.84, 1.075, .12, .03), (.822, 1.045, .158, .027), (.842, 1.0, .176, .022)], n=6)
+    # gloved hands: the right one is closed round the sword, the left one round the bar behind the shield; plates lie over the bones
+    GL = dict(size=1.52, morph={'fingers-diameter-incr': .5}, skin='#3a2a22', mat='leather', fat=.0015)
+    hr = Hand(m, 'R', (-.83, 1.10, .07), haft=((-.872, 1.022, .092), (0, 0, 1), .029), **GL); hl_ = Hand(m, 'L', (.83, 1.10, .07), haft=(SH, SR @ (-1., 0, 0), .036), **GL)
+    for q in (hr, hl_): gauntlet(m, q, '#6c788d', paint=steel, k=1.04)
+    ga = m.part('cuffs', h=.0225, mat='steel', col='#6c788d', mirror=True, rigid=True, bone='hand*', paint=plate); sleeve(ga, (.752, 1.232, .025), (.822, 1.112, .064), .116, .078, k=0); hoop(ga, (.752, 1.232, .025), .112, .0175, rotm((-14, 0, 32)), **AU)
 
     # ================================================================ legs
     lg = m.part('legPlate', h=.0375, mat='steel', col=STEEL, mirror=True, rigid=True, paint=plate)
@@ -205,33 +204,17 @@ def make():
     for x, y, z, r, b_ in ((-.262, .965, .205, .042, 'seal1'), (-.31, .87, .195, .046, 'seal2'), (-.27, .775, .215, .05, 'seal2')): sl.cyl((x, y, z), r, .0165, rnd=.006, bone=b_, R=rotm((78, 0, 28))); sl.sphere((x - .008, y, z + .017), r * .42, bone=b_)
 
     # ================================================================ head
-    def flesh(v):
-        q = (v.pos - HC) / HK; x, y, z = np.abs(q[:, 0]), q[:, 1], q[:, 2]; g = lambda cx, cy, r: np.exp(-(((x - cx) / r) ** 2 + ((y - cy) / r) ** 2))
-        v.col[:] *= (.86 + .25 * nz(v, 30))[:, None]; v.col[:] = fade(v.col, lin('#a05a48'), .42 * g(0, -.044, .02) + .28 * g(.06, -.03, .024)); v.col[:] = fade(v.col, lin('#66484a'), .66 * g(.038, .0, .03) * (z > .06)); v.col[:] = fade(v.col, lin('#6e6058'), .5 * np.clip((-y - .055) * 30, 0, 1))
-        sc = np.abs((q[:, 0] + .062) * .86 + (y + .02) * .32); v.col[:] = fade(v.col, lin('#d8b09a'), np.clip(1 - sc / .0065, 0, 1) * (y < .06) * (y > -.075) * (q[:, 0] < -.02) * .8)
-    fc = m.part('face', h=.0118, mat='skin', col=SKIN, bone='head', k=.022, paint=flesh); F = Frame(fc, HC, k=HK)
-    F.ellipsoid((0, .02, -.01), (.098, .118, .115)); F.ellipsoid((0, -.035, .035), (.078, .1, .083)); F.ellipsoid((.058, -.022, .074), (.031, .022, .032), mirror=True); F.ellipsoid((0, -.085, .05), (.06, .05, .062))
-    F.capsule((.012, .038, .103), (.068, .031, .08), .0165, .0175, mirror=True, k=.018); F.ellipsoid((.038, .003, .118), (.027, .0175, .022), mirror=True, op='sub', k=.014)
-    F.tube([(0, .032, .106, .0125), (.0045, .0, .125, .0145), (.001, -.036, .144, .0205)], k=.014, n=6); F.ellipsoid((.0185, -.043, .126), (.0125, .0105, .015), mirror=True, k=.01); F.ellipsoid((.04, -.022, .107), (.022, .0095, .013), mirror=True, k=.012, rot=(0, 0, -10))
-    F.capsule((.028, -.036, .118), (.048, -.066, .098), .0085, .008, mirror=True, k=.012); F.ellipsoid((0, -.07, .105), (.036, .02, .022), k=.02)
-    ey = m.part('eyes', h=.0095, mat='eye', col='#cfc4b4', bone='head', noAO=True); F = Frame(ey, HC, k=HK); F.sphere((.037, .004, .0905), .0205, mirror=True)
-    ir = m.part('iris', h=.006, mat='eye', col='#4f7391', bone='head', noAO=True); F = Frame(ir, HC, k=HK); F.ellipsoid((.0362, .0025, .1075), (.0096, .0096, .0048), mirror=True)
-    pu = m.part('pupil', h=.0038, mat='eye', col='#0a0808', bone='head', noAO=True); F = Frame(pu, HC, k=HK); F.ellipsoid((.036, .0025, .1108), (.0046, .0046, .0027), mirror=True)
-    gl = m.part('glint', h=.0027, mat='glow', col='#cfd6e0', bone='head', noAO=True); F = Frame(gl, HC, k=HK); F.sphere((.0392, .0055, .1118), .0021); F.sphere((-.0328, .0055, .1118), .0021)
-    ld = m.part('lids', h=.0074, mat='skin', col='#9a6d55', bone='lid*', mirror=True, noAO=True); F = Frame(ld, HC, k=HK)
-    with ld.group(): F.sphere((.037, .004, .0905), .0242); F.plane((.34, -1, .16), (.037, .0066, .1), op='clip')
-    lb = m.part('bags', h=.0078, mat='skin', col='#8a5f50', bone='head', mirror=True, noAO=True); F = Frame(lb, HC, k=HK)
-    with lb.group(): F.sphere((.037, .003, .0905), .0236); F.plane((-.12, 1, .1), (.037, -.0062, .1), op='clip')
+    def scar(v): s_ = np.abs((v.bx + 5.2) * .86 + (v.by - 70.8) * .32); v.col[:] = v.fade(v.col, lin('#d8b09a'), np.clip(1 - s_ / .42, 0, 1) * (v.by < 77) * (v.by > 67) * (v.bx < -2) * (v.bz > 6) * .7)
+    hd = Head(m, HC, HK, {'male': 1, 'old': .72, 'muscle': .85, 'weight': .42, 'nose-hump-incr': .6, 'chin-width-incr': .5, 'cheek-bones-incr': .6, 'eyebrows-*-down': .6, 'eye-scale-incr': .45, 'nose-scale-vert-incr': .2}, skin=SKIN, lip=LIP, stub=.45, stubble='#6e6257', iris='#6f97b8', brow=HAIR, brow_w=1.15, brow_tilt=.3, paint=scar)
+
     hairy = dict(mat='hair', col=HAIR, disp=('strands', .0055, 42))
     def grizzle(v): n = nz(v, 60, 7); v.col[:] = fade(v.col * (.62 + .5 * n)[:, None], lin('#c9c2b6'), np.clip(n * 2.2 - 1.05, 0, 1) * .6); v.col[:] = fade(v.col, lin('#7a5a35'), np.clip((v.y - 1.93) * 3, 0, .35) * (1 - n))
-    bw = m.part('brows', h=.0092, bone='brow*', mirror=True, noAO=True, paint=grizzle, **{**hairy, 'disp': ('strands', .003, 70)}); F = Frame(bw, HC, k=HK); F.tube([(.011, .040, .121, .0078), (.034, .0465, .116, .0108), (.062, .036, .099, .01), (.086, .012, .077, .005)], n=8)
     be = m.part('beard', h=.0152, k=.022, paint=grizzle, **hairy); F = Frame(be, HC, k=HK)
     F.ellipsoid((.083, -.055, .03), (.02, .062, .045), mirror=True, bone='head'); F.tube([(.075, -.09, .055, .032), (.045, -.125, .08, .036), (0, -.135, .092, .038)], mirror=True, bone='jaw', n=6)
     F.ellipsoid((0, -.165, .094), (.066, .055, .045), bone='jaw'); F.ellipsoid((0, -.215, .105), (.062, .05, .04), bone='beard1')
     for x, y0, y1, r in ((-.05, -.19, -.268, .029), (-.024, -.21, -.315, .031), (.004, -.21, -.335, .031), (.03, -.21, -.305, .031), (.052, -.19, -.262, .028)): F.tube([(x, y0, .10, r), (x * 1.04, (y0 + y1) / 2, .112, r * .85), (x * .9, y1, .118, .004)], bone='beard2', n=5)
     mu = m.part('moustache', h=.0112, bone='head', k=.012, paint=grizzle, **{**hairy, 'disp': ('strands', .004, 60)}); F = Frame(mu, HC, k=HK)
     F.tube([(.002, -.06, .138, .0125), (.027, -.066, .137, .0175), (.056, -.088, .117, .0165), (.076, -.125, .098, .012), (.082, -.165, .094, .003)], mirror=True, n=10)
-    lp = m.part('lip', h=.009, mat='skin', col=LIP, bone='jaw', noAO=True); F = Frame(lp, HC, k=HK); F.ellipsoid((0, -.099, .118), (.026, .0095, .012))
     # great helm with the visor thrown back
     hm = m.part('helm', h=.0248, mat='steel', col=STEEL, bone='head', rigid=True, paint=plate); F = Frame(hm, HC, k=HK)
     with hm.group():
@@ -316,12 +299,9 @@ def make():
 
     # ================================================================ the sword: broad, notched, still straight. local y along the blade, x across the edge
     G = np.array([-.872, 1.022, .092]); WR = np.column_stack([(0, 1., 0), (0, 0, 1.), (1., 0, 0)])
-    def blade(v): q = (v.pos - G) @ WR; v.col[:] *= (.78 + .4 * nz(v, 12, 6))[:, None]; v.col[:] = fade(v.col, lin('#b4bfd0'), np.clip((np.abs(q[:, 0]) - .042) * 40, 0, 1) * .8)
-    bd = m.part('blade', h=.0205, mat='steel', col='#8593aa', bone='sword', rigid=True, paint=blade); S = Frame(bd, G, WR)
-    S.extrude([(-.078, .16), (.078, .16), (.076, .50), (.056, .52), (.074, .56), (.070, .86), (.052, .88), (.067, .91), (.060, 1.14), (0, 1.38), (-.060, 1.14), (-.070, .745), (-.052, .725), (-.073, .69)], .026, bevel=.42, ridge=.004)
-    for z in (.036, -.036): S.capsule((0, .2, z), (0, .92, z), .023, .015, op='sub')
-    hl = m.part('hilt', h=.0175, mat='gold', col=GOLD, bone='sword', rigid=True, paint=oldgold); S = Frame(hl, G, WR)
+    blade(m, 'blade', G, WR, [(.14, -.094, .094), (.50, -.092, .092), (.90, -.084, .084), (1.16, -.074, .074), (1.42, -.003, .003)], .026, 'sword', fuller=.009, bevel=.46, notch=((.52, 1, .016, .03), (.71, -1, .02, .035), (.90, 1, .013, .02), (1.02, -1, .010, .02)))
+    hl = m.part('hilt', h=.0175, hidden=True, mat='gold', col=GOLD, bone='sword', rigid=True, paint=oldgold); S = Frame(hl, G, WR)
     S.tube([(-.205, .185, 0, .02), (-.17, .165, 0, .027), (-.06, .142, 0, .028), (0, .138, 0, .034), (.06, .142, 0, .028), (.17, .165, 0, .027), (.205, .185, 0, .02)], n=14); S.ellipsoid((0, .15, 0), (.052, .052, .04)); S.ellipsoid((0, -.185, 0), (.05, .045, .036)); S.cyl((0, -.14, 0), .027, .017)
     for j in range(8): S.extrude([(-.018, .04), (.018, .04), (0, .09)], .024, at=(0, .15, 0), rot=(0, 0, j * 45), bevel=.9)
-    gr = m.part('grip', h=.0195, mat='leather', col='#3c2a20', bone='sword', rigid=True); S = Frame(gr, G, WR); S.capsule((0, -.14, 0), (0, .12, 0), .028, .03)
+    gr = m.part('grip', h=.0195, hidden=True, mat='leather', col='#3c2a20', bone='sword', rigid=True); S = Frame(gr, G, WR); S.capsule((0, -.14, 0), (0, .12, 0), .028, .03)
     return m

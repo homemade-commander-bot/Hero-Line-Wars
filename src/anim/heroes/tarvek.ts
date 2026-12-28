@@ -17,7 +17,7 @@ const put = (p: Pose, b: string, x: number, y: number, z: number, rx = 0, ry = 0
 const reach = (p: Pose, s: 'L' | 'R', v: V, on = 'chest') => p.hold('hand.' + s, on, v[0], v[1], v[2]);
 /** a hand or prop path: [time, x, y, z, easing?] */
 const path = (t: number, ...k: [number, number, number, number, string?][]): V => [1, 2, 3].map(i => kf(t, ...k.map(q => [q[0], q[i], q[4]] as Key))) as V;
-const eyes = (p: Pose, l: number, r = l) => { p.rot('lid.L', -36 + 122 * l, 0, 0); p.rot('lid.R', -36 + 122 * r, 0, 0); };   // 0 open, 1 shut
+const eyes = (p: Pose, l: number, r = l) => { p.rot('lid.L', 44 * l, 0, 0); p.rot('lid.R', 44 * r, 0, 0); };   // 0 open, 1 shut
 const blink = (time: number) => { const u = time % 2.9; return u < 0.15 ? Math.sin(u / 0.15 * Math.PI) : 0; };
 const brow = (p: Pose, up: number, frown = 0) => { p.pos('brow.L', 0, up * 0.022, 0).pos('brow.R', 0, up * 0.022, 0); p.both('brow', 0, 0, frown * 16); };
 const plant = (p: Pose, lean = 0) => put(p, 'toolP', -0.66, 0, 0.17, 0, -100, lean);

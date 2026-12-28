@@ -8,7 +8,7 @@ from card import card
 import argparse, base64, fcntl, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--views'); ap.add_argument('--clip'); ap.add_argument('--n', type=int, default=8); ap.add_argument('--t'); ap.add_argument('--cell', default=None); ap.add_argument('--cols', type=int); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--cy', type=float); ap.add_argument('--scale', type=float); ap.add_argument('--out')
+ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--views'); ap.add_argument('--clip'); ap.add_argument('--n', type=int, default=8); ap.add_argument('--t'); ap.add_argument('--cell', default=None); ap.add_argument('--cols', type=int); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--cy', type=float); ap.add_argument('--scale', type=float); ap.add_argument('--lod', type=int, default=0); ap.add_argument('--out')
 a = ap.parse_args()
 subprocess.check_call(['node', 'tools/gen.mjs'], cwd=R)
 bun = os.path.join(R, 'tools', f'viewer.{os.getpid()}.js')
@@ -24,6 +24,7 @@ elif a.clip: o['cell'] = [300, 380]
 if a.cols: o['cols'] = a.cols
 if a.cy is not None: o['cy'] = a.cy
 if a.scale: o['scale'] = a.scale
+o['lod'] = a.lod  # 0 = the full sculpt (hero select), 1 = battle on a big screen, 2 = battle as most people see it, 3 = shadows and weak PCs
 out = a.out or os.path.join('shots', f"{a.model}{'_' + a.clip if a.clip else ''}.jpg"); os.makedirs(os.path.dirname(out), exist_ok=True)
 import time
 ARGS = ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--allow-file-access-from-files']

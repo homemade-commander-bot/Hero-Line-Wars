@@ -1,6 +1,7 @@
 """Morrigan Thornheart - plant witch: wooden antlers with a nest, a gown like an upside-down flower, a root arm and a carnivorous staff with opinions."""
 from sculpt import *
 from extra import *
+from human import Head, Hand, hairline
 
 BARK, BARK2, LEAF, LEAF2, RIM = '#584434', '#38281f', '#2c4d30', '#4a7040', '#8aa25c'
 PETAL, PINK, SKIN, HAIR, THORN, GLOW = '#8c2f62', '#cf79a8', '#a4c09a', '#5d2a52', '#2a1d1b', '#5dff78'
@@ -44,32 +45,28 @@ def make():
     def thorn(p, at, d, L=.05, r=.012, **o): at = np.asarray(at, float); d = unit(d); return p.tube([(*at, r), (*(at + d * L * .5 + (0, .004, 0)), r * .62), (*(at + d * L), .002)], n=4, k=.008, **o)
     def bark(v): n = nz(v, 19); v.col[:] *= (.66 + .62 * n)[:, None]; v.col[:] = fade(v.col, lin('#6d7a42'), np.clip(v.nrm[:, 1] * 1.3 - .35, 0, 1) * np.clip(nz(v, 9, 3) * 2.2 - .9, 0, 1) * .85); v.col[:] = fade(v.col, lin('#1c1210'), np.clip(.5 - v.ao, 0, .5) * 1.2)
 
-    # ---- face: half-lidded, plum lips, a smile that only bothers with one side
-    def fpaint(v, q): v.col[:] = fade(v.col, lin('#7d9c78'), np.clip((-.075 - q[:, 1]) * 14, 0, .5)); v.col[:] = fade(v.col, lin('#6d3a62'), .5 * np.exp(-(((np.abs(q[:, 0]) - .052) / .024) ** 2 + ((q[:, 1] - .017) / .014) ** 2)) * (q[:, 2] > .05))
-    H, fc = human_face(m, HC, HK, skin=SKIN, lip='#62284a', iris='#57c763', brow='#3c1a35', nose=.76, slim=1, ridge=.3, eye=1.2, smile=.7, lid='lid', browb='brow', jaw='jaw', shade='#7c7f8c', blush='#ab8189', paint=fpaint)
-    Frame(fc['face'], HC, k=HK).ellipsoid((.036, -.056, .062), (.036, .036, .038), mirror=True, k=.03); next(q for q in m.parts if q.name == 'bags').paint = lambda v: v.col.__setitem__(slice(None), fade(v.col, lin('#93ac8c'), np.full(len(v.x), .8)))
-    fc['lids'].paint = lambda v: v.col.__setitem__(slice(None), fade(v.col, lin('#584072'), np.full(len(v.x), .85)))
-    F = Frame(m.part('liner', h=.0062, mat='hair', col='#1c0f1c', bone='lid', noAO=True, mirror=True), HC, k=HK); F.tube([(.016, .009, .115, .0022), (.03, .0165, .1185, .0034), (.047, .0155, .1145, .0036), (.0625, .011, .101, .0034), (.076, .02, .085, .0014)], n=9)
-    F = Frame(m.part('smirk', h=.0062, mat='skin', col='#4d2040', bone='head', noAO=True), HC, k=HK); F.tube([(-.026, -.0765, .107, .0046), (-.0385, -.0675, .1005, .0046), (-.0455, -.054, .097, .0034), (-.0475, -.044, .096, .0016)], n=8)
+    # ---- face: half-lidded, plum lips, a smile that only bothers with one side. The forest has begun on her left cheek
+    def witch(v):
+        n = np.sin(v.bx * 1.9 + np.sin(v.by * 1.3) * 1.4) * .7; w = np.clip((v.bx - 4.3 + .28 * np.abs(v.by - 70.5) * (v.by > 70.5) * .8 + n) * 1.6, 0, 1) * (v.bz > 1) * (v.by > 62.5); k = w > .5
+        v.col[:] = v.fade(v.col, lin('#6f8f66'), np.clip((65.2 - v.by) * .3, 0, .5)); v.mat[k] = MAT_ID['wood']; g = .55 + .7 * nz(v, 40); v.col[:] = v.fade(v.col, lin('#5f4632') * g[:, None], w)
+        c = np.abs(np.sin(v.bx * 3.1 + 1.2 * np.sin(v.by * 1.7)) * np.sin(v.by * 1.45 + v.bx)) < .10; v.col[:] = v.fade(v.col, lin('#7dff8a'), c * w * (v.by < 72) * .9); v.em[:] += c * w * (v.by < 72) * .9
+    hd = Head(m, HC, HK, {'male': 0, 'old': .1, 'muscle': .5, 'weight': .22, 'eye-scale-incr': .85, 'cheek-bones-incr': 1, 'chin-triangle': .55, 'chin-prominent-incr': .3, 'eye-corner2-up': .9, 'mouth-upperlip-volume-incr': .5, 'mouth-lowerlip-volume-incr': .5, 'head-oval': .4, 'nose-scale-horiz-decr': .3, 'eyebrows-*-down': .3, 'x-mouth-corner-puller': .25},
+              skin='#93b184', blush='#7f8f5a', shade='#40543c', lip='#6b2350', iris='#9dff8a', iris2='#1f8a3e', glow=1.0, slit=.35, pupil=.42, brow='#3c1a35', brow_w=.75, brow_tilt=.3, lash=1.2, lids='#63345f', liner=.95, white='#c2ceb2', keep=hairline(front=79.4, back=3.0, low=66.5, ears=False), paint=witch); H = hd.H
     er = m.part('ears', h=.0145, mat='skin', col='#93ad84', bone='head', mirror=True); leaf(er, [H(.09, -.01, -.005), H(.118, .02, -.03), H(.15, .05, -.06), H(.178, .085, -.092)], [.02, .0265, .0205, .005], (0, 1, .45), n=7)
     # bark creeping up from the root arm over her left cheek
-    bk = m.part('cheekbark', h=.0118, mat='wood', col='#6b4d38', bone='head', k=.01, disp=('ridge', .0035, 44), paint=bark); F = Frame(bk, HC, k=HK)
-    with bk.group():
-        F.ellipsoid((0, .02, -.01), (.111, .132, .13)); F.ellipsoid((0, -.035, .035), (.0815, .113, .098)); F.ellipsoid((.0487, -.022, .074), (.045, .036, .0465)); F.ellipsoid((.036, -.056, .062), (.048, .046, .05))
-        with bk.group(op='clip', k=.004): [F.sphere(c, r, k=.004) for c, r in (((.106, .042, .03), .034), ((.1, -.008, .062), .033), ((.088, -.048, .078), .031), ((.062, -.078, .098), .021), ((.078, -.098, .04), .036), ((.1, .076, -.005), .028))]
-    ft = m.part('cheekroots', h=.0092, mat='wood', col='#5a3f2e', bone='head', k=.006, paint=bark)
-    for pts in ([(.07, -.05, .13), (.052, -.054, .14), (.042, -.066, .145), (.044, -.078, .15)], [(.06, -.09, .12), (.044, -.108, .125), (.026, -.112, .13), (.014, -.122, .13)], [(.088, .05, .1), (.066, .066, .13), (.044, .072, .14), (.03, .084, .14)]): P_ = hug(fc['face'], [H(*q) for q in pts], (-.15, 0, -1), .002); rope(ft, P_, [.0095, .0085, .007, .003], n=8)
+    ft = m.part('cheekroots', h=.0085, mat='wood', col='#5a3f2e', bone='head', k=.006, paint=bark)
+    for pts in ([(5.6, 70.0), (4.6, 69.3), (3.7, 68.6), (2.9, 68.7)], [(5.3, 66.6), (4.1, 65.4), (2.9, 64.4), (1.9, 64.3)], [(5.4, 75.9), (4.3, 77.2), (3.0, 77.9), (1.9, 78.3)], [(6.0, 72.6), (5.4, 73.8), (4.9, 75.2)]): P_ = hd.line(pts, .001, 9); rope(ft, P_, np.linspace(.0088, .003, len(P_)), n=len(P_) - 1)
     sg = m.part('sprig', h=.0125, mat='leaf', col=LEAF2, bone='head', rigid=True);
     for d in ((.05, .035, .02), (.045, .0, .045), (.03, .055, -.02)): p0 = np.array(H(.094, .012, .05)); leaf(sg, [p0, p0 + np.array(d) * .55, p0 + np.array(d) * 1.15 + (0, .008, 0)], [.014, .021, .006], np.cross(d, (.3, .2, .9)), n=5)
 
     # ---- thorn circlet with one green bud
     cr = m.part('circlet', h=.0165, mat='wood', col=THORN, bone='head', rigid=True); ph = np.radians(np.linspace(0, 360, 27)); cr.tube([(.141 * np.sin(a), 1.962 + .017 * np.cos(a) + .006 * np.sin(5 * a), -.002 + .158 * np.cos(a), .0125) for a in ph], n=36)
     for a, L in ((-74, .05), (-48, .065), (-24, .08), (0, .11), (24, .08), (48, .065), (74, .05)): t = np.radians(a); thorn(cr, (.141 * np.sin(t), 1.968 + .017 * np.cos(t), -.002 + .158 * np.cos(t)), (np.sin(t) * .55, 1, np.cos(t) * .5), L, .0145)
-    m.part('bud', h=.0085, mat='glow', col=GLOW, bone='head', noAO=True).ellipsoid((0, 1.978, .167), (.011, .017, .009))
+    m.part('bud', h=.0085, mat='glow', col=GLOW, bone='head', noAO=True).ellipsoid((0, 1.982, .182), (.0125, .019, .010))
 
     # ---- hair: heavy moss ropes over a solid cap
     def moss(v): n = nz(v, 26); v.col[:] *= (.6 + .8 * n)[:, None]; v.col[:] = fade(v.col, lin('#9a5a8c'), np.clip(v.nrm[:, 1] * .9, 0, 1) * n * .6); v.col[:] = fade(v.col, lin('#66743f'), np.clip(nz(v, 13, 5) * 3 - 2.0, 0, 1) * np.clip((1.75 - v.y) * 3, 0, 1) * .8); v.col[:] = fade(v.col, lin('#200e20'), np.clip(.62 - v.ao, 0, .5) * 1.6)
-    hr = m.part('hair', h=.0305, mat='hair', col=HAIR, k=.006, disp=('strands', .01, 22), paint=moss); hr.ellipsoid((0, 1.912, -.016), (.143, .146, .152), bone='head')
+    hr = m.part('hair', h=.0275, mat='hair', col=HAIR, k=.006, disp=('strands', .01, 22), paint=moss); hr.ellipsoid((0, 1.912, -.016), (.143, .146, .152), bone='head')
     for i, (x, z, L, r) in enumerate(((-.12, -.12, 1.2, .037), (-.078, -.185, 1.02, .043), (-.03, -.15, .93, .046), (.024, -.195, .99, .047), (.074, -.15, 1.06, .044), (.114, -.115, 1.24, .038))):
         w = .016 * (1 if i % 2 else -1); hr.tube([(x * .8, 2.0, -.06, r * .95), (x * 1.25 + w, 1.84, z + .01, r), (x * 1.6 - w, 1.62, z - .04, r * 1.05), (x * 1.85 + w, 1.4, z - .05, r), (x * 1.9 - w, (1.4 + L) / 2, z - .05, r * .85), (x * 1.8, L, z - .03, .012)], n=17, col=(HAIR, '#73396a')[i % 2])
     for s, L in ((1, 1.36), (-1, 1.25)):
@@ -148,15 +145,13 @@ def make():
     with sl.group(): sleeve(sl, a_, b_, .052, .14, bone='armL.R'); sleeve(sl, a_ + d_ * .06, b_ + d_ * .03, .01, .098, op='sub', bone='armL.R')
     q = np.radians(np.linspace(0, 360, 25)); sl.tube([(*(b_ + .134 * (e1 * np.cos(a) + e2 * np.sin(a)) + d_ * .012 * np.sin(3 * a)), .0155) for a in q], n=30, bone='armL.R', col='#c77aa4', k=.006)
     leaf(sl, [(-.4, 1.07, -.02), (-.385, .97, -.06), (-.375, .84, -.085), (-.375, .7, -.075)], [.078, .09, .07, .012], (.62, 0, .78), rim='#c77aa4', bone='sleeve', n=9)
-    rh = m.part('handR', h=.0142, mat='skin', col='#93ad84', bone='hand.R', k=.008, rigid=True); rh.ellipsoid((-.477, 1.045, .08), (.021, .043, .034), rot=(0, 25, 0)); C = np.array([-.505, 1.04, .12])
-    for i in range(4): rh.tube([(C[0] + .044 * np.cos(q), 1.074 - i * .0235 - .003 * j, C[2] + .044 * np.sin(q), (.0125, .0128, .012, .0115, .01, .0085)[j]) for j, q in enumerate(np.radians([268, 232, 190, 145, 98, 58]))], n=11)
-    rh.tube([(-.463, 1.066, .083, .0145), (-.459, 1.083, .125, .0128), (-.474, 1.094, .158, .0105), (-.498, 1.097, .17, .008)], n=7)
+    Hand(m, 'R', (-.465, 1.07, .06), 1.2, haft=((-.506, 1.045, .1195), (-.05, 1, .01), .027), morph={'male': 0, 'fingers-length-incr': 1}, long=.12, skin='#8aa87c', claws='#4a2f4a', cut=.6, paint=lambda v: v.col.__setitem__(slice(None), fade(v.col, lin('#4a5a3a'), np.clip((v.hx - .13) * 14, 0, .7))))
 
     # ---- the staff: living vine, thorny creeper, petal ruff and a head that has opinions
-    st = m.part('staff', h=.0245, mat='wood', col='#5b4a2c', k=.014, disp=('ridge', .003, 26), paint=bark)
+    st = m.part('staff', h=.0245, hidden=True, mat='wood', col='#5b4a2c', k=.014, disp=('ridge', .003, 26), paint=bark)
     st.tube([(-.47, .44, .1, .017), (-.512, .6, .13, .026), (-.498, .83, .108, .027), (-.505, 1.03, .12, .027), (-.518, 1.24, .112, .03), (-.53, 1.42, .1, .036)], bone='staff', n=22); st.tube([(-.53, 1.42, .1, .036), (-.552, 1.51, .055, .035), (-.565, 1.58, .04, .035)], bone='pn1', n=8, col='#4b6a34'); st.tube([(-.565, 1.58, .04, .035), (-.574, 1.67, .045, .035), (-.59, 1.755, .08, .042)], bone='pn2', n=8, col='#4b6a34')
     for dx, dz in ((.06, .03), (-.055, .045), (.0, -.065), (-.05, -.03)): st.tube([(-.475, .47, .102, .018), (-.475 + dx, .4, .102 + dz, .014), (-.475 + dx * 1.7, .33, .102 + dz * 1.9, .009), (-.475 + dx * 2.4, .345, .102 + dz * 2.5, .004)], bone='staff', n=7)
-    cv = m.part('creeper', h=.0198, mat='leaf', col='#3d5f2c', bone='staff', k=.006, rigid=True, paint=lambda v: v.col.__imul__((.65 + .7 * nz(v, 21))[:, None])); cy = np.linspace(.5, 1.42, 30); cx, cz = np.interp(cy, [.44, .6, .83, 1.03, 1.24, 1.42], [-.47, -.512, -.498, -.505, -.518, -.53]), np.interp(cy, [.44, .6, .83, 1.03, 1.24, 1.42], [.1, .13, .108, .12, .112, .1])
+    cv = m.part('creeper', h=.0198, hidden=True, mat='leaf', col='#3d5f2c', bone='staff', k=.006, rigid=True, paint=lambda v: v.col.__imul__((.65 + .7 * nz(v, 21))[:, None])); cy = np.linspace(.5, 1.42, 30); cx, cz = np.interp(cy, [.44, .6, .83, 1.03, 1.24, 1.42], [-.47, -.512, -.498, -.505, -.518, -.53]), np.interp(cy, [.44, .6, .83, 1.03, 1.24, 1.42], [.1, .13, .108, .12, .112, .1])
     q = np.where((cy > .95) & (cy < 1.12), 1.0, 1.0) * (cy - .5) * 17; rr = .034 + .006 * (cy > 1.2); cv.tube(np.column_stack([cx + rr * np.cos(q), cy, cz + rr * np.sin(q), np.full(30, .0145)]), n=52)
     for i in (2, 6, 10, 21, 25): thorn(cv, (cx[i] + .042 * np.cos(q[i]), cy[i], cz[i] + .042 * np.sin(q[i])), (np.cos(q[i]), .5, np.sin(q[i])), .068, .0155, mat='horn', col='#7a5a44')
     for i, dy in ((25, .5), (7, .3)): p0 = np.array([cx[i], cy[i], cz[i]]); d = np.array([-np.cos(q[i]), dy, -np.sin(q[i])]); leaf(cv, [p0, p0 + d * .09 + (0, .015, 0), p0 + d * .19], [.034, .052, .014], np.cross(d, (0, 1, 0)), n=6, col=LEAF2)

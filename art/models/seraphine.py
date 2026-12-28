@@ -1,5 +1,6 @@
 """Seraphine, Dawnvoice - stern prima donna of a cathedral that burnt down: sunrise crown, a fan of organ pipes on her back, a censer on a long chain."""
 from extra import *
+from human import Head, Hand, hairline
 
 IV, IVD, GOLD, PIPE, ROSE, WINE, HAIR, HAIR2, SKIN, LEA, WOOD = '#aea390', '#8f8472', '#a07c36', '#ae9040', '#5a2a33', '#3d1d26', '#4f2314', '#74391f', '#c59c7e', '#4a2f20', '#46291a'
 HC, HK = np.array([0, 2.045, .04]), 1.25
@@ -21,7 +22,7 @@ def make():
         'root': (None, (0, 0, 0)), 'hips': ('root', (0, 1.12, 0)), 'spine': ('hips', (0, 1.31, 0)), 'chest': ('spine', (0, 1.50, -.01)), 'neck': ('chest', (0, 1.80, -.005)), 'head': ('neck', (0, 1.91, .02)), 'jaw': ('head', (0, 1.975, .05)),
         'lid*': ('head', tuple(HC + HK * np.array([.037, .004, .0905]))), 'brow*': ('head', tuple(HC + HK * np.array([.045, .042, .105]))),
         'clav*': ('chest', (.07, 1.74, 0)), 'armU*': ('clav*', (.205, 1.715, -.01)), 'armL*': ('armU*', tuple(EL)), 'hand*': ('armL*', tuple(W)),
-        'finA': ('hand.L', LH(0, -.105, .036)), 'finB': ('hand.L', LH(0, -.11, .012)), 'finC': ('hand.L', LH(0, -.105, -.022)), 'thumb': ('hand.L', LH(-.006, -.03, .036)),
+        'finA': ('hand.L', LH(0, -.105, .036)), 'finB': ('hand.L', LH(0, -.11, .012)), 'finC': ('hand.L', LH(0, -.105, -.022)), 'finA2': ('finA', LH(0, -.15, .036)), 'finB2': ('finB', LH(0, -.16, .012)), 'finC2': ('finC', LH(0, -.15, -.022)), 'thumb': ('hand.L', LH(-.006, -.03, .036)),
         'legU*': ('hips', (.1, 1.08, 0)), 'legL*': ('legU*', (.12, .59, .03)), 'foot*': ('legL*', (.125, .1, -.02)),
         **{f'pipe{g}*': ('chest', fan(a, .1)) for g, a in ((1, 13), (2, 39), (3, 60), (4, 77))},
         'ch1': ('hand.R', (cx, cy, cz)), **{f'ch{i + 1}': (f'ch{i}', (cx, cy - i * SEG, cz)) for i in range(1, 5)}, 'censer': ('ch5', (cx, cy - 5 * SEG, cz)),
@@ -75,20 +76,17 @@ def make():
     un = m.part('undersleeve', h=.031, mat='cloth', col=ROSE, mirror=True, bone='armL*', paint=lambda v: v.col.__imul__((.6 + .5 * nz(v, 16))[:, None])); un.capsule(tuple(EL), tuple(W * .96 + EL * .04), .062, .042)
     cu = m.part('cuffs', h=.0205, mat='gold', col=GOLD, bone='armL*', mirror=True, rigid=True, paint=oldgold); q = lambda s: tuple(EL + (W - EL) * s); sleeve(cu, q(.72), q(.98), .05, .063); se = m.part('sleeveTrim', h=.0225, mat='gold', col=GOLD, bone='armU*', mirror=True, rigid=True, paint=oldgold); hoop(se, (.43, 1.39, -.022), .118, .0158, M=basis(EL - [.205, 1.715, -.01]))
 
-    # hands: left = blessing hand with free fingers, right = fist on the chain
-    h = m.part('handL', h=.0152, mat='skin', col=SKIN, k=.012, bone='hand.L', paint=lambda v: v.col.__imul__((.86 + .24 * nz(v, 30))[:, None])); F = Frame(h, W, RL, hk); F.capsule((0, .035, 0), (0, -.03, 0), .031, .033); F.ellipsoid((0, -.062, .001), (.025, .06, .047), k=.02)
-    F.tube([(0, -.1, .036, .0165), (.002, -.152, .04, .0155), (-.003, -.203, .042, .0115)], bone='finA', k=.007); F.tube([(0, -.105, .012, .017), (.003, -.163, .013, .016), (-.002, -.219, .013, .0115)], bone='finB', k=.007)
-    F.tube([(0, -.1, -.012, .0165), (-.004, -.15, -.015, .015), (-.024, -.188, -.016, .0115)], bone='finC', k=.007); F.tube([(0, -.092, -.034, .015), (-.004, -.134, -.039, .0135), (-.021, -.165, -.041, .0105)], bone='finC', k=.007); F.tube([(-.006, -.028, .034, .019), (-.014, -.075, .064, .017), (-.02, -.117, .07, .012)], bone='thumb')
-    h = m.part('handR', h=.018, mat='skin', col=SKIN, k=.01, bone='hand.R', rigid=True); F = Frame(h, W * [-1, 1, 1], RR, hk); F.capsule((0, .035, 0), (0, -.03, 0), .031, .033); F.ellipsoid((0, -.062, 0), (.028, .06, .048), k=.02)
-    for i in range(4): z = .036 - i * .024; F.tube([(-.004, -.098, z, .0175), (.012, -.13, z, .0165), (.037, -.118, z, .0155), (.036, -.084, z, .012)], n=8, k=.006)
-    F.tube([(0, -.03, .036, .018), (.03, -.062, .05, .017), (.052, -.098, .034, .013)], n=7)
+    # hands: left = blessing hand, every finger with its own joints; right = fist on the chain
+    HA = dict(morph={'male': 0, 'old': .25, 'fingers-length-incr': .5}, skin='#c08d70', nails='#c9a05a', cut=.5)
+    Hand(m, 'L', W, 1.26, pose='open', palm=-RL[:, 0], along=-RL[:, 1], own={'finA': (2,), 'finA2': ((2,), 2), 'finB': (3,), 'finB2': ((3,), 2), 'finC': (4, 5), 'finC2': ((4, 5), 2), 'thumb': (1,)}, **HA)
+    Hand(m, 'R', W * [-1, 1, 1], 1.26, haft=((cx, cy, cz), (0, .25, 1), .0165), **HA)
 
-    # ---- head
-    H, f = human_face(m, HC, HK, skin=SKIN, lip='#84383b', iris='#a0742c', brow='#5c2916', nose=1.1, slim=.84, ridge=.2, eye=1.2, smile=-.3, frown=.28, lid='lid*', browb='brow*', jaw='jaw', shade='#5c3a46', blush='#a8504c')
-    fc = f['face']; guide(fc, H(0, -.118, .07), 'jaw', .07); f['lip'].nodes[0].bone = f['lip'].nodes[0].boneM = m.bi['head']
-    mw = m.part('maw', h=.0075, mat='skin', col='#2c0c0d', noAO=True); [mw.ellipsoid(H(0, -.0905, .114), (.019, .0088, .0105), bone=b) for b in ('head', 'jaw')]
-    ec = np.array(B['lid*'][1]); la = m.part('lash', h=.007, mat='hair', col='#1e100c', bone='lid*', mirror=True, noAO=True); rope(la, rim(ec, [.0249 * 1.2 * HK] * 3, unit([.34 + .3 * .28, -1, .16]), H(.037, .0066 + .003 * .84, .1), arc=(-80, 68), N=12), .0052)
-    te = m.part('tears', h=.0085, mat='gold', col='#d8a840', bone='head', mirror=True, noAO=True); s = np.linspace(0, 1, 9); P = hug(fc, [H(.038 + .013 * k, -.021 - .066 * k, .17) for k in s], (0, 0, -1), .0025); rope(te, P, .006 + .002 * s, flat=1.2); te.sphere(tuple(P[-1]), .0105)
+    # ---- head: a face for the last row. The tears are gold because the bells were
+    hd = Head(m, HC, HK, {'male': 0, 'old': .32, 'muscle': .5, 'weight': .42, 'eye-scale-incr': .65, 'cheek-bones-incr': .9, 'head-oval': .4, 'chin-prominent-incr': .3, 'eyebrows-*-down': .35, 'eye-corner2-up': .35, 'mouth-lowerlip-volume-incr': .35, 'mouth-upperlip-volume-incr': .3, 'nose-hump-incr': .25},
+              skin='#c9976f', lip='#8c3034', shade='#6a3f3c', blush='#b0544a', iris='#ffd36a', iris2='#c07a1e', glow=.9, brow='#4a2214', brow_w=.8, brow_tilt=.3, lash=1.1, lids='#a8764a', liner=.8, keep=hairline(front=79.0, back=3.2, low=66.5)); H = hd.H
+    te = m.part('tears', h=.0075, mat='gold', col='#e0b048', bone='head', noAO=True)
+    for sg in (1, -1):
+        for x0, y1, r in ((3.15, 67.4, .0036),): P = hd.line([(sg * (x0 + .10 * k * k), 72.0 + (y1 - 72.0) * k) for k in np.linspace(0, 1, 5)], .0012, 10); rope(te, P, np.linspace(.6, 1.15, 11) * r * HK, flat=1.3)
     nk = m.part('neck', h=.023, mat='skin', col=SKIN, k=.05, paint=lambda v: v.col.__setitem__(slice(None), fade(v.col, lin('#6d4038'), np.clip((1.9 - v.y) * 1.5, 0, .5)))); nk.capsule((0, 1.77, -.012), (0, 1.94, .018), .064, .057, bone='neck'); nk.ellipsoid((0, 1.765, .01), (.12, .05, .08), bone='chest')
     # hair: centre parting swept back under the crown, a braided coronet, two long braids over the chest
     def hairpaint(v): v.col[:] *= (.74 + .5 * np.clip(v.nrm[:, 1], 0, 1) + .3 * (nz(v, 26) - .5))[:, None]; v.col[:] = fade(v.col, lin('#2a120b'), np.clip(.6 - v.ao, 0, .5))

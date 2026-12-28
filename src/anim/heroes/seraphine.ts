@@ -35,7 +35,7 @@ const arm = (p: Pose, s: 'L' | 'R', base: Arm, ...mix: [Arm, number][]) => {
   p.rot('armU.' + s, a[0], a[1] * k, a[2] * k); p.rot('armL.' + s, a[3], a[4] * k, a[5] * k); p.rot('hand.' + s, a[6], a[7] * k, a[8] * k);
 };
 /** left hand: 0 = two fingers raised in blessing, 1 on `one` = index only, 1 on `open` = open hand, 1 on `fist` = closed */
-const hand = (p: Pose, one = 0, open = 0, fist = 0) => { const c = 1 - open; p.rot('finC', 0, 0, -108 * Math.max(c, fist)); p.rot('thumb', 0, -34 * Math.max(c, fist), -26 * Math.max(c, fist)); p.rot('finB', 0, 0, -112 * Math.max(one, fist)); p.rot('finA', 0, 0, -112 * fist); };
+const hand = (p: Pose, one = 0, open = 0, fist = 0) => { const c = 1 - open, curl = (f: string, k: number) => { p.rot(f, 0, 0, -74 * k); p.rot(f + '2', 0, 0, -88 * k); }; curl('finC', Math.max(c, fist)); p.rot('thumb', 0, -30 * Math.max(c, fist), -20 * Math.max(c, fist)); curl('finB', Math.max(one, fist)); curl('finA', fist); };
 
 // ---- the organ on her back
 const FA = [13, 39, 60, 77].map(a => a * Math.PI / 180), ORD: [number, 'L' | 'R'][] = [[4, 'L'], [3, 'L'], [2, 'L'], [1, 'L'], [1, 'R'], [2, 'R'], [3, 'R'], [4, 'R']];

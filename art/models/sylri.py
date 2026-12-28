@@ -3,6 +3,7 @@ The first half of this file is the 'loft kit': hand-built surfaces (cloth, hair,
 weights that sit next to the sculpted parts of a Model. vyrel.py and korrigan.py import it from here."""
 from sculpt import *
 import sculpt as _K
+import human
 
 # =============================================================================================== loft kit
 GHOST = 200  # material id of shadow-only stand-ins: they darken what they cover and are never drawn
@@ -252,30 +253,14 @@ def make():
     bt = m.part('boots', h=.0245, mat='leather', col='#2b2130', k=.035, mirror=True, paint=lambda v: v.col.__imul__((.6 + .55 * step(0, .3, v.y))[:, None]))
     bt.capsule((.127, .66, .018), (.132, .54, .03), .083, .073, bone='legU*'); bt.capsule((.132, .52, .03), (.15, .12, -.018), .073, .05, bone='legL*'); bt.ellipsoid((.142, .4, -.008), (.057, .11, .066), bone='legL*')
     bt.ellipsoid((.152, .062, .03), (.05, .06, .1), bone='foot*'); bt.ellipsoid((.158, .04, .125), (.042, .038, .075), bone='foot*'); bt.ellipsoid((.15, .055, -.045), (.043, .055, .045), bone='foot*'); bt.plane((0, -1, 0), .004, op='clip')
-    # ---- hands: left closes round the grip, right is a loose archer's hook
-    hand_parts(m, 'handL', HL, 1, [(.085, 0), (.116, .01), (.122, .034), (.102, .052), (.08, .048)], skin=SK, glove=LEA, bone='hand.L', sc=1.16)
-    hand_parts(m, 'handR', HR, -1, [(.085, 0), (.118, .006), (.139, .022), (.143, .042), (.132, .056)], skin=SK, glove=LEA, bone='hand.R', fbone='fing.R', sc=1.16, thumb=[(.028, .012, .036), (.06, .03, .046), (.092, .045, .036), (.112, .052, .022)])
-    # ---- face: narrow, sharp, one brow permanently unimpressed
-    def skin(v):
-        warm = np.exp(-(((np.abs(v.x) - .05) / .022) ** 2 + ((v.y - 1.698) / .02) ** 2)) * .4 + np.exp(-((v.x / .014) ** 2 + ((v.y - 1.69) / .012) ** 2)) * .35; v.col[:] = mix(v.col, lin('#a0524a'), warm * (v.z > .05))
-        sock = np.exp(-(((np.abs(v.x) - .037) / .03) ** 2 + ((v.y - 1.733) / .016) ** 2)) * (v.z > .05); v.col[:] = mix(v.col, lin('#4a2a44'), .62 * sock); v.col[:] = mix(v.col, lin(SK2), np.clip(-v.nrm[:, 1] * .7, 0, .5))
-    H = m.part('face', h=.0088, mat='skin', col=SK, k=.03, bone='head', paint=skin)
-    H.ellipsoid((0, 1.765, .008), (.083, .1, .1)); H.ellipsoid((0, 1.712, .043), (.068, .082, .072)); H.ellipsoid((0, 1.755, .062), (.062, .05, .052))
-    H.capsule((.055, 1.70, .02), (.013, 1.633, .083), .025, .0165, mirror=True, k=.035, bone='jaw'); H.ellipsoid((0, 1.6275, .09), (.0175, .0155, .018), k=.028, bone='jaw')
-    H.ellipsoid((.047, 1.706, .08), (.027, .017, .021), mirror=True, k=.03); H.ellipsoid((.036, 1.675, .07), (.024, .022, .022), mirror=True, k=.035); H.capsule((.016, 1.755, .11), (.062, 1.758, .082), .011, .009, mirror=True, k=.016)
-    H.ellipsoid((.037, 1.734, .124), (.026, .0135, .022), mirror=True, op='sub', k=.014)
-    H.capsule((0, 1.75, .108), (0, 1.70, .1345), .0072, .0082, k=.012); H.sphere((0, 1.6955, .1365), .0088, k=.009); H.ellipsoid((.0088, 1.691, .1255), (.0065, .0055, .0085), mirror=True, k=.008); H.ellipsoid((0, 1.66, .099), (.028, .022, .02), k=.022)
-    # eyes: burning violet iris, slit pupil, heavy lids
-    for sg, S_ in ((1, 'L'), (-1, 'R')): m.eye('eye' + S_, (.037 * sg, 1.7335, .1048), (.0225, .0128, .0115), (0, 20 * sg, 9 * sg), [(.0022, .0068, '#0a0312', 0), (.0062, .0080, '#c9a0ff', 3.4), (.0098, .0108, '#7a35f0', 2.6), (.0112, .012, '#1d0f38', 0)], 'head', gaze=(-.004 * sg, 0), sclera=('#a898cc', .25), glint=(.0045 - .004 * sg, .0042, .0016))
-    ld = m.part('lids', h=.0058, mat='skin', col='#5c3a56', bone='lid*', mirror=True, noAO=True); ld.ellipsoid((.037, 1.7478, .104), (.0245, .0115, .0148), rot=(0, 20, 9))
-    for sg, up in ((1, .006), (-1, 0)):  # lashes, brows (left one raised), lips
-        L = lambda x, y, z: (x * sg, y, z)
-        m.sweep(f'lash{sg}', [L(.0135, 1.7345, .114), L(.024, 1.7435, .1215), L(.04, 1.7455, .1192), L(.054, 1.7425, .1065), L(.066, 1.748, .0925)], [.0012, .0028, .0034, .003, .0004], .0022, n=10, side=(0, 1, 0), sec=5, W='lid.L' if sg > 0 else 'lid.R', mat='void', col='#120a1c', cur=0)
-        m.sweep(f'brow{sg}', [L(.0125, 1.7545 + up * .4, .1225), L(.03, 1.7625 + up, .1205), L(.05, 1.7685 + up * 1.2, .106), L(.071, 1.762 + up, .083)], [.0028, .0042, .0036, .0006], .0028, n=9, side=(0, 1, 0), sec=5, W='brow.L' if sg > 0 else 'brow.R', mat='hair', col='#7f83a4', cur=0)
-    m.sweep('lipU', [(.027, 1.6630, .1035), (.015, 1.6670, .1178), (.005, 1.6700, .1248), (0, 1.6687, .1257), (-.005, 1.6700, .1248), (-.015, 1.6682, .1178), (-.031, 1.6722, .0995)], [.0006, .0034, .0046, .004, .0046, .0036, .0008], [.0012, .0044, .006, .006, .006, .0044, .0012], n=14, side=(0, 1, 0), sec=6, W='head', mat='flesh', col='#6b2f49', cur=0)
-    m.sweep('lipD', [(.026, 1.6622, .103), (.014, 1.6598, .1168), (0, 1.6580, .1215), (-.014, 1.6608, .1168), (-.030, 1.6712, .0998)], [.0006, .0044, .006, .0046, .0008], [.0012, .005, .0068, .005, .0012], n=12, side=(0, 1, 0), sec=6, W='jaw', mat='flesh', col='#80395a', cur=0)
-    m.sweep('lipLine', [(.0275, 1.6632, .1055), (.014, 1.6640, .1205), (0, 1.6638, .1262), (-.014, 1.6650, .1205), (-.032, 1.6728, .1005)], [.0004, .001, .0013, .001, .0006], .0014, n=12, side=(0, 1, 0), sec=4, W='head', mat='void', col='#1c0713', cur=0)
-    mo = m.part('mouthIn', h=.0045, mat='void', col='#180610', bone='head', noAO=True); mo.ellipsoid((0, 1.6615, .1115), (.02, .0062, .0085))
+    # ---- hands: the left one closed round the grip, the right one hooked for the string. Fingerless gloves
+    gl = human.fingerless(LEA); human.Hand(m, 'L', wr, 1.12, haft=(grip, r, .0175), morph={'male': 0, 'fingers-length-incr': .5}, skin=SK, nails='#4a3a5a', glove=gl, cut=.5)
+    human.Hand(m, 'R', wr * MX, 1.12, pose='string', palm=HR['n'], along=HR['d'], morph={'male': 0, 'fingers-length-incr': .5}, skin=SK, nails='#4a3a5a', glove=gl, own={'fing.R': (2, 3, 4, 5)}, cut=.5)
+    # ---- face: narrow, sharp, unimpressed. Eyes that hold the moon
+    def moonlit(v):
+        d = np.hypot(v.bx, (v.by - 78.0) * 1.0); v.col[:] = v.fade(v.col, lin('#cdbcff'), np.clip(1.5 - d / .55, 0, 1) * (v.bz > 9) * .8)
+    hd = human.Head(m, (0, 1.7295, .012), .985, {'male': 0, 'old': 0, 'muscle': .5, 'weight': .22, 'eye-scale-incr': .9, 'cheek-bones-incr': .9, 'chin-triangle': .6, 'eye-corner2-up': .8, 'mouth-upperlip-volume-incr': .35, 'mouth-lowerlip-volume-incr': .3, 'nose-scale-horiz-decr': .35, 'head-oval': .4, 'eyebrows-*-down': .35},
+              skin=SK, blush='#9a4a4c', shade='#4a2a44', lip='#7a3450', brow='#7f83a4', brow_w=.62, brow_tilt=.3, lash=1.1, lids='#5c3a66', liner=.9, iris='#c9a0ff', iris2='#6a2ae0', glow=1.4, slit=.55, pupil=.42, white='#b9aed2', keep=human.hairline(ears=False), paint=moonlit)
     # ---- long ears through the hood, silver cuffs on the left one
     cup = [(-1, 0), (-.7, .55), (-.25, -.3), (.35, -.3), (.8, .55), (1, 0), (.55, -1), (-.55, -1)]
     for sg, S_ in ((1, 'L'), (-1, 'R')):

@@ -1,5 +1,6 @@
 """Gorvana Emberhide - half-dragon war-chief. Reference champion: copy the structure, not the shapes."""
 from sculpt import *
+from human import Head, Hand, forged, arc
 
 SK, BEL, DK, IRON, BRZ, LEA, FUR, HORN, HAIR = '#8f3d27', '#d59a66', '#4a1f1a', '#4a4650', '#c98a3c', '#4a2c20', '#2c211f', '#3a2a28', '#1d1417'
 
@@ -40,12 +41,8 @@ def make():
     # tail follows its own bones: overlay invisible-size guides so weights hand over smoothly
     for i, (y, z, r) in enumerate([(.84, -.5, .125), (.58, -.84, .09), (.42, -1.16, .062), (.42, -1.44, .034)]): b.sphere((0, y, z), r * 1.02, bone=f'tail{i + 2}', k=.16)
 
-    # hands: chunky mitts closed around a haft
-    h = m.part('hands', h=.019, mat='scale', col='#6e2c1e', k=.03, mirror=True, bone='hand*')
-    h.ellipsoid((.805, 1.045, .06), (.07, .085, .085))
-    for i in range(4): h.tube([(.86, 1.075 - i * .028, .05 - i * .004, .026), (.885, 1.06 - i * .028, .1, .025), (.845, 1.05 - i * .028, .135, .022), (.8, 1.05 - i * .028, .12, .018)], k=.012, n=8)
-    h.tube([(.76, 1.06, .08, .03), (.765, 1.03, .13, .027), (.81, 1.02, .15, .02)], n=8)
-    for i in range(4): h.cone((.885, 1.062 - i * .028, .118), .013, .002, .02, rot=(70, 20, 0), k=0, mat='horn', col=HORN)
+    # clawed hands closed round the axes
+    for sd, sg in (('L', 1), ('R', -1)): Hand(m, sd, (sg * .79, 1.1, .05), 1.52, haft=((sg * .82, 1.025, .075), (0, .02, 1), .031), morph={'fingers-diameter-incr': .8}, skin='#7a3422', mat='scale', claws=HORN, long=.06, fat=.001, paint=lambda v: veins(v, .5, .8))
 
     # feet: three-toed talons
     f = m.part('feet', h=.026, mat='scale', col='#6e2c1e', k=.05, mirror=True, bone='foot*', paint=lambda v: v.col.__imul__(np.clip(.55 + v.y * 3.5, .55, 1)[:, None]))
@@ -54,26 +51,31 @@ def make():
     cl = m.part('claws', h=.018, mat='horn', col=HORN, mirror=True, bone='foot*')
     for dx, dz in ((-.086, .22), (0, .26), (.086, .22)): cl.tube([(.27 + dx, .062, dz - .02, .03), (.27 + dx * 1.12, .05, dz + .05, .02), (.27 + dx * 1.2, .012, dz + .095, .004)], n=7)
 
-    # head: short dragon muzzle, heavy brow, strong jaw
-    H = m.part('head', h=.0155, mat='scale', col=SK, k=.05, bone='head', paint=lambda v: (skinface(v), veins(v, .55, 2.02)))
-    def skinface(v):
-        b_ = np.clip((2.02 - v.y) * 7, 0, 1) * np.clip(v.nrm[:, 2] + .4, 0, 1); v.col[:] = v.col * (1 - b_[:, None] * .75) + lin(BEL) * b_[:, None] * .75
-        mask = np.exp(-(((np.abs(v.x) - .075) / .05) ** 2 + ((v.y - 2.105) / .034) ** 2)) * (v.z > .1); v.col[:] *= (1 - .7 * mask)[:, None]
-    H.ellipsoid((0, 2.09, .03), (.14, .155, .165)); H.ellipsoid((0, 2.055, .16), (.092, .07, .115)); H.ellipsoid((0, 2.075, .255), (.062, .045, .05)); H.ellipsoid((.095, 2.04, .1), (.055, .055, .075), mirror=True)
-    H.capsule((.035, 2.158, .2), (.125, 2.17, .1), .026, .03, mirror=True, k=.025); H.ellipsoid((.026, 2.086, .295), (.014, .009, .012), mirror=True, op='sub', k=.012); H.ellipsoid((.072, 2.108, .178), (.04, .022, .036), mirror=True, op='sub', k=.02)
-    J = m.part('jawm', h=.016, mat='scale', col=BEL, k=.04, bone='jaw'); J.ellipsoid((0, 1.985, .16), (.08, .035, .11)); J.capsule((.1, 2.03, .05), (.05, 1.975, .2), .036, .03, mirror=True); J.ellipsoid((0, 1.965, .225), (.04, .026, .03))
-    t = m.part('teeth', h=.0095, mat='bone', col='#efe2c4', noAO=True)
-    t.tube([(.058, 1.992, .235, .013), (.066, 2.03, .25, .009), (.06, 2.06, .25, .002)], mirror=True, bone='jaw', n=6)
-    for x, z in ((.03, .275), (.052, .24)): t.cone((x, 2.024, z), .001, .009, .017, mirror=True, bone='head', rnd=.001)
-    e = m.part('eyes', h=.007, mat='glow', col='#ffc23a', bone='head', noAO=True); e.ellipsoid((.073, 2.106, .168), (.026, .0145, .016), mirror=True, rot=(0, 22, -10)); 
-    pu = m.part('pupil', h=.005, mat='void', col='#140404', bone='head', noAO=True); pu.ellipsoid((.0745, 2.106, .1815), (.0055, .013, .006), mirror=True, rot=(0, 22, -10))
+    # head: a woman's bones under a dragon's hide. Smooth skin round eyes and mouth, scales everywhere else, embers in the cracks
+    HC, HK = np.array([0, 2.085, .035]), 1.30
+    def drake(V, b):
+        V = V.copy(); g = lambda cx, cy, rx, ry: np.exp(-(((np.abs(b[:, 0]) - cx) / rx) ** 2 + ((b[:, 1] - cy) / ry) ** 2)) * np.clip((b[:, 2] - 5) / 4, 0, 1)
+        V[:, 2] += .15 * g(0, 67.2, 3.8, 3.2) - .10 * g(0, 69.3, 1.1, 1.0) + .10 * g(2.6, 75.0, 2.6, .9); V[:, 0] *= 1 + .10 * g(0, 66.5, 4, 2.5) + .22 * g(0, 69.6, 2.2, 2.6); V[:, 1] += .05 * g(0, 69.2, 1.6, 1.0); return V
+    def hide(v):
+        q = np.hypot(v.bx / 1.25, v.by - 69.5); soft = np.clip((7.2 - q) / 1.8, 0, 1) * (v.bz > 7); v.mat[:] = np.where(soft > .45, MAT_ID['skin'], MAT_ID['scale']); v.col[:] = v.fade(v.col, lin(SK) * .9, 1 - soft)
+        thr = np.clip((64.5 - v.by) / 2.5, 0, 1) * (np.abs(v.bx) < 4.5) * (v.bz > 1); v.col[:] = v.fade(v.col, lin(BEL) * .8, thr * .8); war = (np.abs(np.abs(v.bx) - 3.2 - (71.5 - v.by) * .12) < .34) * (v.by < 71.6) * (v.by > 65.5) * (v.bz > 6); v.col[:] = v.fade(v.col, lin('#2a1210'), war * .85); veins(v, .45 * (1 - soft * .8), 1.9)
+    hd = Head(m, HC, HK, {'male': .06, 'old': .08, 'muscle': .9, 'weight': .42, 'cheek-bones-incr': 1, 'head-rectangular': .3, 'chin-width-incr': .35, 'chin-prominent-incr': .4, 'forehead-scale-vert-decr': 1, 'head-scale-vert-decr': .4, 'nose-scale-horiz-incr': .5, 'nose-point-up': .4, 'eyebrows-*-down': .9, 'eye-scale-incr': .75, 'eye-corner2-up': .8, 'mouth-scale-horiz-incr': .4, 'mouth-lowerlip-volume-incr': .4},
+              skin='#a04a32', lip='#4a1614', blush='#b8482a', shade='#3f1512', iris='#ffcf3a', iris2='#ff6a14', glow=1.5, slit=1, pupil=.6, liner=.95, lash=.7, lids='#3a1210', warp=drake, paint=hide); H = hd.H
+    t = m.part('teeth', h=.0085, mat='bone', col='#efe2c4', noAO=True)
+    for sg in (1, -1): a = hd.at(sg * 1.75, 65.75, -.006); t.tube([(*a, .0105), (*(a + (sg * .004, .022, .012)), .0085), (*(a + (sg * .001, .046, .008)), .002)], bone='jaw', n=6)
     # horns
     hn = m.part('horns', h=.024, mat='horn', col=HORN, bone='head', mirror=True, disp=('rings', .0045, 17), paint=lambda v: (v.col.__setitem__(slice(None), v.col + np.clip((v.z * -1 - .32) * 3.2, 0, 1)[:, None] * lin('#ff6a1a') * .55), v.em.__iadd__(np.clip((-v.z - .42) * 2.6, 0, 1))))
-    hn.tube([(.095, 2.2, .06, .058), (.2, 2.32, -.02, .054), (.3, 2.4, -.2, .042), (.33, 2.42, -.42, .026), (.29, 2.5, -.6, .005)], n=22)
-    hs = m.part('spikes', h=.015, mat='horn', col=HORN, bone='head', mirror=True); hs.tube([(.13, 2.07, .03, .024), (.2, 2.08, -.05, .017), (.24, 2.11, -.13, .003)], n=8); hs.tube([(.11, 2.0, .05, .02), (.17, 1.98, -.02, .013), (.2, 1.98, -.09, .003)], n=8)
-    for y, z, r in ((2.235, .13, .017), (2.255, .06, .02)): hs.cone((.0, y, z), r, .002, .032, rot=(-40, 0, 0), mirror=False)
+    hn.tube([(.085, 2.175, .07, .052), (.19, 2.30, -.01, .052), (.29, 2.39, -.2, .042), (.325, 2.43, -.40, .029), (.30, 2.52, -.56, .011)], n=24)
+    hs = m.part('spikes', h=.0135, mat='horn', col=HORN, bone='head', mirror=True)     # a crest along the brow and spurs on the jaw instead of a beard
+    for x, y, z, l in ((.062, 2.158, .152, .045), (.096, 2.165, .115, .055), (.118, 2.12, .055, .07)): hs.tube([(x, y - .012, z - .01, .016), (x * 1.12, y + l * .45, z - .012, .011), (x * 1.18, y + l, z - .045, .002)], n=6)
+    for x, y, z, l in ((.112, 2.03, .045, .085), (.10, 1.975, .075, .07)): hs.tube([(x - .012, y, z, .017), (x + l * .55, y + .004, z - l * .5, .012), (x + l, y + .03, z - l * 1.1, .002)], n=7)
+    cr = m.part('crest', h=.0145, mat='horn', col=HORN, bone='head', paint=lambda v: v.em.__iadd__(np.clip((v.y - 2.33) * 9, 0, 1) * .5))      # plates from the brow over the skull into the braid
+    for i, a in enumerate((22, 44, 66, 90, 114, 136)):
+        t = np.radians(a); L = (.05, .072, .09, .10, .095, .08)[i]; c, s_ = np.cos(t), np.sin(t); q = np.array([0, 2.095 + .160 * s_, .010 + .150 * c]); d = np.array([0, s_ + .1, c - 1.0]); d /= np.linalg.norm(d); cr.tube([(*(q - d * .02), .034), (*(q + d * L * .45), .026), (*(q + d * L), .004)], flat=.55, side=(1, 0, 0), n=7)
+    for sg in (1, -1):
+        for a, x, L in ((40, .05, .045), (70, .062, .055), (102, .066, .05)): t = np.radians(a); q = np.array([sg * x, 2.095 + .148 * np.sin(t), .010 + .140 * np.cos(t)]); d = np.array([sg * .35, np.sin(t), np.cos(t) - .9]); d /= np.linalg.norm(d); cr.tube([(*(q - d * .015), .026), (*(q + d * L), .004)], flat=.6, side=(1, 0, 0), n=5)
     # hair: shaved sides, thick warrior braid with ember rings
-    hr = m.part('hair', h=.022, mat='hair', col=HAIR, k=.03, disp=('strands', .009, 24)); hr.ellipsoid((0, 2.18, -.06), (.085, .09, .16), bone='head'); hr.ellipsoid((0, 2.14, -.16), (.075, .085, .075), bone='braid1')
+    hr = m.part('hair', h=.022, mat='hair', col=HAIR, k=.03, disp=('strands', .009, 24)); hr.ellipsoid((0, 2.165, -.055), (.088, .085, .15), bone='head'); hr.ellipsoid((0, 2.14, -.16), (.075, .085, .075), bone='braid1')
     pts = [(0, 2.12, -.17), (0, 2.0, -.25), (0, 1.88, -.3), (0, 1.75, -.325), (0, 1.62, -.33), (0, 1.5, -.335), (0, 1.38, -.33), (0, 1.27, -.32)]
     for i, (x, y, z) in enumerate(pts): r = .068 - i * .0045; hr.ellipsoid((.022 * (1 if i % 2 else -1), y, z), (r, .075, r * .9), bone=f'braid{min(4, i // 2 + 1)}', rot=(0, 0, 28 if i % 2 else -28))
     hr.tube([(0, 1.24, -.32, .035), (0, 1.15, -.32, .028), (.01, 1.05, -.31, .004)], bone='braid4')
@@ -88,8 +90,8 @@ def make():
     for i, (y, rx, rz, bn) in enumerate(((1.4, .262, .215, 'chest'), (1.315, .248, .2, 'spine'), (1.23, .244, .196, 'spine'), (1.15, .252, .202, 'hips'))): ab.cone((0, y, -.005), rx * .97, rx * 1.05, .05, ez=rz / rx, rnd=.01, bone=bn)
     ct = m.part('trim', h=.02, mat='gold', col=BRZ, bone='chest', rigid=True)
     ct.tube([(.3, 1.43, .1, .016), (.17, 1.42, .235, .017), (0, 1.4, .275, .02), (-.17, 1.42, .235, .017), (-.3, 1.43, .1, .016)], n=24); ct.tube([(.2, 1.75, .13, .015), (.1, 1.7, .205, .015), (0, 1.62, .25, .018), (-.1, 1.7, .205, .015), (-.2, 1.75, .13, .015)], n=22); ct.capsule((0, 1.62, .25), (0, 1.4, .275), .016, .02)
-    gg = m.part('gorget', h=.028, mat='iron', col=IRON, bone='chest', rigid=True)
-    with gg.group(): gg.cone((0, 1.8, -.01), .235, .16, .075, ez=.9, rnd=.01); gg.cone((0, 1.83, -.01), .2, .135, .12, ez=.9, op='sub')
+    gg = m.part('gorget', h=.024, mat='iron', col=IRON, bone='chest', rigid=True); gt = m.part('gorgetTrim', h=.0165, mat='gold', col=BRZ, bone='chest', rigid=True)
+    for y, r1, r2, bn in ((1.765, .262, .214, 'chest'), (1.822, .214, .186, 'neck')): gg.cone((0, y, -.005), r1, r2, .038, ez=.92, rnd=.01, bone=bn); gt.torus((0, y + .036, -.005), r2 + .006, .0145, ez=.92, bone=bn)
     gm = m.part('heart', h=.012, mat='glow', col='#ff5a14', bone='chest', rigid=True); gm.ellipsoid((0, 1.52, .272), (.036, .05, .024)); ct.torus((0, 1.52, .266), .05, .014, rot=(90, 0, 0), ez=1.3)
     # right pauldron: stacked plates with dragon spines
     pd = m.part('pauldron', h=.03, mat='iron', col=IRON, bone='clav.R', rigid=True)
@@ -108,11 +110,12 @@ def make():
     # belt, buckle, tassets, loincloth
     bl = m.part('belt', h=.026, mat='leather', col=LEA, bone='hips', rigid=True); bl.cyl((0, 1.09, -.005), .262, .055, ez=.84, rnd=.016); bl.cyl((0, 1.09, -.005), .272, .012, ez=.84)
     bu = m.part('buckle', h=.015, mat='gold', col=BRZ, bone='hips', rigid=True); bu.ellipsoid((0, 1.09, .222), (.085, .075, .035)); bu.tube([(.06, 1.13, .235, .018), (.12, 1.17, .225, .013), (.14, 1.22, .2, .003)], mirror=True, n=8); bu.ellipsoid((.03, 1.1, .255), (.016, .012, .02), mirror=True, op='sub'); [bu.sphere((.262 * np.sin(a), 1.09, .222 * np.cos(a)), .021) for a in np.radians([50, 85, 120, 240, 275, 310])]
-    ts = m.part('tassets', h=.032, mat='iron', col=IRON, bone='legU*', mirror=True, rigid=True)
-    for i, y in enumerate((.93, .82, .71)):
-        with ts.group(): ts.capsule((.2, y + .1, 0), (.232, y - .08, .02), .205 + i * .008, .2 + i * .008, shell=.026); ts.plane((0, 1, 0), (0, y + .075, 0), op='clip'); ts.plane((0, -1, 0), (0, y - .055, 0), op='clip'); ts.plane((-1, 0, -.35), (.215, 0, .02), op='clip')
-    tt = m.part('tassetTrim', h=.017, mat='gold', col=BRZ, bone='legU*', mirror=True, rigid=True)
-    with tt.group(): tt.capsule((.2, .81, 0), (.232, .63, .02), .226, .221, shell=.034); tt.plane((0, 1, 0), (0, .678, 0), op='clip'); tt.plane((0, -1, 0), (0, .642, 0), op='clip'); tt.plane((-1, 0, -.35), (.215, 0, .02), op='clip')
+    # thighs: three lames that flare one over the other, each with a bronze lip, pointed at the bottom
+    ts = m.part('tassets', h=.029, mat='iron', col=IRON, bone='legU*', mirror=True, rigid=True); tt = m.part('tassetTrim', h=.0165, mat='gold', col=BRZ, bone='legU*', mirror=True, rigid=True); cut = lambda q: (q.plane((-1, 0, -.35), (.205, 0, .02), op='clip'), q.plane((0, 1, 0), (0, 1.02, 0), op='clip'))
+    for i, (y0, y1, r) in enumerate(((1.02, .885, .190), (.915, .785, .205), (.815, .665, .221))):
+        ax_ = np.array([.045, -.42, .02]); ax_ /= np.linalg.norm(ax_); c = np.array([.198 + .010 * i, (y0 + y1) / 2, .008 * i]); L = (y0 - y1) / 2; M_ = np.column_stack([np.cross(-ax_, [0, 0, 1.]) / np.linalg.norm(np.cross(-ax_, [0, 0, 1.])), -ax_, [0, 0, 1.]])
+        with ts.group(): ts.cone(c, r + .022, r - .004, L, R=M_, rnd=.012); ts.cone(c, r - .030, r - .054, L * 1.4, R=M_, op="sub", rnd=.004); cut(ts)
+        with tt.group(): tt._add('torus', [r + .020, .0155, 1, 1], c + ax_ * L * .96, R=M_); cut(tt)
     lo = m.part('loin', h=.024, mat='cloth', col='#7a1f1a', k=.02, paint=lambda v: v.col.__setitem__(slice(None), np.where((np.abs(np.abs(v.x) - .085) < .012)[:, None] | (v.y < .5)[:, None] & (v.y > .47)[:, None], lin(BRZ) * .8, v.col)))
     for s, bn in ((1, 'loinF'), (-1, 'loinB')): lo.box((0, .87, .215 * s), (.105, .13, .011), bone=bn, rot=(-7 * s, 0, 0)); lo.extrude([(-.11, .2), (.11, .2), (.1, -.1), (.04, -.17), (0, -.12), (-.05, -.19), (-.1, -.08)], .011, at=(0, .58, .25 * s), bone=bn + '2', rot=(-5 * s, 0, 0))
     # bracers and greaves
@@ -120,7 +123,7 @@ def make():
     bs = m.part('bracerSpikes', h=.017, mat='horn', col=HORN, bone='armL*', mirror=True, rigid=True); [bs.tube([(.79 + .02 * i, 1.24 + .06 * i, 0, .022), (.88 + .03 * i, 1.25 + .1 * i, -.02, .014), (.93 + .04 * i, 1.29 + .12 * i, -.04, .003)], n=7) for i in range(2)]
     gr = m.part('greaves', h=.028, mat='iron', col=IRON, bone='legL*', mirror=True, rigid=True)
     with gr.group(): gr.capsule((.25, .5, .05), (.27, .19, -.02), .148, .1, shell=.03); gr.plane((0, 0, -1), .035, op='clip'); gr.plane((0, 1, 0), .5, op='clip'); gr.plane((0, -1, 0), -.2, op='clip')
-    gr.ellipsoid((.25, .56, .125), (.085, .1, .06)); gr.tube([(.25, .6, .17, .02), (.25, .66, .21, .012), (.25, .7, .22, .003)], n=6, mat='horn', col=HORN)
+    kn = m.part('knees', h=.0235, mat='iron', col=IRON, bone='legL*', mirror=True, rigid=True); kn.ellipsoid((.25, .565, .125), (.108, .118, .085), disp=('dents', .004, 8)); kn.tube([(.25, .60, .195, .03), (.25, .665, .235, .02), (.25, .72, .245, .004)], n=7, mat='horn', col=HORN); gt.torus((.25, .478, .052), .142, .0165, ez=1, bone='legL*', mirror=True)
 
     # wings: small, scarred, half folded
     w = m.part('wingArm', h=.026, mat='scale', col=DK, k=.03, mirror=True); w.tube([(.15, 1.7, -.2, .055), (.3, 1.92, -.36, .042), (.52, 2.08, -.42, .034)], bone='wing*', n=10); w.tube([(.52, 2.08, -.42, .034), (.7, 1.8, -.51, .026), (.82, 1.43, -.56, .012)], bone='wingB*', n=10); w.tube([(.52, 2.08, -.42, .03), (.56, 1.7, -.53, .024), (.58, 1.32, -.6, .012)], bone='wingB*', n=10); w.tube([(.52, 2.08, -.42, .028), (.4, 1.68, -.51, .022), (.36, 1.36, -.55, .012)], bone='wingB*', n=10)
@@ -132,10 +135,10 @@ def make():
     td = m.part('spade', h=.02, mat='horn', col='#5a2418', bone='tail5', rigid=True, paint=lambda v: v.em.__iadd__(np.clip((-v.z - 1.6) * 5, 0, 1) * 1.3)); td.extrude([(0, .1), (.05, .02), (.15, -.1), (.07, -.1), (0, -.3), (-.07, -.1), (-.15, -.1), (-.05, .02)], .03, at=(0, .42, -1.46), rot=(90, 0, 0), bevel=.45)
 
     # twin axes: molten-edged bearded blades, haft along +Z (forward) out of the fist
-    hf = m.part('haft', h=.022, mat='wood', col='#3b2417', bone='axe*', mirror=True, rigid=True); hf.tube([(.82, 1.02, -.34, .024), (.82, 1.03, .1, .026), (.82, 1.02, .74, .027)], n=14); hf.tube([(.82, 1.02, -.12, .031), (.82, 1.03, .2, .031)], n=6, mat='leather', col='#5a3020')
-    ab = m.part('axeIron', h=.02, mat='steel', col='#6d6a78', bone='axe*', mirror=True, rigid=True)
-    def edge(v): d = np.clip((1.02 - v.y - .27) * 14, 0, 1); v.col[:] = v.col * (1 - d[:, None]) + lin('#ff8a2a') * d[:, None]; v.em[:] += d * 2.6
-    ab.paint = edge
-    ab.extrude([(-.13, .0), (.1, .0), (.115, -.1), (.27, -.245), (.2, -.335), (.02, -.375), (-.19, -.33), (-.3, -.2), (-.17, -.12)], .034, at=(.82, 1.02, .62), rot=(0, -90, 0), bevel=.28, ridge=.011); ab.extrude([(-.06, 0), (.06, 0), (.03, .1), (0, .24), (-.05, .1)], .026, at=(.82, 1.03, .62), rot=(0, -90, 0), bevel=.35)
-    ag = m.part('axeGold', h=.0175, mat='gold', col=BRZ, bone='axe*', mirror=True, rigid=True); ag.box((.82, 1.02, .62), (.042, .05, .1), rnd=.012); ag.sphere((.82, 1.02, -.36), .04); ag.cone((.82, 1.02, .8), .032, .006, .06, rot=(90, 0, 0)); [ag.torus((.82, 1.025, z), .031, .009, rot=(90, 0, 0)) for z in (.22, .46)]
+    hf = m.part('haft', h=.022, hidden=True, mat='wood', col='#3b2417', bone='axe*', mirror=True, rigid=True); hf.tube([(.82, 1.02, -.34, .024), (.82, 1.03, .1, .026), (.82, 1.02, .74, .027)], n=14); hf.tube([(.82, 1.02, -.12, .031), (.82, 1.03, .2, .031)], n=6, mat='leather', col='#5a3020')
+    # bearded crescents, the edge still white from the forge; a spike on the back
+    AR = np.column_stack([(0, 0, 1.), (0, -1., 0), (1., 0, 0)]); cres = arc(-.02, .10, .305, 152, 28, 14, .29)
+    forged(m, 'axeBlade', [(.095, .02), (.135, .10), (.225, .165), cres[-1]] + cres[::-1][1:] + [(-.235, .135), (-.115, .085), (-.095, .02)], set(range(3, 3 + 14)), .026, .062, (.82, 1.02, .62), AR, 'axe*', col='#5d5a69', glow=('#ff9a3c', 2.6), mirror=True, thin=lambda x, y: 1.25 - y * 1.6)
+    forged(m, 'axeSpike', [(-.055, -.01), (-.02, -.12), (.005, -.235), (.035, -.115), (.055, -.01)], {0, 1, 2, 3}, .021, .024, (.82, 1.02, .62), AR, 'axe*', col='#5d5a69', mirror=True)
+    ag = m.part('axeGold', h=.0175, hidden=True, mat='gold', col=BRZ, bone='axe*', mirror=True, rigid=True); ag.box((.82, 1.02, .62), (.042, .05, .1), rnd=.012); ag.sphere((.82, 1.02, -.36), .04); ag.cone((.82, 1.02, .8), .032, .006, .06, rot=(90, 0, 0)); [ag.torus((.82, 1.025, z), .031, .009, rot=(90, 0, 0)) for z in (.22, .46)]
     return m

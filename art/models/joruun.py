@@ -2,6 +2,7 @@
 Beard and hair are one thundercloud. His gauntlets are carved like dice: the right one shows six, the left one shows one (his luck).
 Lightning tattoos and cloud veins are cut out of an inflated copy of the skin / cloud, so they bend exactly like what they sit on."""
 from sculpt import *
+from human import Head, Hand
 
 SKIN, SKD, SKL = '#56749a', '#28335a', '#8db0cc'
 STORM, STORMD, STORML = '#2b3764', '#080b1c', '#7b93d6'
@@ -96,27 +97,14 @@ def make():
     an = m.part('ankle', h=.042, mat='iron', col=IRON, bone='legL*', mirror=True, rigid=True, paint=dull(.35)); an.cone((.33, .245, -.015), .142, .155, .055, rnd=.016)
     ch = m.part('chain', h=.02, mat='iron', col='#50545f', bone='legL.R', rigid=True); ch.torus((-.475, .205, .03), .038, .015, rot=(0, 30, 90)); ch.torus((-.485, .125, .05), .036, .0145, rot=(90, 20, 0), ez=1.25)
 
-    # ------------------------------------------------------------ head: big jovial face, broad nose, gap-toothed grin with one gold tooth
-    def face(v):
-        x, y, z = v.x / HS, HC[1] + (v.y - HC[1]) / HS, HC[2] + (v.z - HC[2]) / HS; skin(v); g = lambda cx, cy, sx, sy, a: (a * np.exp(-(((np.abs(x) - cx) / sx) ** 2 + ((y - cy) / sy) ** 2)) * (z > .16))[:, None]
-        for q, col in ((g(0, 2.306, .055, .036, .6) * (z > .3)[:, None], '#8d5f7c'), (g(.1, 2.294, .034, .028, .42), '#845c80'), (g(.068, 2.356, .046, .034, .72), '#1e2547'), (g(0, 2.225, .1, .03, .5), '#4a3558')): v.col[:] = v.col * (1 - q) + lin(col) * q
-    H = zoom(m.part('head', h=.0205, mat='skin', col=SKIN, k=.045, bone='head', paint=face), HS, HC)
-    H.ellipsoid((0, 2.355, .11), (.158, .165, .17)); H.ellipsoid((0, 2.255, .17), (.135, .088, .125)); H.ellipsoid((.088, 2.306, .236), (.056, .038, .049), mirror=True, k=.016); H.capsule((.028, 2.4, .282), (.135, 2.4, .2), .026, .029, mirror=True, k=.02)
-    H.ellipsoid((.069, 2.352, .293), (.044, .03, .034), mirror=True, op='sub', k=.015); H.ellipsoid((.08, 2.309, .25), (.044, .026, .036), mirror=True, k=.014); H.capsule((0, 2.385, .275), (0, 2.32, .33), .024, .036, k=.02); H.ellipsoid((0, 2.311, .35), (.05, .041, .046), k=.016); H.ellipsoid((.043, 2.302, .32), (.026, .025, .029), mirror=True, k=.01)
-    H.ellipsoid((.172, 2.335, .1), (.031, .066, .05), mirror=True, rot=(-12, -24, -10), k=.018); H.ellipsoid((.192, 2.338, .12), (.015, .038, .026), mirror=True, rot=(-12, -24, -10), op='sub', k=.012)
-    grin = [(-.094, .026), (-.05, .009), (0, .004), (.05, .009), (.094, .026), (.078, -.012), (.045, -.036), (0, -.045), (-.045, -.036), (-.078, -.012)]; H.extrude(grin, .09, at=(0, 2.222, .32), curve=40, op='sub', k=.01)
-    J = zoom(m.part('jawm', h=.0188, mat='skin', col=SKIN, k=.03, bone='jaw', paint=face), HS, HC); J.ellipsoid((0, 2.148, .18), (.115, .048, .112)); J.tube([(-.084, 2.21, .225, .016), (-.045, 2.183, .278, .018), (0, 2.174, .292, .019), (.045, 2.183, .278, .018), (.084, 2.21, .225, .016)], k=.02, n=12)
-    mo = zoom(m.part('mouth', h=.028, mat='flesh', col='#1c0812', bone='head', noAO=True), HS, HC); mo.ellipsoid((0, 2.212, .2), (.1, .055, .055)); to = zoom(m.part('tongue', h=.02, mat='flesh', col='#6d2c46', bone='jaw', noAO=True), HS, HC); to.ellipsoid((.008, 2.19, .245), (.046, .015, .04))
-    te = zoom(m.part('teeth', h=.0106, mat='bone', col='#d8cdb0', noAO=True, bone='head', rigid=True), HS, HC); gt = zoom(m.part('goldtooth', h=.0098, mat='gold', col='#d89a34', noAO=True, bone='head', rigid=True), HS, HC)
-    for x, w, P in ((-.066, .0115, te), (-.041, .0125, te), (-.0135, .0145, gt), (.017, .0145, te), (.061, .012, te)): P.box((x, 2.2175 + 2.4 * x * x, .296 - x * x * 8), (w * .86, .0135, .008), rnd=.004, rot=(0, x * 330, -x * 160))
-    for x in (-.03, .0, .031): te.box((x, 2.188 + 2 * x * x, .28 - x * x * 7), (.013, .008, .008), rnd=.004, rot=(0, x * 330, 0), bone='jaw')
-    ey = zoom(m.part('eyes', h=.0155, mat='eye', col='#c3ccd4', mirror=True, bone='eye*', noAO=True), HS, HC); ey.sphere((.068, 2.35, .255), .0345)
-    ir = zoom(m.part('iris', h=.0095, mat='eye', em=.55, col='#e2a32a', mirror=True, bone='eye*', noAO=True, rigid=True), HS, HC); ir.ellipsoid((.0655, 2.346, .283), (.0205, .0205, .009))
-    pu = zoom(m.part('pupil', h=.0078, mat='void', col='#07070d', mirror=True, bone='eye*', noAO=True, rigid=True), HS, HC); pu.ellipsoid((.065, 2.346, .2893), (.0132, .0138, .006))
-    gl = zoom(m.part('glint', h=.0052, mat='glow', col='#ffffff', bone='eye.L', noAO=True, rigid=True), HS, HC); gl.sphere((.0742, 2.356, .2935), .0048); gl.sphere((-.0588, 2.356, .2935), .0048, bone='eye.R')
-    ld = zoom(m.part('lids', h=.0135, mat='skin', col='#3d5480', mirror=True, bone='lid*', rigid=True, noAO=True), HS, HC)
-    with ld.group(): ld.sphere((.068, 2.35, .255), .0415, shell=.014); ld.plane((-.16, -.86, .5), (.068, 2.347, .255), op='clip'); ld.plane((0, 0, -1), (0, 0, .24), op='clip')
-    er = zoom(m.part('earring', h=.011, mat='gold', col='#c88a3a', bone='head', rigid=True), HS, HC); er.torus((-.186, 2.262, .115), .024, .0085, rot=(90, 60, 0))
+    # ------------------------------------------------------------ head: heavy brow, square jaw, the patience of weather. Lightning lives behind his eyes
+    FK = 1.86; FC = np.array([0, 2.352, .112])
+    def thunder(v):
+        skin(v); v.col[:] = v.fade(v.col, lin('#8d5f7c'), .34 * np.exp(-((v.bx / 1.5) ** 2 + ((v.by - 69) / 1.0) ** 2)) * (v.bz > 9)); v.col[:] = v.fade(v.col, lin('#1e2547'), .62 * np.exp(-(((np.abs(v.bx) - 3.0) / 1.9) ** 2 + ((v.by - 72.9) / 1.15) ** 2)) * (v.bz > 9)); v.col[:] = v.fade(v.col, lin('#33406a'), v.lips * .7)
+    hd = Head(m, FC, FK, {'male': 1, 'old': .3, 'muscle': 1, 'weight': .55, 'race': {'african': .4, 'asian': .15, 'caucasian': .45}, 'head-rectangular': .6, 'chin-jaw-drop-incr': .5, 'chin-width-incr': .9, 'chin-prominent-incr': .5, 'eyebrows-*-down': .8, 'nose-scale-horiz-incr': .3, 'nose-hump-incr': .4, 'eye-scale-incr': .55, 'cheek-bones-incr': .6},
+              skin=SKIN, blush='#5f6f9a', shade='#28335a', lip='#3d4a72', iris='#ffd45a', iris2='#d8781a', glow=2.2, pupil=.3, white='#9fb0c4', liner=.8, brow='#4a5488', brow_w=1.55, brow_tilt=.45, paint=thunder, bones={'brow': 'brow'}, keep=lambda c: ~((c[:, 1] > 84.) | (c[:, 2] < 1.5) & (c[:, 1] > 69)))
+    for S_, (c_, r_) in zip('LR', hd.eyes): m.place('eye.' + S_, c_); m.place('lid.' + S_, c_)
+    er = zoom(m.part('earring', h=.011, mat='gold', col='#c88a3a', bone='head', rigid=True), HS, HC); er.torus((-.160, 2.268, .102), .024, .0085, rot=(90, 60, 0))
 
     # ------------------------------------------------------------ the thundercloud: lists of puffs, meshed as cloud and again (inflated) for the veins
     G = {'mantle': [], 'hair': [], 'beard': [], 'mane': [], 'locks': []}   # mane and locks swing free, so they must not cull the skin behind them
@@ -139,8 +127,9 @@ def make():
         up = v.nrm[:, 1]; t = np.clip(up * .6 + .4 + v.cur * .25, 0, 1) ** 1.5; v.col[:] = lin(STORMD) * (1 - t[:, None]) + lin(STORM) * t[:, None]; hi = np.clip(v.cur * .8 + up * .75 - .62, 0, 1)[:, None] * .75; v.col[:] = v.col * (1 - hi) + lin(STORML) * hi
         n = np.sin(v.x * 4.3 + 1.1) * np.sin(v.y * 5.1 + 2.3 * np.sin(v.z * 3.1)) + .4 * np.sin(v.z * 7.7 + v.x * 6); w = (np.clip(-v.cur * 1.9 - .2, 0, 1) * np.clip(n * 1.8 - .1, 0, 1))[:, None]; v.col[:] = v.col * (1 - w) + lin('#8f86ff') * w; v.em[:] += w[:, 0] * 1.1
     for g, h in (('mantle', .049), ('hair', .044), ('beard', .042), ('mane', .046), ('locks', .043)): cloud(m.part(g, h=h, noAO=g in ('mane', 'locks'), mat='void', col=STORM, paint=storm), g)
-    ms = zoom(m.part('moustache', h=.0185, mat='void', col='#3c4770', bone='head', mirror=True, noAO=True, k=.012, paint=lambda v: v.col.__imul__((.45 + 1.1 * np.clip(v.nrm[:, 1] * .7 + .35, 0, 1))[:, None])), HS, HC); ms.tube([(.012, 2.268, .365, .014), (.045, 2.263, .352, .0215), (.088, 2.258, .305, .019), (.124, 2.268, .262, .0135), (.146, 2.292, .245, .008)], n=12); ms.sphere((.052, 2.272, .355), .018); ms.sphere((.092, 2.268, .31), .016)
-    bw = zoom(m.part('brows', h=.0178, mat='void', col='#3c4770', bone='brow*', mirror=True, noAO=True, k=.02, paint=lambda v: v.col.__imul__((.4 + 1.2 * np.clip(v.nrm[:, 1], 0, 1))[:, None])), HS, HC); bw.tube([(.026, 2.404, .306, .016), (.06, 2.418, .3, .021), (.105, 2.42, .268, .019), (.146, 2.402, .222, .012)], n=10); [bw.sphere(c, r) for c, r in (((.05, 2.426, .302), .02), ((.094, 2.431, .278), .021), ((.126, 2.42, .247), .017))]
+    ms = m.part('moustache', h=.021, mat='void', col='#3c4770', bone='head', noAO=True, k=.014, paint=lambda v: v.col.__imul__((.45 + 1.1 * np.clip(v.nrm[:, 1] * .7 + .35, 0, 1))[:, None]))
+    for sg in (1, -1):
+        P = hd.line([(sg * .35, 67.5), (sg * 1.7, 67.3), (sg * 3.1, 66.2), (sg * 3.9, 64.3), (sg * 4.1, 62.6)], .012, 8); r_ = np.interp(np.linspace(0, 1, 9), [0, .3, .7, 1], [.020, .031, .030, .014]); ms.tube(np.column_stack([P, r_]), n=14); [ms.sphere(P[i] + (0, .008, .010), r_[i] * 1.08) for i in (2, 4, 6)]
     glow = dict(h=.0248, mat='skin', col='#ffd968', noAO=True, em=1.5)
     def veins(g, *spots):
         cv = m.part('vein' + g, **glow)
@@ -164,21 +153,23 @@ def make():
     GC, rot, GR = np.array([1.09, .735, .13]), (-14, 0, 19), rotm((-14, 0, 19)); g = lambda x, y, z: tuple(GC + GR @ np.array([x, y, z], float))
     def rock(v):
         n = np.sin(v.x * 21 + 3 * np.sin(v.y * 13)) * np.cos(v.z * 19 + 2 * np.sin(v.x * 11)); v.col[:] *= (1 + .2 * n)[:, None]; e = np.clip(v.cur * 1.5 - .1, 0, 1)[:, None] * .4; v.col[:] = v.col * (1 - e) + lin('#737c92') * e; v.col[:] *= (.45 + .55 * np.clip((v.nrm[:, 1] + 1) * .8, 0, 1))[:, None]
-    gs = m.part('gaunt', h=.046, mat='stone', col=STONE, bone='hand*', mirror=True, rigid=True, paint=rock); gs.box(g(0, 0, 0), (.212, .2, .238), rnd=.045, rot=rot)
-    for i in range(4): z = -.183 + .122 * i; gs.box(g(.02, -.225, z), (.13, .085, .053), rnd=.028, rot=rot)
-    gs.capsule(g(-.1, .07, .235), g(-.15, -.09, .285), .072, .064); gs.capsule(g(-.15, -.09, .285), g(-.065, -.14, .295), .064, .054)
-    gi = m.part('gauntIron', h=.0505, mat='iron', col=IRON, bone='hand*', mirror=True, rigid=True, paint=dull(.35))
-    gi.box(g(0, .155, 0), (.24, .038, .266), rnd=.016, rot=rot); gi.box(g(.02, -.125, 0), (.226, .034, .266), rnd=.016, rot=rot); gi.box(g(.035, -.318, 0), (.08, .034, .24), rnd=.016, rot=rot); [gi.cone(g(.035, -.37, -.183 + .122 * i), .02, .05, .032, rot=rot, rnd=.008) for i in range(4)]
-    for sx, sz in ((1, 1), (1, -1), (-1, -1)): gi.box(g(.216 * sx, .015, .242 * sz), (.036, .15, .036), rnd=.014, rot=rot)
+    def fist(v):
+        rock(v); w = np.clip((.40 - v.ao) * 5, 0, 1) * (v.finger > 0); v.col[:] = v.fade(v.col, lin('#ffc83c'), w) if hasattr(v, 'fade') else v.col * (1 - w[:, None]) + lin('#ffc83c') * w[:, None]; v.em[:] += w * 1.6                        # lightning between the fingers
+    gs = m.part('gaunt', h=.040, mat='stone', col=STONE, bone='hand*', mirror=True, rigid=True, paint=rock); gs.box(g(.165, .035, 0), (.058, .135, .165), rnd=.036, rot=rot)                                                          # a die laid on the back of each hand
+    gi = m.part('gauntIron', h=.036, mat='iron', col=IRON, bone='hand*', mirror=True, rigid=True, paint=dull(.35)); gi.box(g(.150, .185, 0), (.075, .028, .185), rnd=.014, rot=rot); gi.box(g(.150, -.115, 0), (.075, .028, .185), rnd=.014, rot=rot); [gi.box(g(.158, .035, .182 * q), (.066, .15, .026), rnd=.012, rot=rot) for q in (1, -1)]
+    for sg, S_ in ((1, 'L'), (-1, 'R')):
+        M3 = np.array([sg, 1, 1.]); h_ = Hand(m, S_, np.array(g(-.01, .235, 0)) * M3, 3.35, pose='fist', palm=-GR[:, 0] * M3, along=-GR[:, 1] * M3, skin=STONE, mat='stone', paint=fist, morph={'fingers-diameter-incr': 1, 'muscle': 1}, fat=.004, cut=.2, name='fist')
+        if sg > 0:
+            for i in (2, 3, 4, 5): A_, B_, u_, t_ = h_.bone(i, 1); d_ = -GR[:, 1]; gi.sphere(A_ + d_ * .016 + u_ * .018, .062); gi.tube([(*(A_ + d_ * .05 + u_ * .016), .042), (*(A_ + d_ * .135 + u_ * .012), .008)], n=4)     # iron on every knuckle
     gi.cone(g(-.005, .31, 0), .15, .212, .125, rot=rot, rnd=.014)
     def patina(v): n = np.sin(v.x * 31) * np.sin(v.y * 27 + 2 * np.sin(v.z * 17)) * .5 + .5; w = np.clip(.3 + n * .5 - v.cur * 1.9 - np.clip(v.nrm[:, 1], 0, 1) * .3, 0, .82)[:, None]; v.col[:] = v.col * (1 - w) + lin(VERD) * w; v.mat[w[:, 0] > .42] = MAT_ID['stone']  # verdigris is dull, bare bronze shines
     gb = m.part('gauntTrim', h=.042, mat='gold', col=BRZ, bone='hand*', mirror=True, rigid=True, paint=patina); gb.torus(g(-.005, .435, 0), .205, .028, rot=rot); gb.torus(g(-.005, .205, 0), .155, .025, rot=rot); [gb.sphere(g(.198 * np.sin(a), .325, .198 * np.cos(a)), .03) for a in np.radians((60, 120, 0, 180))]
     pp = m.part('pips', h=.026, mat='glow', col='#a8863a', noAO=True, rigid=True)
     def pips(s, n, side):
         for u, w in {1: [(0, 0)], 2: [(-1, 1), (1, -1)], 3: [(-1, 1), (0, 0), (1, -1)], 6: [(-1, 1), (-1, 0), (-1, -1), (1, 1), (1, 0), (1, -1)]}[n]:
-            r = .055 if n == 1 else .036; c = g(.216, .015 + u * .066, w * .1) if side == 'x' else g(w * .098, .015 + u * .064, -.244)
+            r = .055 if n == 1 else .036; c = g(.226, .035 + u * .066, w * .1)
             pp._add('ellipsoid', (r, r, r * .55), (c[0] * s, c[1], c[2]), R=np.diag([s, 1, 1]) @ GR @ (rotm((0, 90, 0)) if side == 'x' else np.eye(3)), bone='hand.L' if s > 0 else 'hand.R')
-    pips(1, 1, 'x'); pips(-1, 6, 'x'); pips(1, 2, 'z'); pips(-1, 3, 'z')
+    pips(1, 1, 'x'); pips(-1, 6, 'x')
     hn = m.part('anvilhorn', h=.034, mat='iron', col=IRON, bone='hand.R', rigid=True); mx = lambda x, y, z: tuple(np.array(g(x, y, z)) * [-1, 1, 1]); [hn.tube([(*mx(.22, .16, z), .056), (*mx(.34, .2, z * 1.1), .042), (*mx(.46, .3, z * 1.2), .008)], n=7) for z in (-.14, .14)]
     ac = m.part('arcs', h=.0245, mat='glow', col='#e8d48c', mirror=True, bone='arc*', noAO=True, rigid=True); [ac.tube([(*g(*p), r) for p, r in zip(P, (.015, .018, .018, .018, .014))], n=4) for P in (((.24, .2, -.3), (.36, .08, -.2), (.27, -.04, -.1), (.38, -.16, .02), (.24, -.34, .06)), ((.14, -.42, .1), (.05, -.38, .28), (-.02, -.26, .22), (-.1, -.2, .38), (-.02, .04, .33)))]
 

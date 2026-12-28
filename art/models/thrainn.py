@@ -2,6 +2,7 @@
 Horn points to his left, hammer and gauntlet on the right. Bones `cup` and `pour` (tankard, ale stream) belong to the taunt."""
 from sculpt import *
 from extra import *
+from human import Head, Hand, gauntlet
 
 SKIN, LINEN, LEA, STRAP, WOOL, IRON, STONE, BRZ, HAIR, HAIR2, CY = '#b27757', '#85765b', '#5c3a22', '#38241a', '#48423d', '#3b3e47', '#5a5f68', '#a37c3a', '#6d2d1a', '#944a2b', '#25a8c4'
 
@@ -52,12 +53,8 @@ def make():
         v.col[:] = fade(v.col, lin('#2a201c'), np.clip(nz(v, 13, 3) * 2 - 1.15, 0, .55) * (v.x > .5))                                           # soot up to the elbow
     s = m.part('skin', h=.027, mat='skin', col=SKIN, k=.04, paint=flesh)
     s.capsule((0, 1.06, .0), (0, 1.2, .09), .135, .125, bone='neck'); s.capsule((.585, .85, -.03), (.738, .605, .052), .1, .074, bone='armL*', mirror=True); s.ellipsoid((.645, .765, -.002), (.106, .15, .108), rot=(-12, 0, 31), bone='armL.L')
-    def fist(q, sd, c=1., **o):   # closed round a haft that runs along Z through the grip point
-        G = np.array([.775, .52, .085]); P = lambda x, y, z, r: (sd * (G[0] + (x - G[0]) * c), G[1] + (y - G[1]) * c, G[2] + (z - G[2]) * c, r * c); S = '.L' if sd > 0 else '.R'
-        e = P(.803, .565, .078, 1); q.ellipsoid(e[:3], (.05 * c, .068 * c, .08 * c), bone='hand' + S, **o)
-        for i, z in enumerate((.142, .104, .066, .030)): f = 1 - .07 * (i == 3); q.tube([P(.838, .54, z, .027 * f), P(.853, .492, z, .0285 * f), P(.812, .452, z, .027 * f), P(.758, .462, z, .024 * f), P(.737, .497, z, .02 * f)], bone=('index' if i == 0 else 'fing') + S, k=.008, n=9, **o)
-        q.tube([P(.785, .588, .13, .031), P(.744, .578, .165, .03), P(.72, .542, .168, .027), P(.722, .503, .152, .021)], bone='thumb' + S, k=.012, n=8, **o); g = P(.778, .515, .088, 1); q.ellipsoid(g[:3], (.036 * c, .042 * c, .062 * c), bone='hand' + S, k=.004, **o)
-    h = m.part('fist', h=.0185, mat='skin', col='#a86c4d', k=.02, paint=flesh); fist(h, 1)
+    def soot(v): v.col[:] = fade(v.col, lin('#2a201c'), np.clip(nz(v, 13, 3) * 2 - 1.0, 0, .6) + .35 * np.clip((v.hx - .11) * 14, 0, 1))
+    Hand(m, 'L', (.745, .59, .06), 1.68, haft=((.775, .52, .10), (0, 0, 1), .038), morph={'fingers-diameter-incr': 1, 'old': .4}, skin='#a86c4d', nails='#8a6a54', paint=soot, cut=.6)
 
     # ---- linen shirt, sleeves rolled; wool breeches
     dU = np.array([.215, -.21, -.01])
@@ -107,17 +104,8 @@ def make():
         so = sum(np.exp(-((x + .052 - .025 * i - .12 * z) / .0085) ** 2) * np.clip((z + .035) * 40, 0, 1) * np.clip((.075 - .012 * abs(i - 1.4) - z) * 30, 0, 1) for i in range(4)) + 1.1 * np.exp(-((x + .02) ** 2 + (z + .055) ** 2) / .027 ** 2)   # a sooty hand, dragged over the scalp
         so = so * (y > .06) + .8 * np.exp(-((x + .062) ** 2 + (y + .008) ** 2) / .02 ** 2) * (z > .03); v.col[:] = fade(v.col, lin('#1e1816'), np.clip(so * (.35 + .7 * n), 0, .82))
         v.col[:] = fade(v.col, lin('#d9a184'), np.clip(y - .1, 0, .03) * 9 * (1 - np.clip(so, 0, 1)))
-    H, F = human_face(m, HC, HK, skin=SKIN, lip='#8c4b3c', iris='#4c93a0', brow=HAIR, nose=1.52, ridge=1.35, eye=1.04, smile=-.25, frown=.55, lid='lid*', browb='brow*', jaw='jaw', blush='#a8452f', paint=crown, h=.0144)
-    for i in range(3): F['brows'].tube([(*H(.010 + .025 * i, .043 - .003 * i, .122 - .010 * i), .014), (*H(.026 + .030 * i, .057 - .007 * i, .138 - .017 * i), .0155), (*H(.05 + .036 * i, .067 - .018 * i, .138 - .025 * i), .004)], bone='brow*', n=6)
-    fc = F['face']; fc.ellipsoid((.148, 1.288, .108), (.026, .054, .038), rot=(8, -22, -14), mirror=True, k=.02); fc.ellipsoid((.168, 1.292, .118), (.014, .034, .02), rot=(8, -22, -14), mirror=True, op='sub', k=.01)
-    mw = m.part('maw', h=.0105, mat='void', col='#1c0706', bone='head', noAO=True); mw.ellipsoid((0, 1.186, .272), (.046, .022, .03)); mw.box((0, 1.2, .296), (.03, .008, .006), rnd=.004, mat='bone', col='#c9b48c')
-    # loupe on its strap: left eye
-    sk = (np.array([0, 1.3276, .1162]), np.array([.1352, .163, .1587])); lp = m.part('loupeStrap', h=.0175, mat='leather', col=STRAP, bone='head', rigid=True); rope(lp, rim(*sk, unit((.16, 1, -.22)), (.05, 1.34, .24), N=30, off=.007), .0085, flat=1.9, side=(0, 1, 0))
-    lo = m.part('loupe', h=.0115, mat='gold', col=BRZ, bone='loupe', rigid=True, paint=oldgold); E = np.array([.053, 1.308, .292]); Mz = ax((.1, 0, 1), (0, 1, 0))
-    with lo.group(): lo.cyl(E, .043, .034, R=Mz, rnd=.004); lo.cyl(E + (0, 0, .02), .031, .03, R=Mz, op='sub')
-    hoop(lo, E + (.003, 0, .033), .039, .0098, M=Mz); hoop(lo, E + (-.002, 0, -.018), .044, .0095, M=Mz); lo.capsule((.098, 1.33, .27), (.125, 1.35, .205), .0095); lo.cyl((.053, 1.36, .3), .008, .016, mat='iron', col=IRON)
-    gl = m.part('lens', h=.0095, mat='eye', col='#aebfbd', bone='loupe', rigid=True, noAO=True); gl.ellipsoid(E + (.002, 0, .014), (.034, .034, .013), rot=(0, 6, 0)); L = E + (-.001, -.003, .0205)   # one enormous, suspicious eye
-    m.part('lensIris', h=.0068, mat='eye', col='#2c7f90', bone='loupe', rigid=True, noAO=True).ellipsoid(L, (.0185, .0185, .0078), rot=(0, 6, 0)); m.part('lensPupil', h=.0052, mat='eye', col='#070809', bone='loupe', rigid=True, noAO=True).ellipsoid(L + (0, 0, .0042), (.0088, .0088, .0052)); m.part('lensGlint', h=.0042, mat='glow', col='#b9d6dc', bone='loupe', rigid=True, noAO=True).sphere(L + (.0085, .0095, .0058), .0044)
+    hd = Head(m, HC, HK, {'male': 1, 'old': .5, 'muscle': 1, 'weight': .7, 'head-scale-horiz-incr': .55, 'head-square': .5, 'nose-volume-incr': .8, 'nose-scale-horiz-incr': .7, 'nose-point-width-incr': .6, 'nose-hump-incr': .4, 'cheek-volume-incr': .5, 'eyebrows-*-down': .7, 'eye-scale-incr': .5},
+              skin=SKIN, lip='#8c4b3c', iris='#4cb0c0', brow=HAIR2, brow_w=1.9, brow_tilt=.5, blush='#a8452f', stub=.3, stubble='#5a3022', paint=lambda v: crown(v, (v.pos - HC) / HK)); H = hd.H
     er = m.part('earring', h=.0085, mat='gold', col=BRZ, bone='head', rigid=True, noAO=True); hoop(er, (-.158, 1.222, .112), .02, .0062, M=ax((1, 0, .3)))
 
     # ---- hair: bald on top, a gale at the sides
@@ -125,7 +113,7 @@ def make():
     hr = m.part('hair', h=.025, mat='hair', col=HAIR, k=.022, bone='head', disp=('strands', .006, 30), paint=copper); hl = m.part('hair2', h=.024, mat='hair', col=HAIR2, k=.015, bone='head', disp=('strands', .005, 32), paint=copper)
     hr.ellipsoid((.108, 1.30, .035), (.055, .085, .085), mirror=True); hr.ellipsoid((0, 1.262, -.018), (.115, .09, .058))
     for i in range(9):
-        a = np.radians(98 + i * 10.2); d = np.array([np.sin(a), 0, np.cos(a)]); u = rg.uniform(-1, 1, 4); q = np.array([.118 * d[0], 1.345 - .012 * i * .3 - .02 * (i % 2), .115 + .142 * d[2]]); L = .155 + .035 * u[0] + .03 * (i in (1, 2, 3)); up = .03 + .035 * u[1]; tw = np.array([d[2], 0, -d[0]]) * .03 * u[2]
+        a = np.radians(98 + i * 10.2); d = np.array([np.sin(a), 0, np.cos(a)]); u = rg.uniform(-1, 1, 4); q = np.array([.118 * d[0], 1.345 - .012 * i * .3 - .02 * (i % 2), .115 + .142 * d[2]]); L = .112 + .025 * u[0] + .02 * (i in (1, 2, 3)); up = .03 + .035 * u[1]; tw = np.array([d[2], 0, -d[0]]) * .03 * u[2]
         for sd in (1, -1):
             if i == 8 and sd < 0: continue
             f = np.array([sd, 1, 1]); pts = [(*(q * f), .03), (*((q + d * L * .4 + (0, .012, 0)) * f), .034), (*((q + d * L * .8 + (0, up * .55, 0) + tw) * f), .021), (*((q + d * L * 1.15 + (0, up * 1.5, 0) + tw * 2) * f), .003)]; (hl if (i + (sd > 0)) % 2 else hr).tube(pts, n=9)
@@ -181,21 +169,21 @@ def make():
     sleeve(ga, mix(E0, W0, .34), mix(E0, W0, .62), .157, .134, rnd=.008); ga.ellipsoid(E0 + out * .05 + (0, .01, -.045), (.088, .095, .088), bone='armU.R'); ga.box(E0 * .45 + W0 * .55 + out * .125, (.058, .098, .028), R=np.column_stack([np.cross(fd, out), fd, out]), rnd=.01)
     gb = m.part('gauntletTrim', h=.0225, mat='gold', col=BRZ, bone='armL.R', rigid=True, paint=brass); [hoop(gb, mix(E0, W0, t), R, r, M=ax(fd)) for t, R, r in ((.11, .15, .019), (.90, .106, .0185))]; gb.sphere(E0 + out * .13 + (0, .012, -.055), .027, bone='armU.R')
     rune('peak', E0 * .45 + W0 * .55 + out * .155, np.cross(-fd, out), -fd, .125, 'armL.R', .095)
-    gh = m.part('gauntletHand', h=.021, mat='iron', col='#50545f', k=.006, rigid=True, paint=iron); fist(gh, -1, 1.2); K = np.array([-.878, .55, .088]); gh.box(K, (.02, .062, .098), rnd=.012, rot=(0, 0, -8), bone='hand.R'); [gb.sphere(K + (-.02, -.036, z), .0195, bone='hand.R') for z in (.068, .023, -.022, -.067)]
+    hr_ = Hand(m, 'R', (-.745, .59, .06), 1.86, haft=((-.775, .52, .10), (0, 0, 1), .038), morph={'fingers-diameter-incr': 1}, skin='#2e2723', mat='leather', fat=.002, cut=.6); gauntlet(m, hr_, '#50545f', 'iron', paint=iron, step=.0155, k=1.08, knuckle=dict(mat='gold', col=BRZ))
 
     # ---- the hammer that built the mountain: haft along +Z, striking faces up and down
     C = np.array([-.775, .52, .90]); oct_ = lambda a, c: [(-a, -c), (-c, -a), (c, -a), (a, -c), (a, c), (c, a), (-c, a), (-a, c)]
     def rock(v): v.col[:] *= (.62 + .6 * nz(v, 9))[:, None]; v.col[:] = fade(v.col, lin('#2b2c31'), np.clip(.5 - v.ao, 0, .5) * 1.2); v.col[:] = fade(v.col, lin('#8d9097'), np.clip(v.cur * 2, 0, .4)); spill(v, .9, .042)
-    hs = m.part('hamStone', h=.029, mat='stone', col=STONE, bone='hammer', rigid=True, paint=rock, disp=('chisel', .006, 8)); hs.box(C, (.15, .20, .15), rnd=.012)
-    hi = m.part('hamIron', h=.0315, mat='iron', col=IRON, bone='hammer', rigid=True, paint=lambda v: (iron(v), v.col.__setitem__(slice(None), fade(v.col, lin('#8d929c'), np.clip(v.cur * 2.4, 0, .5) + .35 * (np.abs(v.y - .52) > .345)))), disp=('dents', .0035, 8))
-    hb = m.part('hamBrass', h=.0275, mat='gold', col=BRZ, bone='hammer', rigid=True, paint=brass)
+    hs = m.part('hamStone', hidden=True, h=.029, mat='stone', col=STONE, bone='hammer', rigid=True, paint=rock, disp=('chisel', .006, 8)); hs.box(C, (.15, .20, .15), rnd=.012)
+    hi = m.part('hamIron', hidden=True, h=.0315, mat='iron', col=IRON, bone='hammer', rigid=True, paint=lambda v: (iron(v), v.col.__setitem__(slice(None), fade(v.col, lin('#8d929c'), np.clip(v.cur * 2.4, 0, .5) + .35 * (np.abs(v.y - .52) > .345)))), disp=('dents', .0035, 8))
+    hb = m.part('hamBrass', hidden=True, h=.0275, mat='gold', col=BRZ, bone='hammer', rigid=True, paint=brass)
     for q in (1, -1):
         for a, c, y, H2 in ((.192, .142, .258, .05), (.176, .13, .322, .02), (.152, .112, .346, .012)): hi.extrude(oct_(a, c), H2, at=C + (0, q * y, 0), rot=(90, 0, 0))
         hb.box(C + (0, q * .196, 0), (.171, .022, .171), rnd=.005); rune('grudge', C + (0, q * .359, 0), (1, 0, 0), (0, 0, -q), .19, 'hammer', .08)
         rune('oath' if q < 0 else 'stone', C + (q * .152, 0, 0), (0, 0, -q), (0, 1, 0), .235, 'hammer', .07)
         for z in (1, -1): hb.box(C + (q * .144, 0, z * .144), (.021, .19, .021), rnd=.005)
     rune('peak', C + (0, 0, .153), (1, 0, 0), (0, 1, 0), .24, 'hammer', .07); hb.cone(C + (0, 0, -.185), .078, .05, .04, ez=1, rot=(-90, 0, 0)); g = lambda z, r: (-.775, .52, .10 + z, r)
-    hf = m.part('haft', h=.025, mat='wood', col='#432b1c', bone='hammer', rigid=True, disp=('ridge', .002, 20)); hf.tube([g(-.40, .029), g(.1, .031), g(.66, .034)], n=16); hw = m.part('wraps', h=.0235, mat='leather', col='#5a3622', bone='hammer', rigid=True, disp=('rings', .0035, 34)); hw.tube([g(-.33, .036), g(-.12, .037)], n=6); hw.tube([g(-.05, .038), g(.17, .038)], n=6); hw.tube([g(.38, .039), g(.52, .040)], n=5)
+    hf = m.part('haft', hidden=True, h=.025, mat='wood', col='#432b1c', bone='hammer', rigid=True, disp=('ridge', .002, 20)); hf.tube([g(-.40, .029), g(.1, .031), g(.66, .034)], n=16); hw = m.part('wraps', hidden=True, h=.0235, mat='leather', col='#5a3622', bone='hammer', rigid=True, disp=('rings', .0035, 34)); hw.tube([g(-.33, .036), g(-.12, .037)], n=6); hw.tube([g(-.05, .038), g(.17, .038)], n=6); hw.tube([g(.38, .039), g(.52, .040)], n=5)
     [hoop(hb, g(z, 0)[:3], .035, .019, M=ax((0, 0, 1), (0, 1, 0))) for z in (-.095, .2, .355, .55)]; hb.box(g(-.41, 0)[:3], (.046, .046, .038), rnd=.012); hi.box(g(-.452, 0)[:3], (.034, .034, .014), rnd=.008)
     for x, y, L in ((.052, .012, .17), (-.03, -.05, .13)):       # beard rings of the dead, tied under the head
         hw.capsule(C + (x, y, -.2), C + (x * 1.15, y * 1.15, -.2 - L), .0135, disp=None); [hoop(hb, C + (x * 1.1, y * 1.1, -.2 - L * f), .016, .0165, M=ax((0, 0, 1), (0, 1, 0))) for f in ((.45, .95) if x > 0 else (.9,))]

@@ -2,6 +2,7 @@
 from sculpt import *
 from extra import *
 from extra import _kit
+from human import Head, Hand, forged, fingerless, hairline
 
 SKIN, TEAL, DEEP, SCARF, MINT, CREAM, UMBER, LEA, SIL = '#ad8468', '#1a5562', '#0e2c36', '#26818b', '#8cc6bd', '#aea38d', '#372a30', '#66432e', '#8b959b'
 GLOW, HAIR1, HAIR2, BRASS, DUST = '#6ff0da', '#cbbd98', '#a08e63', '#a88646', '#57483a'
@@ -42,7 +43,7 @@ def make():
         'root': (None, (0, 0, 0)), 'hips': ('root', (0, 1.08, 0)), 'spine': ('hips', (0, 1.22, 0)), 'chest': ('spine', (0, 1.42, -.01)), 'neck': ('chest', (0, 1.68, -.01)), 'head': ('neck', (0, 1.79, .02)), 'jaw': ('head', H_(0, -.05, .03)),
         'clav*': ('chest', (.07, 1.6, -.01)), 'armU*': ('clav*', (.215, 1.6, -.015)), 'armL*': ('armU*', tuple(ELB)), 'hand*': ('armL*', tuple(WRI)), 'blade*': ('hand*', tuple(GRIP)),
         'legU*': ('hips', (.1, 1.04, 0)), 'legL*': ('legU*', (.145, .61, .05)), 'foot*': ('legL*', (.16, .19, -.05)), 'awing*': ('foot*', (.205, .22, -.08)),
-        'lid*': ('head', H_(.037, .004, .0905)), 'brow*': ('head', H_(.045, .042, .1)), 'crest1': ('head', (0, 2.1, -.01)), 'crest2': ('crest1', (0, 2.36, -.14)), 'crest3': ('crest2', (-.02, 2.47, -.4)),
+        'lid*': ('head', H_(.037, .004, .0905)), 'brow*': ('head', H_(.045, .042, .1)), 'crest1': ('head', (0, 2.09, .0)), 'crest2': ('crest1', (0, 2.155, -.16)), 'crest3': ('crest2', (-.01, 2.17, -.32)),
         'slv1': ('armL.L', (.52, 1.2, -.01)), 'slv2': ('slv1', (.62, 1.02, -.23)), 'slv3': ('slv2', (.72, .88, -.45)),
         'coL1': ('hips', (.15, 1.12, .0)), 'coL2': ('coL1', (.25, .8, -.03)), 'coB1': ('hips', (.0, 1.12, -.12)), 'coB2': ('coB1', (.05, .86, -.22)), 'coB3': ('coB2', (.09, .6, -.34)),
         'rope1': ('hips', (-.135, 1.12, .1)), 'rope2': ('rope1', (-.165, .93, .12)),
@@ -65,35 +66,27 @@ def make():
     b.ellipsoid((-.225, 1.585, -.015), (.086, .09, .085), bone='armU.R'); b.capsule((-.235, 1.56, -.017), -ELB * [1, -1, -1], .068, .052, bone='armU.R'); b.ellipsoid((-.315, 1.47, .014), (.05, .085, .05), rot=(0, 0, -38), bone='armU.R')
     b.capsule(-ELB * [1, -1, -1], -WRI * [1, -1, -1], .055, .04, bone='armL.R'); b.ellipsoid((-.465, 1.27, -.02), (.056, .085, .055), rot=(-12, 0, -36), bone='armL.R'); b.capsule((.5, 1.22, 0), tuple(WRI), .045, .04, bone='armL.L')
 
-    # four winds inked down the bare arm: three answer, the third was scratched out
-    ink = m.part('ink', h=.0112, mat='skin', col=GLOW, noAO=True, paint=lambda v: v.em.__iadd__(1.35)); dull = m.part('inkdull', h=.0112, mat='skin', col='#5b4d4c', noAO=True); scar = m.part('scars', h=.0105, mat='flesh', col='#8c5247', noAO=True)
+    # three winds inked down the bare arm: the ones that answer
+    ink = m.part('ink', h=.0112, mat='skin', col=GLOW, noAO=True, paint=lambda v: v.em.__iadd__(1.35))
     AU_, AL_ = unit(ELB - [.215, 1.6, -.015]) * [-1, 1, 1], FD * [-1, 1, 1]; ph = np.linspace(.9, 2 * np.pi * 1.32, 14)
-    for k, (at, ax, sz, bn) in enumerate((((-.262, 1.56, -.012), AU_, 1.2, 'armU.R'), ((-.35, 1.432, -.026), AU_, 1.0, 'armU.R'), ((-.465, 1.272, -.018), AL_, 1.0, 'armL.R'), ((-.548, 1.158, .02), AL_, .85, 'armL.R'))):
-        n = np.array([-.62, .5, .6]); n = unit(n - ax * (n @ ax)); ac = np.cross(n, ax); part = dull if k == 2 else ink
+    for k, (at, ax, sz, bn) in enumerate((((-.262, 1.56, -.012), AU_, 1.2, 'armU.R'), ((-.35, 1.432, -.026), AU_, 1.0, 'armU.R'), ((-.548, 1.158, .02), AL_, .85, 'armL.R'))):
+        n = np.array([-.62, .5, .6]); n = unit(n - ax * (n @ ax)); ac = np.cross(n, ax); part = ink
         def wrap(uv, off): th = np.asarray(uv)[:, 1] * sz / .056; R = np.outer(np.cos(th), n) + np.outer(np.sin(th), ac); return stick(b, np.array(at) + np.outer(np.asarray(uv)[:, 0] * sz, ax) + R * .15, -R, off)
         rho = .003 + .0049 * ph; c = np.vstack([np.column_stack([rho * np.cos(ph) - .004, rho * np.sin(ph)]), [[.06, .028], [.088, -.006]]])
         P = wrap(c, -.002); rope(part, P, .0086, bone=bn, n=28); P = wrap([[-.054, -.03], [-.03, -.054], [.01, -.057], [.052, -.036]], -.002); rope(part, P, .0078, bone=bn)
-        if k == 2:
-            for q in (-.028, .002, .032): P = wrap([[q - .035, -.05], [q, 0], [q + .035, .05]], .001); rope(scar, P, .0072, bone=bn)
 
     # hands: closed round the grip, cream wraps
-    h = m.part('hands', h=.0175, mat='skin', col='#a5785d', k=.014, mirror=True, bone='hand*', paint=skin); F = Frame(h, PALM, RH)
-    F.ellipsoid((.006, .002, 0), (.043, .06, .056), k=.03); F.capsule((0, .07, 0), (0, .02, 0), .038, .042, k=.03)
-    for i, z in enumerate((.044, .015, -.015, -.043)): r = (1, 1.04, 1, .88)[i]; F.tube([(.036, -.022, z, .021 * r), (.03, -.07 * r, z * 1.06, .0215 * r), (-.018, -.086 * r, z * 1.06, .02 * r), (-.05, -.052, z, .017 * r)], n=8)
-    F.tube([(-.005, .02, .046, .021), (-.036, -.014, .07, .0195), (-.05, -.05, .054, .016)], n=8)
+    for S_, sg in (('L', 1), ('R', -1)): M3 = np.array([sg, 1, 1]); Hand(m, S_, WRI * M3, 1.24, haft=(GRIP * M3, GA * M3, .0205), morph={'fingers-diameter-incr': .3}, skin='#a5785d', nails='#c79a80', cut=.5)
     wr = m.part('wraps', h=.0215, mat='cloth', col='#8f8471', mirror=True, bone='hand*', paint=lambda v: v.col.__imul__((.7 + .5 * nz(v, 26))[:, None])); F = Frame(wr, PALM, RH)
     for y, t, R in ((.052, 10, .044), (.03, -12, .05), (.006, 14, .056)): F.torus((.003, y, 0), R, .0115, ez=1.08, rot=(t, 0, t * .5))
 
-    # ---- face, ears, one feather earring
-    H, fc = human_face(m, HC, HK, skin='#b38a6e', lip='#a87d64', iris='#3fae9c', brow='#93794a', nose=.8, slim=.42, ridge=.72, eye=1.12, smile=.6, frown=.0, lid='lid*', browb='brow*', jaw='jaw', shade='#6a4a48', h=.0152)
-    F = Frame(fc['face'], HC, k=HK); F.ellipsoid((0, -.112, .074), (.03, .019, .024), k=.02)
-    mo = m.part('smirk', h=.0068, mat='skin', col='#4a231f', bone='head', noAO=True); Frame(mo, HC, k=HK).tube([(-.031, -.0835, .107, .003), (-.012, -.0885, .1215, .0043), (.012, -.0875, .1215, .0045), (.031, -.079, .109, .0043), (.043, -.0675, .099, .0025)], n=12)
-    e = m.part('ears', h=.0118, mat='skin', col='#a97b60', bone='head', mirror=True, k=.012); F = Frame(e, HC, k=HK); F.ellipsoid((.1, -.004, -.01), (.0115, .03, .021), rot=(-14, 18, 8)); F.tube([(.1, .014, -.004, .0095), (.111, .04, -.02, .0085), (.121, .066, -.042, .0028)], n=8); F.ellipsoid((.111, -.002, -.002), (.0075, .016, .009), op='sub', k=.006)
+    # ---- face, one feather earring
+    hd = Head(m, HC, HK, {'male': .8, 'old': 0, 'muscle': .6, 'weight': .3, 'eye-scale-incr': .6, 'cheek-bones-incr': .6, 'chin-prominent-incr': .35, 'chin-width-incr': .2, 'mouth-corner-puller': .55, 'mouth-angles-up': .5, 'nose-scale-vert-incr': .15, 'eyebrows-*-down': .25, 'ear-shape-pointed': .8},
+              skin='#b38a6e', lip='#a06a58', shade='#6a4a48', iris='#46d0ba', iris2='#157a6c', brow='#a58a55', brow_w=.95, brow_tilt=.15, liner=.7, stub=.16, stubble='#6a5236', keep=hairline(front=78.2, back=3.4, low=67.5)); H = hd.H
     er = m.part('earring', h=.008, mat='gold', col=BRASS, bone='head', rigid=True); hoop(er, H(.106, -.044, -.008), .014, .0052, rotm((90, 0, 0)))
     ef = m.part('earfeather', h=.0115, mat='feather', col=MINT, bone='head'); ribbons(ef, [([(*H(.107, -.055, -.008), .004), (*H(.114, -.08, -.012), .0085), (*H(.12, -.112, -.022), .0085), (*H(.122, -.142, -.036), .002)], (.35, 0, 1), 2.1, {})], lambda v, i, t, s: v.col.__setitem__(slice(None), fade(v.col, lin(TEAL), (t > .62) * 1.)))
-    mole = m.part('mole', h=.0036, mat='skin', col='#3b2722', bone='head', noAO=True); mole.sphere(H(-.052, -.03, .1015), .0046)
 
-    # ---- hair: a tall wave of cream thrown back off the brow
+    # ---- hair: a wave of cream thrown back off the brow, as if he always stood in the wind
     def locks(v): n = nz(v, 17, 3); v.col[:] *= (.78 + .36 * n)[:, None]; v.col[:] = fade(v.col, lin('#dcd3b8'), np.clip((-v.z - .2) * 1.2, 0, .6)); v.col[:] = fade(v.col, lin('#5f4a2c'), np.clip(.52 - v.ao, 0, .5) * 1.2)
     hb = m.part('hairbase', h=.032, mat='hair', col=HAIR2, bone='head', k=.016, paint=locks)
     with hb.group(): hb.ellipsoid((0, 1.982, -.012), (.136, .152, .158)); hb.plane((0, -.62, .78), (0, 2.032, .118), op='clip', k=.01); hb.plane((0, -1, .25), (0, 1.9, -.05), op='clip', k=.02)
@@ -103,10 +96,10 @@ def make():
     hr = m.part('crest', h=.0284, mat='hair', col=HAIR1, bone=None, k=.009, paint=locks)
     def lock(x, lift, reach, up, r, col, z=.135, y=2.045, lean=-.07):
         a = abs(x); hr.tube([(x * .9, y - a * .35, z - a * .6, r * .85), (x * 1.15, y + lift * .36, z + .01 - a * .5, r * 1.06), (x * 1.15, y + lift * .7, z - .115, r * 1.15), (x * 1.05 + lean * .1, y + lift * .93, z - .285, r * 1.08), (x * .9 + lean * .35, y + lift, z - .135 - reach * .5, r * .88), (x * .8 + lean * .7, y + lift + up * .1, z - .135 - reach * .76, r * .58), (x * .95 + lean, y + lift + up, z - .135 - reach, .0135)], col=col, n=24)
-    for q in ((0, .375, .97, .15, .055, HAIR1), (.043, .3, .84, .12, .047, HAIR2), (-.043, .315, .88, .11, .047, HAIR1), (.084, .19, .68, .1, .041, HAIR1), (-.084, .2, .72, .12, .041, HAIR2)): lock(*q)
-    for q in ((.035, .16, .66, .1, .05, HAIR1, .02), (-.04, .17, .72, .08, .05, HAIR2, .02), (.098, .08, .54, .1, .038, HAIR2, .03, 2.045, .06), (-.098, .09, .57, .11, .038, HAIR1, .03, 2.045, -.15)): lock(*q)
+    for q in ((0, .150, .50, .05, .046, HAIR1), (.043, .128, .43, .04, .041, HAIR2), (-.043, .135, .46, .035, .041, HAIR1), (.084, .085, .37, .04, .036, HAIR1), (-.084, .092, .40, .05, .036, HAIR2)): lock(*q)
+    for q in ((.035, .080, .38, -.03, .042, HAIR1, .02), (-.04, .086, .41, -.04, .042, HAIR2, .02), (.098, .045, .30, .03, .034, HAIR2, .03, 2.045, .05), (-.098, .05, .32, .03, .034, HAIR1, .03, 2.045, -.09)): lock(*q)
     fk = m.part('forelock', h=.0175, mat='hair', col=HAIR1, bone='head', paint=locks); fk.tube([(.05, 2.06, .12, .018), (.09, 2.1, .17, .0175), (.12, 2.055, .204, .0145), (.112, 1.995, .204, .012), (.132, 1.955, .188, .0095)])
-    for at, bn in (((0, 2.02, .06), 'head'), ((0, 2.2, .06), 'crest1'), ((0, 2.38, -.2), 'crest2'), ((-.05, 2.44, -.66), 'crest3'), ((0, 2.16, -.2), 'crest1'), ((0, 2.24, -.52), 'crest2')): guide(hr, at, bn, .24)
+    for at, bn in (((0, 2.0, .06), 'head'), ((0, 2.12, .05), 'crest1'), ((0, 2.17, -.14), 'crest2'), ((-.02, 2.19, -.36), 'crest3'), ((0, 2.08, -.12), 'crest1'), ((0, 2.10, -.30), 'crest2')): guide(hr, at, bn, .24)
 
     # ---- scarf: two fat wraps and two tails that catch a wind nobody else feels
     def weave(v, i, t, s):
@@ -192,13 +185,11 @@ def make():
         v.col[:] *= (.7 + .5 * nz(v, 24))[:, None]; v.col[:] = fade(v.col, lin('#4f5d66'), np.clip(n * 2.2 - 1.0, 0, 1) * .75)
         for a, c, r in ((-.27, .1, .05), (-.02, .2, .062), (.2, .165, .045), (-.14, .16, .028), (.09, .25, .026), (-.385, -.02, .03)): d = np.hypot(u - a, w - c) / r; v.col[:] = fade(v.col, lin('#39464f'), np.clip((1 - d) * 4, 0, 1) * .62); v.col[:] = fade(v.col, lin('#b9c3c6'), np.clip(1 - np.abs(d - 1.12) * 5, 0, 1) * .6)
         rad = np.hypot(u * .72, w + .02); ed = (rad > .3) & (u < .39); v.col[ed] = lin('#93a6b4'); v.mat[ed] = _kit.MAT_ID['steel']; g = np.clip((u - .33) * 9, 0, 1) * np.clip((.03 - w) * 14, 0, 1); v.col[:] = fade(v.col, lin(GLOW), g); v.em[:] += g * 1.1
-    bl = m.part('moonblade', h=.0264, mat='bone', col='#a7aaa2', bone='blade*', mirror=True, rigid=True, paint=moon); F = Frame(bl, GRIP, RB); F.extrude(poly, .027, bevel=.34, ridge=.012)
-    for a, c, r in ((-.27, .1, .05), (-.02, .2, .062), (.2, .165, .045)):
-        for s in (1, -1): F.ellipsoid((a, c, s * .033), (r, r, .013), op='sub', k=.006)
-    ck = m.part('mooncrack', h=.0135, mat='glow', col=GLOW, bone='blade*', mirror=True, rigid=True, noAO=True); F = Frame(ck, GRIP, RB)
+    for S_, sg in (('L', 1), ('R', -1)): M3 = np.array([sg, 1, 1]); forged(m, 'moonblade', poly, set(range(26)), .019, .062, GRIP * M3, RB * M3[:, None], 'blade.' + S_, col='#97a6b0', edge='#e2f6f4', paint=lambda v: v.em.__iadd__(np.clip((v.lx - .33) * 9, 0, 1) * np.clip((.03 - v.ly) * 14, 0, 1) * 1.4))
+    ck = m.part('mooncrack', h=.0135, hidden=True, mat='glow', col=GLOW, bone='blade*', mirror=True, rigid=True, noAO=True); F = Frame(ck, GRIP, RB)
     for pts in ([(.36, -.03, 0, .0042), (.335, .03, 0, .0048), (.3, .06, 0, .0046), (.275, .12, 0, .0045), (.235, .135, 0, .002)], [(.335, .03, 0, .0044), (.35, .075, 0, .004), (.335, .115, 0, .0018)]): F.tube(pts, flat=6.4, side=(0, 0, 1), n=4 * (len(pts) - 1))
-    gp = m.part('grip', h=.017, mat='leather', col='#4a2f24', bone='blade*', mirror=True, rigid=True); F = Frame(gp, GRIP, RB); F.tube([(-.098, 0, 0, .0175), (0, -.004, 0, .021), (.098, 0, 0, .0175)], disp=('rings', .003, 40))
-    gs = m.part('gripmetal', h=.0215, mat='gold', col=BRASS, bone='blade*', mirror=True, rigid=True, paint=oldgold); F = Frame(gs, GRIP, RB)
+    gp = m.part('grip', h=.017, hidden=True, mat='leather', col='#4a2f24', bone='blade*', mirror=True, rigid=True); F = Frame(gp, GRIP, RB); F.tube([(-.098, 0, 0, .0175), (0, -.004, 0, .021), (.098, 0, 0, .0175)], disp=('rings', .003, 40))
+    gs = m.part('gripmetal', h=.0215, hidden=True, mat='gold', col=BRASS, bone='blade*', mirror=True, rigid=True, paint=oldgold); F = Frame(gs, GRIP, RB)
     for s in (1, -1): F.tube([(s * .085, -.004, 0, .017), (s * .125, .012, 0, .0175), (s * .148, .06, 0, .017), (s * .16, .115, 0, .021)], n=10); F.sphere((s * .118, -.008, 0), .0235)
 
     # ---- the fourth wind: a knee-high dust devil wearing a scrap of stolen scarf
