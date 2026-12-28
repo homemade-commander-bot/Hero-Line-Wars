@@ -33,17 +33,9 @@ jobs:
         working-directory: ../live
       - run: npx vite build
         working-directory: ../live
-      - run: choco install opera brave vivaldi -y --no-progress --limit-output
-        continue-on-error: true
-        timeout-minutes: 12
-      - run: choco install opera-gx -y --no-progress --limit-output
-        continue-on-error: true
-        timeout-minutes: 8
-      - run: node tools/try/switches.mjs
-        continue-on-error: true
-        timeout-minutes: 10
-      - run: node tools/speed.mjs --dirs new=dist,live=../live/dist --browser chrome
-      - run: node tools/speed.mjs --dirs new=dist,live=../live/dist --browser edge
+      - run: node tools/speed.mjs --dirs new=dist --browser chrome --load
+      - run: node tools/speed.mjs --dirs new=dist,live=../live/dist --browser chrome --show
+      - run: node tools/speed.mjs --dirs new=dist --browser edge --show
       - uses: actions/upload-artifact@v4
         if: always()
         with:
