@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.2.0] - 2026-12-27
+
+**Light on its feet**: the same battle for far less work, and a game that also runs on PCs without a graphics card.
+
+### Every PC
+- **A frame limit.** The game drew as many pictures as the monitor could show, up to 240 a second on a fast one, and every one of them costs processor and graphics card the same. Now it draws about 60, evenly spaced, and fewer still in the menu, while paused and while you work in another window. Settings > *Frame rate* has 30, 60, 120 and no limit.
+- **Less work in every picture.** On High, which looks as it did, a crowded battle takes @TRI. Figures, walls and trees outside the picture are no longer drawn, shadows are cut to what you can see, small figures use simpler models, and moving lights no longer cost every pixel.
+- **No more little stops.** Once a second the game used to wait for the graphics card to check that the picture had not gone black. It still checks, but nobody waits. Trails, beams and poses no longer leave garbage behind for the browser to clear away in the middle of a fight.
+- **A quiet interface.** Bars, numbers and buttons are only redrawn when they change, and no animation runs for ever.
+- **A faster start**: the graphics driver prepares all its programs side by side instead of one after the other.
+
+### Weak PCs
+- **Low is a picture of its own** now, in full sharpness, with soft shadows under every figure and the light of spells, for about a tenth of the work.
+- **Auto finds the right picture before you see it.** A few pictures are timed behind the loading screen, the result is remembered for your graphics card, and if a battle gets too much for the PC, the picture becomes simpler in the middle of it.
+- **No graphics card at work?** Many browsers fall back to the processor when graphics acceleration is switched off or a driver is missing, and that kept even strong PCs busier than any big game. The game now notices, takes a light picture at 30 frames a second, and the menu tells you which switch to flip in your browser. @WIN
+- If a browser offers no 3D at all, you get the same steps instead of one line of error text.
+
+### Fixed
+- An ability button no longer flashes as if cast when its cooldown merely gets shorter.
+
+### For those who build it
+- `npm run lint` with six rules of our own against the mistakes that cost this game speed, and `npm run check`, which runs before every release.
+- `tools/speed.mjs` plays the same battle in two versions in a real browser and prints pictures per second and processor time. GitHub runs it on Windows for every branch that starts with `try-`.
+
 ## [1.1.0] - 2026-12-25
 
 **See them coming**: a HUD less than half its old size, keys no browser wants, and a program of its own for Windows.

@@ -24,7 +24,7 @@ export class Voice {
       case 'heroDeath': { const p = g.teams[e.team].players.find(q => q.hero.dead && Math.hypot(q.hero.pos.x - e.pos.x, q.hero.pos.y - e.pos.y) < 40); if (p) this.say(p.id, 'death', 2); break; }
       case 'heroSpawn': { const p = g.teams[e.team].players.find(q => !q.hero.dead && Math.hypot(q.hero.pos.x - e.pos.x, q.hero.pos.y - e.pos.y) < 90); if (p) this.say(p.id, 'respawn', p.id === me ? 2 : 1); break; }
       case 'clashStart': { const a = g.teams.flatMap(t => t.players), p = Math.random() < 0.6 && me >= 0 ? me : a[(Math.random() * a.length) | 0].id; setTimeout(() => this.say(p, 'clash', 2), 500); break; }
-      case 'clashKO': { const p = g.teams[1 - e.team].players[0]; if (p) setTimeout(() => this.say(p.id, 'kill', 1), 700); break; }
+      case 'clashKO': { if (e.player >= 0) setTimeout(() => this.say(e.player, 'kill', 1), 700); break; }
       case 'bossSpawn': { const p = g.teams[e.lane].players[0]; if (p) setTimeout(() => this.say(p.id, 'siege', 2), 900); break; }
     }
     for (const t of g.teams) for (const p of t.players) if (!p.hero.dead && p.hero.hp / (p.hero.d?.maxHp || 1) < 0.24 && this.now - (this.low.get(p.id) ?? -99) > 45) { this.low.set(p.id, this.now); this.say(p.id, 'low', 1); }

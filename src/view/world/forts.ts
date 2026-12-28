@@ -15,7 +15,7 @@ class Parts {
   constructor(name: string, public m: ModelData, public x: number, public z: number, side: 0 | 1, fires: Fire[], col: number[], moss: number, tint?: [number, number, number]) {
     const cyl = m.info?.cyl ?? {}; this.names = m.bones.map(b => b.name); const r = rng(9 + side); this.rnd = this.names.map(() => r()); const V: THREE.Vector4[] = []; for (const b of m.bones) { this.P.push(new THREE.Vector4(0, 0, 0, 1)); this.R.push(new THREE.Vector4()); V.push(new THREE.Vector4(b.pos[0] + x, b.pos[1], b.pos[2] + z, cyl[b.name] ?? 0)); }
     const u = { uPos: { value: this.P }, uRot: { value: this.R }, uPiv: { value: V }, uHurt: { value: this.hurt }, uPartCol: { value: new THREE.Color(col[0], col[1], col[2]) } };
-    this.mesh = new Batch(() => m, fires, grade.q === 2 ? 0 : 2 - grade.q).add({ m: name, x, z, bio: side, team: side, moss, tint }).build(name, { parts: true }); this.mesh.material = propMaterial(m.bones.length, u); this.mesh.customDepthMaterial = propDepth(m.bones.length, u); this.mesh.geometry.boundingSphere!.radius += 4;
+    this.mesh = new Batch(() => m, fires, grade.q === 2 ? 0 : 1).add({ m: name, x, z, bio: side, team: side, moss, tint }).build(name, { parts: true }); this.mesh.material = propMaterial(m.bones.length, u); this.mesh.customDepthMaterial = propDepth(m.bones.length, u); this.mesh.geometry.boundingSphere!.radius += 4;
   }
 }
 export class Fort extends Parts {
@@ -29,22 +29,24 @@ export class Fort extends Parts {
   drum() { this.beat = 1; this.busy = Math.max(this.busy, 1); }
   flash(k = 1) { this.glow = k; this.busy = 2.5; }
   collapse() { if (this.down < 0) { this.down = 0; this.busy = 9; } }
+  /** parts of it are moving right now, and their shadows with them */ moves = false;
   update(dt: number, t: number, hp: number, tier: number, lastStand: boolean, siege: boolean) {
+    this.moves = false;
     if (tier !== this.tier) { if (this.tier) this.flash(1.4); else for (const k of this.kind) if (k.tier) k.v = tier >= k.tier ? 1 : 0; this.tier = tier; this.busy = 3; } // the first call snaps to the current tier
     if (hp <= 0) this.collapse(); else if (this.down >= 0) { this.down = -1; this.busy = 1; }
     const h = clamp((0.86 - hp) / 0.76), H = this.hurt; if (Math.abs(h - H.x) > 0.002) { H.x += (h - H.x) * Math.min(1, dt * 2.5); }
     for (const f of this.flames) { const k = this.down > 0.6 ? 0.8 : f.beacon ? (siege ? 1 : 0) : hp < f.at ? 1 : 0; if (f.k < 0) { f.k = k; this.fires.set(f.h, k); } else if (Math.abs(k - f.k) > 0.005) { f.k += (k - f.k) * Math.min(1, dt * 1.6); this.fires.set(f.h, f.k); } }
     for (const k of this.kind) if (k.hp && this.down < 0 && (k.fall < 0 ? hp < k.hp - 0.004 : hp > k.hp + 0.03 && k.fall > 2)) { k.fall = k.fall < 0 ? (dt > 1 ? 9 : 0) : -1; k.v = k.fall < 0 ? 0 : 1; this.busy = 3; }
     if (this.busy <= 0 && !lastStand) return; this.busy -= dt; this.shake *= Math.exp(-dt * 5.5); this.glow = Math.max(0, this.glow - dt * 0.55); this.beat *= Math.exp(-dt * 6); if (this.down >= 0) this.down += dt;
-    const sh = this.shake * this.shake * 0.09, g = this.glow * 1.6 + (lastStand ? 0.10 + 0.10 * Math.sin(t * 5) : 0);
+    const sh = this.shake * this.shake * 0.09, g = this.glow * 1.6 + (lastStand ? 0.10 + 0.10 * Math.sin(t * 5) : 0); let go = sh > 0.004 || (this.down >= 0 && this.down < 5);
     for (let i = 0; i < this.P.length; i++) {
-      const p = this.P[i], r = this.R[i], k = this.kind[i], q = this.rnd[i], n = this.names[i]; const want = k.tier ? (this.tier >= k.tier ? 1 : 0) : 1; if (k.v !== want) k.v = want ? Math.min(1, k.v + dt / 1.5) : Math.max(0, k.v - dt * 2);
+      const p = this.P[i], r = this.R[i], k = this.kind[i], q = this.rnd[i], n = this.names[i]; const want = k.tier ? (this.tier >= k.tier ? 1 : 0) : 1; if (k.v !== want) k.v = want ? Math.min(1, k.v + dt / 1.5) : Math.max(0, k.v - dt * 2); if ((k.v > 0 && k.v < 1) || (k.fall >= 0 && k.fall < 2.3)) go = true;
       const e = k.v >= 1 ? 1 : k.v <= 0 ? 0 : back(k.v); p.set(Math.sin(t * 61 + q * 20) * sh, Math.sin(t * 53 + q * 9) * sh * 0.4 - (1 - e) * 1.6, Math.cos(t * 57 + q * 13) * sh, e); r.set(0, 0, 0, g);
       if (n === 'drum') { p.w = e * (1 + 0.14 * this.beat); r.x = -0.05 * this.beat; } if (n === 'port') p.z += sh * 1.5 * Math.sin(t * 90);
       if (n === 't3_gem') { p.y += Math.sin(t * 1.1) * 0.12; r.y = t * 0.5; this.busy = Math.max(this.busy, 0.1); }
       if (k.fall >= 0) { k.fall += dt; const f = k.fall, a = q * 6.28; if (f > 2.2) p.w = 0; else { p.x += Math.cos(a) * f * 2.1; p.y += f * 2.2 - f * f * 7.2; p.z += (q - 0.35) * f * 3.4; r.x = f * (2 + q * 4); r.z = f * (q - 0.5) * 7; } }
       if (this.down >= 0) { const f = Math.max(0, this.down - 0.25 - q * 1.5), y = n === 'base' ? 0 : Math.min(9, f * f * 1.9); p.y -= y; p.x += Math.sin(q * 40) * f * 0.35; r.x += Math.sin(q * 17) * Math.min(0.5, f * 0.16); r.z += Math.cos(q * 23) * Math.min(0.5, f * 0.16); r.w += f > 0 && f < 2.5 ? 0.35 : 0; }
-    }
+    } this.moves = go;
   }
 }
 export class Gate extends Parts {

@@ -493,7 +493,7 @@ export type GameEvent =
   | { t: 'forgeMastery'; team: TeamId; count: number; complete: boolean }
   | { t: 'clashWarn'; secs: number }
   | { t: 'clashStart' }
-  | { t: 'clashKO'; team: TeamId; pos: Vec; by: number }
+  | { t: 'clashKO'; team: TeamId; pos: Vec; by: TeamId; victim: number; player: number } // by = the team that scores; player = who struck the last blow, -1 if nobody did
   | { t: 'clashEnd'; winner: TeamId | -1 }
   | { t: 'bossWarn'; lane: TeamId; secs: number }
   | { t: 'bossSpawn'; lane: TeamId; pos: Vec; num: number }

@@ -522,7 +522,7 @@ function heroDown(g: GameState, h: HeroState, attacker: HeroState | null) {
     const ko = (attacker ? attacker.team : 1 - h.team) as TeamId, reward = round(C.CLASH_KO_GOLD + (C.CLASH_GOLD_PER_MIN * t) / 60);
     g.clashScore[ko]++;
     if (attacker) { const ap = playerById(g, attacker.player); ap.gold += reward; ap.stats.goldEarned += reward; emit(g, { t: 'gold', team: ko, amount: reward, pos: at(h.pos), player: ap.id }); }
-    emit(g, { t: 'clashKO', team: h.team, pos: at(h.pos), by: ko });
+    emit(g, { t: 'clashKO', team: h.team, pos: at(h.pos), by: ko, victim: h.player, player: attacker ? attacker.player : -1 });
     return;
   }
   h.respawnAt = t + C.RESPAWN_BASE + C.RESPAWN_PER_LVL * h.level;

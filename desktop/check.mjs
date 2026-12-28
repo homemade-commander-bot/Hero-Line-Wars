@@ -1,5 +1,6 @@
 // Starts the packed program like a player would, and checks it from the inside: does it open, draw, play, keep running when browser shortcuts
 // are pressed, switch full screen, and quit?   npm run check        (on a machine without a screen: xvfb-run npm run check)
+// node check.mjs --bare: only, does it start at all on a PC without a working graphics driver, with nothing done to help it?
 import { spawn, execFileSync } from 'node:child_process';
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -7,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const here = dirname(fileURLToPath(import.meta.url)), w = process.platform === 'win32', exe = join(here, 'out', `Hero Line Wars-${process.platform}-x64`, `Hero Line Wars${w ? '.exe' : ''}`), port = 9555, home = mkdtempSync(join(tmpdir(), 'hlw-')), sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!existsSync(exe)) throw new Error(`Not packed yet: ${exe}`);
-const args = [`--remote-debugging-port=${port}`, `--user-data-dir=${home}`]; if (process.env.SOFTWARE_GL) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'); if (process.getuid?.() === 0) args.push('--no-sandbox');
+const bare = process.argv.includes('--bare'), args = [`--remote-debugging-port=${port}`, `--user-data-dir=${home}`]; if (process.env.SOFTWARE_GL && !bare) args.push('--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'); if (process.getuid?.() === 0) args.push('--no-sandbox');
 const t0 = Date.now(), at = () => `${((Date.now() - t0) / 1000).toFixed(1)} s`, run = spawn(exe, args, { stdio: ['ignore', 'pipe', 'pipe'] }); let said = '', code = null; run.stdout.on('data', d => { said += d; }); run.stderr.on('data', d => { said += d; }); run.on('exit', c => { code = c; });
 let bad = 0; const check = (name, ok, more = '') => { if (!ok) bad++; console.log(`${ok ? 'ok   ' : 'WRONG'} ${name}${more ? `   ${more}` : ''}`); };
 const page = async () => { for (let i = 0; i < 240 && code === null; i++) { try { const t = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(x => x.type === 'page' && x.url.startsWith('hlw://')); if (t) return t; } catch { /* not up yet */ } await sleep(500); } throw new Error(`The window never opened (exit code ${code})\n${said.slice(-1500)}`); };
@@ -26,9 +27,9 @@ const VK = { ctrl: 0x11, shift: 0x10, alt: 0x12, F5: 0x74, F11: 0x7a }, press = 
 };
 try {
   await call('Runtime.enable'); await call('Log.enable'); await call('Page.enable'); check('window opens', true, at());
-  if (process.env.SOFTWARE_GL) { await call('Page.addScriptToEvaluateOnNewDocument', { source: `try { if (!localStorage.getItem('hlw1')) localStorage.setItem('hlw1', '{"quality":"low"}'); } catch {}` }); await call('Page.reload'); await sleep(1500); log.length = 0; } // drawn by the processor: the plainest picture will do
  check('the main menu comes up', await until(`window.__hlw && window.__hlw.phase === 'menu' && !!document.querySelector('.menu:not(.off)')`, 420), at());
   const i = await js(`(() => { const c = document.querySelector('#gl').getContext('webgl2'), x = c && c.getExtension('WEBGL_debug_renderer_info'); return { app: !!window.hlwApp, full: window.hlwApp.isFull(), size: innerWidth + 'x' + innerHeight + ' at ' + devicePixelRatio, card: x ? c.getParameter(x.UNMASKED_RENDERER_WEBGL) : '?', quit: !!document.querySelector('.menu .b5'), node: typeof require } })()`);
+  if (bare) { await sleep(4000); console.log(`      drawn by ${i.card}`, JSON.stringify(await js('window.__hlw.pace'))); seen('the menu is really drawn', await shot('check-bare.jpg')); await js('window.hlwApp.quit?.()').catch(() => {}); run.kill(); await sleep(1500); console.log(bad ? `${bad} WRONG` : 'STARTS WITHOUT HELP'); process.exit(bad ? 1 : 0); }
   check('it knows that it is a program', i.app && i.quit && i.node === 'undefined'); check('it starts in full screen', i.full === true, `${i.size}, ${i.card}`); await sleep(1500); seen('the menu is really drawn', await shot('check-menu.jpg'));
   await js(`localStorage.setItem('hlw1.coach', 'move,rank,send,size,drum,forge,look,tele'); window.__mark = 'same'; window.__hlw.host.start({ mode: 'play', teamSize: 3, difficulty: 'squire', heroId: 'maelis', loadout: [] })`); check('a battle runs', await until(`window.__hlw.phase === 'match' && window.__hlw.g.t > 3`, 400), at()); seen('the battle is really drawn', await shot('check-battle.jpg')); if (process.env.SOFTWARE_GL) await js('window.__hlw.stop()'); // a processor needs seconds for one picture, and keys would wait in line behind it
   try { const before = await js(`window.__hlw.g.teams[0].players[0].hero.ranks.join()`); press('z'); check('Z learns the first ability', await until(`window.__hlw.g.teams[0].players[0].hero.ranks[0] === 1`, 40), before); for (const k of ['ctrl+w', 'ctrl+shift+w', 'ctrl+r', 'F5']) { press(k); await sleep(900); } check('Ctrl+W, Ctrl+Shift+W, Ctrl+R and F5 do nothing', code === null && (await js('window.__mark')) === 'same' && (await js(`window.__hlw.phase`)) === 'match');
