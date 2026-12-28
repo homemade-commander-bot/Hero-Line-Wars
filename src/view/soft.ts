@@ -9,3 +9,7 @@ export function cardName(): string {
 }
 /** SwiftShader and WARP ("Microsoft Basic Render Driver") are what browsers on Windows fall back to, llvmpipe is the one on Linux. A browser that hides the name still admits the major caveat; where a real card is named, that caveat means something smaller */
 export const drawnBySoftware = (): boolean => { const n = cardName(); return /swiftshader|llvmpipe|softpipe|lavapipe|basic render|software|\bwarp\b/i.test(n) || (caveat && !/nvidia|geforce|quadro|\b[rg]tx\b|radeon|\bamd\b|\bati\b|intel|iris|\barc\b|adreno|qualcomm|snapdragon|mali|immortalis|apple|powervr|xclipse/i.test(n)); };
+/** a crash of the graphics driver can put the browser on the processor in the middle of a match: ask again */
+export function lookAgain(): boolean { name = null; caveat = false; return drawnBySoftware(); }
+/** older chips built into the processor and most phones: they start on Medium, and High is tried later if there is time to spare */
+export const modest = (): boolean => /\bU?HD Graphics\b|\bMali\b|Adreno|PowerVR|VideoCore|Vega [2-8]\b|Radeon\S* R[2-7] Graphics|GeForce (MX1\d\d|[789][1-4]0M?\b)/i.test(cardName());

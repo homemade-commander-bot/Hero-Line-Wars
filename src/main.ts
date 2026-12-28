@@ -14,7 +14,7 @@ import { Input } from './input';
 import { Voice } from './voice';
 import { createUi } from './ui';
 import { Beat, GpuTimer, Pace } from './view/pace';
-import { cardName, drawnBySoftware } from './view/soft';
+import { cardName, drawnBySoftware, lookAgain, modest } from './view/soft';
 import type { Host, MatchOpts, Settings, Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
 import { soundsFor } from './audio/map';
@@ -37,7 +37,7 @@ const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p =
 // ------------------------------------------------------------------ the picture: built once, and rebuilt from the running match if the browser ever loses it
 let loose = false, wasDead = false, unlocked: 'follow' | 'free' = settings.camera === 'free' ? 'free' : 'follow'; // loose = a spectator moved the camera by hand
 let models: Bank['data'] = {}, tier: 0 | 1 | 2 = 2, holding = false, losses = 0, darkN = 0, lookT = 0, asked = 0, lit = false, badFrames = 0, faults = 0, shownQuality = settings.quality, card: GpuTimer, soft = false; const auto = new Pace(), beat = new Beat(); let away = false; /* soft = there is no graphics card at work: the processor draws */ document.addEventListener('visibilitychange', () => { away = true; });
-const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (soft || q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : known?.tier ?? (small() ? 1 : 2));
+const small = () => Math.min(innerWidth, innerHeight) < 560 || /Android|iPhone|iPad/i.test(navigator.userAgent), tierOf = (q: Settings['quality']): 0 | 1 | 2 => (soft || q === 'low' ? 0 : q === 'medium' ? 1 : q === 'high' ? 2 : known?.tier ?? (small() || modest() ? 1 : 2));
 const gfxLog: string[] = (() => { try { return JSON.parse(localStorage.getItem('hlw1.gfx') ?? '[]'); } catch { return []; } })();
 function note(s: string) { gfxLog.push(`${new Date().toISOString().slice(0, 16)}  ${phase}${g ? ' ' + Math.floor(g.t / 60) + ':' + String(Math.floor(g.t % 60)).padStart(2, '0') : ''}${g?.clashPhase === 'active' ? ' in a Clash' : ''}  ${s}`.slice(0, 400)); while (gfxLog.length > 12) gfxLog.shift(); try { localStorage.setItem('hlw1.gfx', JSON.stringify(gfxLog)); } catch { /* private mode */ } }
 const gpu = cardName;
@@ -56,7 +56,7 @@ function fresh(from: GameView) { try { if (!from.stage.r.getContext().isContextL
 function relight(why: string, sub = 'One moment.') {
   if (holding) return; holding = true; const lost = !!why; if (lost) { note(why); if (losses++ && settings.quality === 'auto' && tier > 0) tier = (tier - 1) as 0 | 1; } audio.duck(true); ui.curtain(lost ? 'Relighting the braziers' : 'Repainting the Vale', lost ? 'The picture went out. Your match is paused and safe.' : sub); const from = view;
   const go = (n: number) => setTimeout(() => {
-    try { fresh(from); repaint(from); } catch (e) {
+    try { if (lost && !soft && (soft = lookAgain())) { tier = 0; note('the browser draws with the processor now'); setTimeout(() => ui.note('Your browser has stopped using the graphics card, so the picture is plainer now. A restart of the browser usually brings it back.'), 1500); } fresh(from); repaint(from); } catch (e) {
       note('could not rebuild: ' + String(e).slice(0, 160)); if (n < 4) { go(n + 1); return; } ui.curtain('The lights stay out', 'Your browser has switched off 3D graphics for this page. Reloading the page usually brings it back.', () => location.reload()); return; }
     holding = false; badFrames = darkN = 0; acc = 0; last = performance.now(); ui.curtain(null); audio.duck(paused);
   }, lost ? [300, 900, 2000, 4000, 6000][n] : 60); go(0);
