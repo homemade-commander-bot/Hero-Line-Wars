@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Plays with real mouse and keyboard events and checks that every control does its job, in both control schemes, and that no pair of keys
-that belongs to the browser (Ctrl, Alt) is ever needed or swallowed."""
+that belongs to the browser (Ctrl, Alt) is ever needed or swallowed.   tools/hands.py [--port 4180]"""
 from card import card
 import sys
 from playwright.sync_api import sync_playwright
-bad = 0
+PORT = sys.argv[sys.argv.index('--port') + 1] if '--port' in sys.argv else '4180'; bad = 0
 def check(name, ok, more=''):
     global bad
     if not ok: bad += 1
@@ -16,7 +16,7 @@ with sync_playwright() as p:
     J = pg.evaluate; F = lambda n: J('n=>{const v=window.__hlw.view;for(let i=0;i<n;i++){v.shown=i===n-1;window.__step(1,33)}v.shown=true}', n); K = pg.keyboard.press
     S = lambda: J('()=>{const g=window.__hlw.g,p=g.teams[0].players[0],h=p.hero;return {t:g.t,x:h.pos.x,y:h.pos.y,gold:p.gold,q:p.sendQueue.length,ranks:h.ranks.join(""),pts:h.skillPoints,cds:h.cds.map(c=>Math.max(0,c-g.t)),items:h.items.filter(Boolean).map(i=>i.defId),keep:p.baseLevel,mv:!!p.input.moveTo,cast:!!h.cast,rec:h.recallAt>g.t,panel:document.querySelector(".dock:not(.off)")?.className??"",zoom:window.__hlw.view.cam.want,hud:getComputedStyle(document.querySelector(".hlw")).getPropertyValue("--h")}}')
     G = lambda s: J('s=>{const g=window.__hlw.g,p=g.teams[0].players[0],h=p.hero;(0,eval)("(g,p,h)=>{"+s+"}")(g,p,h)}', s)
-    pg.goto('http://127.0.0.1:4180/'); pg.wait_for_function('window.__hlw&&window.__hlw.phase==="menu"', polling=300); pg.wait_for_timeout(9000); F(2)
+    pg.goto(f'http://127.0.0.1:{PORT}/'); pg.wait_for_function('window.__hlw&&window.__hlw.phase==="menu"', polling=300); pg.wait_for_timeout(1500); F(2)
     for scheme in ('moba', 'wasd'):
         print(f'--- {scheme}'); w = scheme == 'wasd'; ab = 'qefr' if w else 'qwer'; J("s=>{window.__hlw.host.settings.controls=s}", scheme)
         J("()=>window.__hlw.host.start({mode:'play',teamSize:1,difficulty:'squire',heroId:'gorvana',loadout:['magmamaul','cinderroar','emberhide','wyrmfire']})"); F(6); G('g.teams[0].castleHp=g.teams[0].castleMaxHp=9e6;p.gold=9000;h.level=11;h.skillPoints=8'); s0 = S()
