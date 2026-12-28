@@ -21,7 +21,7 @@ def balance(x, sub_=-8., body=-3., pres=-6., air=-12.):
     return N(y)
 
 
-HEAVY, MIDDLE, LIGHT = (-6.5, -3.2, -6.5, -13.), (-8., -3., -6., -12.), (-11.5, -3.5, -4.5, -9.5)
+HEAVY, MIDDLE, LIGHT = (-6.5, -3.4, -5.8, -10.8), (-8., -3.2, -5.4, -10.), (-11., -3.7, -4.3, -8.4)
 
 
 def blow(r, i, edge, body, stuff=(), f=56., tone=MIDDLE, sn=.6, mid=700, d=.3, t60=.2, kn=.5, eg=.65, bg=.95):
@@ -140,7 +140,7 @@ def _(r, i): return lay((chain(r, .16, 130, 1500, .2), 0, .22), (swish('whoosh-f
 @S('hit.seraphine', -16, 5, **HIT)
 def _(r, i):  # light with a rim of bronze
     return blow(r, i, lay((take('impactGlass_light', i, .9, .18, .14, 1500), 0, .6), (take('impactPlate_light', i, 1.4, .1, .06, 2500), 0, .5)), take('impactPunch_medium', i, 1.2, .15, .12),
-                [(take('impactBell_heavy', i, 1.55, .36, .26, 420), 0, .42), (N(noise(r, .2, 0, 3000, 9000) * dec(.2, .14)), 0, .08)], 68, (-10., -3.2, -5., -10.5), .45, 1000, .3, .15)
+                [(take('impactBell_heavy', i, 1.55, .36, .26, 420), 0, .42), (N(noise(r, .2, 0, 3000, 9000) * dec(.2, .14)), 0, .08)], 68, (-10., -3.3, -4.8, -9.4), .45, 1000, .3, .15)
 
 
 # ================================================================= what was hit
@@ -172,29 +172,29 @@ def _(r, i): return lay((whisper(r, .18, [(0, 'a'), (.18, 'u')], 1.05, dec(.18, 
 @S('crit', -12.5, 4, push=6, max=3, cd=.06, pr=7, jit=.04, rv=.2, duck=.18)
 def _(r, i):
     return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', .9, .09, .05, 900), 0, .9), (take('impactMetal_heavy', i, .72, .24, .16, 500), 0, .8), (rec('impact-deep-hard', 1., .3, .24), 0, .8), (rec('cinematic-slam-big', 1.2, .36, .28, 60, 5000), 0, .5), (sub(.36, 170, 47, .03, .26, 2.2), 0, 1),
-                         (hit(r, .4, 'sword', 620 + 60 * i, .26, .95), 0, .14)), *(-6.5, -3., -6., -11.)), .5), 2.)
+                         (hit(r, .4, 'sword', 620 + 60 * i, .26, .95), 0, .14)), *(-6.5, -3.1, -5.5, -9.8)), .5), 2.)
 
 
 @S('kill.s', -18, 5, max=4, cd=.045, pr=6, jit=.02, rv=.16)
 def _(r, i):  # a pop with something in it
-    return sat(punch(balance(lay((snap(f'twig_snap-{1 + i % 2}', 1. + .05 * i, .06, .04, 1500), 0, .6), (take('impactPunch_medium', i, 1.3, .13, .1, 110), 0, .9), (rec(f'squish-{(3, 4, 5, 1, 3)[i]}', 1.3, .16, .13, 700), .004, .45), (sub(.16, 240, 78, .022, .1, 1.8), 0, .7)), *(-10., -3., -5., -10.5)), .5), 1.7)
+    return sat(punch(balance(lay((snap(f'twig_snap-{1 + i % 2}', 1. + .05 * i, .06, .04, 1500), 0, .6), (take('impactPunch_medium', i, 1.3, .13, .1, 110), 0, .9), (rec(f'squish-{(3, 4, 5, 1, 3)[i]}', 1.3, .16, .13, 700), .004, .45), (sub(.16, 240, 78, .022, .1, 1.8), 0, .7)), *(-10., -3.2, -4.7, -9.2)), .5), 1.7)
 
 
 @S('kill.m', -14, 4, push=5, max=3, cd=.06, pr=7, jit=.03, rv=.2, duck=.08)
 def _(r, i):  # it breaks, and then it falls
-    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', 1., .06, .035, 1200), 0, .6), (rec(f'explosionCrunch_00{i}', 1.25, .2, .15, 200, 7000), 0, .5), (take('impactPunch_heavy', i, .9, .28, .22), 0, 1), (rec(f'ground_slam-{1 + i}', 1., .26, .2, 90, 4000), .002, .5), (sub(.3, 180, 52, .026, .22, 2.), 0, .95)), *(-6.5, -3., -6.5, -13.)), .45), 1.9)
+    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', 1., .06, .035, 1200), 0, .6), (rec(f'explosionCrunch_00{i}', 1.25, .2, .15, 200, 7000), 0, .5), (take('impactPunch_heavy', i, .9, .28, .22), 0, 1), (rec(f'ground_slam-{1 + i}', 1., .26, .2, 90, 4000), .002, .5), (sub(.3, 180, 52, .026, .22, 2.), 0, .95)), *(-6.5, -3.1, -5.9, -11.)), .45), 1.9)
 
 
 @S('kill.l', -11, 3, push=7, max=2, cd=.1, pr=8, jit=.02, rv=.3, duck=.35)
 def _(r, i):
-    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', .8, .12, .07, 700), 0, .7), (rec(f'explosionCrunch_00{i}', .95, .5, .38, 120, 7000), 0, .6), (rec('cinematic-drum-big', 1., .9, .7), 0, .9), (take('impactPlate_heavy', i, .6, .4, .3, 300), 0, .4), (sub(.7, 150, 40, .04, .55, 2.1), 0, 1)), *(-6.5, -3., -6.5, -13.)), .4), 1.9)
+    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', .8, .12, .07, 700), 0, .7), (rec(f'explosionCrunch_00{i}', .95, .5, .38, 120, 7000), 0, .6), (rec('cinematic-drum-big', 1., .9, .7), 0, .9), (take('impactPlate_heavy', i, .6, .4, .3, 300), 0, .4), (sub(.7, 150, 40, .04, .55, 2.1), 0, 1)), *(-6.5, -3.1, -5.9, -11.)), .4), 1.9)
 
 
 # ================================================================= abilities that connect: one voice for each champion's power
 BLOW = dict(max=3, cd=.07, pr=7, jit=.03, rv=.22, duck=.12)
 
 
-def big(r, i, crunch, body, stuff=(), f=48., d=.5, tone=(-6., -3., -6.8, -13.), sn=.7, t60=.36, cr=.55):
+def big(r, i, crunch, body, stuff=(), f=48., d=.5, tone=(-6., -3.1, -6.1, -11.), sn=.7, t60=.36, cr=.55):
     """an ability's blow: the same three jobs, longer, with something breaking in it"""
     j = r.uniform(.97, 1.03); top = sat(lay((snap(f'gunshot-{1 + i % 4}', .95 * j, .07, .04, 1300), 0, sn), (crunch, 0, cr)), 1.6); mids = sat(lay((eq(N(body), 320, -4, 1.), 0, 1), (knock(r, 560 * j, .2, .11, .9), 0, .5)), 1.8)
     return sat(punch(balance(lay((hp(top, 500), 0, 1), (hp(mids, 88), 0, 1), (hp(sub(d, f * 3.6 * j, f * j, .028, t60, 2.), 33), 0, .8), *stuff), *tone), .45), 1.3)
@@ -222,15 +222,15 @@ def _(r, i): return big(r, i, lay((take('impactMetal_heavy', i, .8, .3, .2, 600)
 
 
 @S('blow.sylri', -14, 3, push=5, **BLOW)
-def _(r, i): return big(r, i, lay((take('impactGlass_medium', i, 1.1, .4, .3, 900), 0, .9), (snap(f'twig_snap-{1 + i % 2}', .8, .06, .04, 1500), 0, .5)), take('impactPunch_medium', i, 1., .26, .2), [(take('impactBell_heavy', i, 2.2, .4, .3, 900), .004, .16)], 60, .4, (-8., -3., -5.5, -11.), .7, .26)
+def _(r, i): return big(r, i, lay((take('impactGlass_medium', i, 1.1, .4, .3, 900), 0, .9), (snap(f'twig_snap-{1 + i % 2}', .8, .06, .04, 1500), 0, .5)), take('impactPunch_medium', i, 1., .26, .2), [(take('impactBell_heavy', i, 2.2, .4, .3, 900), .004, .16)], 60, .4, (-8., -3.2, -5., -9.6), .7, .26)
 
 
 @S('blow.vyrel', -13.5, 3, push=5, **BLOW)
-def _(r, i): return big(r, i, lay((rec('knifeSlice2', 1.1, .14, .11, 1500), 0, .9), (snap('whip-1', .9 + .08 * i, .14, .09, 900), 0, .8)), lay((take('impactPunch_medium', i, 1.05, .24, .19), 0, 1), (swish('whoosh-medium-hard', .012, .9, .4, 150, 4000), 0, .5)), [], 58, .4, (-8., -3., -5.5, -11.), .6, .26)
+def _(r, i): return big(r, i, lay((rec('knifeSlice2', 1.1, .14, .11, 1500), 0, .9), (snap('whip-1', .9 + .08 * i, .14, .09, 900), 0, .8)), lay((take('impactPunch_medium', i, 1.05, .24, .19), 0, 1), (swish('whoosh-medium-hard', .012, .9, .4, 150, 4000), 0, .5)), [], 58, .4, (-8., -3.2, -5., -9.6), .6, .26)
 
 
 @S('blow.korrigan', -14, 3, push=5, **BLOW)
-def _(r, i): return big(r, i, lay((rec(f'squish-{(3, 4, 5)[i]}', .85, .26, .22, 500), 0, .9), (rec('knifeSlice2', 1.3, .08, .06, 1800), 0, .7)), take('impactPunch_medium', i, 1.05, .26, .2), [(rec(f'squish-{(1, 3, 4)[i]}', .6, .3, .26, 200, 2500), .02, .3)], 60, .4, (-8., -3., -5.5, -11.), .55, .26)
+def _(r, i): return big(r, i, lay((rec(f'squish-{(3, 4, 5)[i]}', .85, .26, .22, 500), 0, .9), (rec('knifeSlice2', 1.3, .08, .06, 1800), 0, .7)), take('impactPunch_medium', i, 1.05, .26, .2), [(rec(f'squish-{(1, 3, 4)[i]}', .6, .3, .26, 200, 2500), .02, .3)], 60, .4, (-8., -3.2, -5., -9.6), .55, .26)
 
 
 @S('blow.maelis', -12.5, 3, push=6, **BLOW)
@@ -242,12 +242,12 @@ def _(r, i): return big(r, i, lay((rec(f'wood_chop-{(2, 4, 2)[i]}', .75, .2, .15
 
 
 @S('blow.seraphine', -13.5, 3, push=5, **BLOW)
-def _(r, i): return big(r, i, lay((take('impactGlass_medium', i, 1.3, .3, .22, 1500), 0, .6), (take('impactPlate_medium', i, 1.2, .2, .14, 1200), 0, .5)), lay((take('impactPunch_medium', i, .95, .28, .22), 0, 1), (rec('cinematic-drum-big', 1.4, .4, .32), 0, .6)), [(take('impactBell_heavy', i, 1.1, .8, .7, 260), 0, .45)], 54, .46, (-7.5, -3., -5.8, -12.))
+def _(r, i): return big(r, i, lay((take('impactGlass_medium', i, 1.3, .3, .22, 1500), 0, .6), (take('impactPlate_medium', i, 1.2, .2, .14, 1200), 0, .5)), lay((take('impactPunch_medium', i, .95, .28, .22), 0, 1), (rec('cinematic-drum-big', 1.4, .4, .32), 0, .6)), [(take('impactBell_heavy', i, 1.1, .8, .7, 260), 0, .45)], 54, .46, (-7.5, -3.1, -5.4, -10.4))
 
 
 @S('boom', -9.5, 3, push=7, max=2, cd=.12, pr=9, jit=.02, rv=.3, duck=.4)
 def _(r, i):  # an ultimate lands, or a whole horde is struck at once
-    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', .75, .16, .1, 600), 0, .7), (rec(f'explosionCrunch_00{i}', .85, .6, .46, 120, 6500), 0, .5), (rec('cinematic-slam-big', (1., .92, 1.08)[i], 1.1, .9), 0, 1), (rec('lowFrequency_explosion_001', 1., .7, .55, None, 900), 0, .5), (sub(.9, 160, 38, .045, .7, 2.1), 0, .9)), *(-6., -3., -6.5, -13.)), .4), 1.8)
+    return sat(punch(balance(lay((snap(f'gunshot-{1 + i}', .75, .16, .1, 600), 0, .7), (rec(f'explosionCrunch_00{i}', .85, .6, .46, 120, 6500), 0, .5), (rec('cinematic-slam-big', (1., .92, 1.08)[i], 1.1, .9), 0, 1), (rec('lowFrequency_explosion_001', 1., .7, .55, None, 900), 0, .5), (sub(.9, 160, 38, .045, .7, 2.1), 0, .9)), *(-6., -3.1, -6., -11.2)), .4), 1.8)
 
 
 # ================================================================= letting go: the moment an ability leaves the hand, whatever it is. Air and a push, no crack: the crack belongs to what it hits
@@ -256,4 +256,4 @@ def _(r, i): return sat(punch(lay((swish('whoosh-medium-hard', .02, (1.05, .95, 
 
 
 @S('let.go', -12.5, 3, push=5, max=2, cd=.2, pr=8, jit=.02, rv=.34, duck=.3)
-def _(r, i): return sat(punch(balance(lay((swish('whoosh-slow-hard', .03, (.8, .74, .86)[i], .7, 90), 0, .9), (rec('cinematic-drum-big', .9 + .06 * i, 1., .8), 0, 1), (rec('impact-deep-hard', .8, .5, .42), 0, .7), (snap(f'gunshot-{1 + i}', .7, .1, .06, 900), 0, .35), (sub(.8, 170, 42, .05, .6, 2.), 0, .9)), *(-6., -3., -6.8, -12.)), .4), 1.6)
+def _(r, i): return sat(punch(balance(lay((swish('whoosh-slow-hard', .03, (.8, .74, .86)[i], .7, 90), 0, .9), (rec('cinematic-drum-big', .9 + .06 * i, 1., .8), 0, 1), (rec('impact-deep-hard', .8, .5, .42), 0, .7), (snap(f'gunshot-{1 + i}', .7, .1, .06, 900), 0, .35), (sub(.8, 170, 42, .05, .6, 2.), 0, .9)), *(-6., -3.1, -6.2, -10.8)), .4), 1.6)

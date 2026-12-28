@@ -30,11 +30,26 @@ Clash at 3:20, then every 3:20 (25 s, lanes freeze, heroes take ~45% damage from
 
 ## Combat feel (engine)
 - Bodies: every unit/hero has `r`; soft separation so hordes spread and jostle. Knockback is a decaying velocity (`kx, ky`), not a teleport. Airborne has a duration the view turns into an arc.
-- Attacks have wind-up: `swingAt` (start) and `hitAt` (damage lands). Heroes may keep moving at 55% speed during the wind-up. Ranged shots leave at `hitAt`.
+- Attacks have a short wind-up (22 to 26% of the attack interval, 0.3 s at most, so a click is answered at once): `swingAt` (start) and `hitAt` (damage lands). Heroes may keep moving at 55% speed during the wind-up. Ranged shots leave at `hitAt`.
 - Abilities have a cast point: `h.cast = {slot, ab, t0, hitAt, end, aim}`; the effect fires at `hitAt`. Leaps/dashes are motions over time (`h.motion`), damage on landing.
 - Right-click an enemy: `input.attackTarget` = unit id (or -1). Attack-move: `input.attackMove`. Heroes auto-acquire when idle.
 - **Telegraphs** (`g.telegraphs`): ogre overhead smash, wyvern acid, avatar slam, juggernaut ram, Korghul slam / charge / roar. Shape + time; damage only if you are still inside when it lands. Every one must be dodgeable by the slowest hero from its centre with ~0.35 s to spare, except roars (dodge by range).
 - Kills by knockback/explosion set `launched` on the death event so the view can hurl the body.
+
+## How a blow feels
+One place decides how hard a blow landed (`feel.ts`): health taken, bodies struck, kills, a critical hit. Ear, eye and camera all read that number, so they never tell different stories, and an ability that hits nothing gets nothing.
+- **Your blows first.** Your own have a path through the mixer around the compressor that glues the crowd together, sit 4 to 11 dB above everything else at the moment they land, and the rest of the battle steps back for a tenth to a third of a second. Other champions' ordinary blows play 9 dB lower, their numbers are small and grey, and nobody else's ability stops your picture.
+- **Three jobs, three layers, one instant.** The crack (over 1.5 kHz) says where and when, the body (100 Hz to 1 kHz) says what hit what, the weight (45 to 75 Hz, falling) is what you feel; its harmonics carry it to laptop speakers. All start on the same sample. Five takes per champion, never the same one twice in a row. Blows are short because they come often.
+- **The swing leaves a gap.** The air is loudest 30 ms before the blow, not on it.
+- **What a blow achieves gets its own voice:** `kill.*` (quick kills climb the scale), `blow.<champion>` for an ability in what it struck, `boom` for an ultimate that connects or a whole horde struck at once. If everything is huge, nothing is: `boom` needs a power of 0.88.
+- **Figures stop, effects do not.** A blow sticks for 35 to 125 ms: the striker holds his pose, the struck body shivers, then gives way (`Jolt` in `view/impact.ts`). Only the drawing waits, never the rules. The flash of the blow has to be at its brightest while everybody stands still, so effects run on a clock of their own.
+- **One flash, one direction.** White silhouette for four to five pictures, a star in front of the body (not inside it), sparks the way the blow went, bodies knocked off their feet the same way, a nudge and a blink closer for the camera. Rings on the ground only where something heavy hits it. All of it follows the camera-shake setting.
+
+## One player or several
+`PAUSABLE` in `ui/host.ts` says for every kind of match whether one person may stop it. It has no default, so a new mode does not build until the question is answered. False takes away the pause button, `P`, the choice of pace and the standstill behind the menu.
+
+## The first battle
+`lesson.ts` is a list of steps over a real match: what to say (eight words at most), what lights up, what comes down the road, and when it counts as done. What somebody already did by himself is not asked again. Nobody can lose it. Clash and Siege are only named at the end; the one-time hints (`ui/coach.ts`) pick up there in the first real match.
 
 ## Items: components -> forged -> masterwork (branching)
 Nothing hidden any more (riddles stay as flavour text). Buying a finished item auto-buys missing parts; owned parts are discounted; combining costs a small forge fee. 6 slots.
@@ -48,7 +63,7 @@ Might (primary attribute), Arms (damage), Guard (armour + health), Horde Plating
 
 ## Controls
 MOBA (default): right-click move / attack, `Q W E R` abilities, `A` attack-move, `S` stop, `D` item active, `F` recall to keep (1.2 s channel, 45 s cooldown). Action: `WASD` move, mouse aims, left-click attack, `Q E F R` abilities, `Shift` item active, `B` recall.
-`1-9 0` and `T Y U I` send (hold the key for more, Shift = x3 in the mouse layout), `Z X C V` learn ability 1 to 4, `K` raise the Keep, `G` forge, `H` council, `Tab` look at the enemy lane, `[ ]` HUD size, wheel zoom, `Esc` menu. No command uses Ctrl, Alt or the Windows key: those belong to the browser and the system (Ctrl+W closes a tab).
+`1-9 0` and `T Y U I` send (hold the key for more, Shift = x3 in the mouse layout), `Z X C V` learn ability 1 to 4, `K` raise the Keep, `G` forge, `H` council, `Tab` look at the enemy lane, `[ ]` HUD size, wheel zoom, `P` pause, `Esc` menu. No command uses Ctrl, Alt or the Windows key: those belong to the browser and the system (Ctrl+W closes a tab).
 Camera (`view/gameview.ts` holds it, `input.ts` moves it): follows the champion until the mouse pushes an edge of the screen, then stays where it was sent until `Space`. Settings: Follow / Free / Locked, `L` toggles the lock, edge speed is a slider. The Clash and a respawn always bring it back.
 
 ## Difficulty

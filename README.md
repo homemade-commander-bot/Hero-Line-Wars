@@ -3,7 +3,7 @@
 A 3D top-down strategy game for Windows and the browser, inspired by the classic *Hero Line Wars* custom map from Warcraft III.
 Two keeps, two lanes, one rule: **every monster you send at their gate raises your income for good, and every monster they send is yours to slay.**
 
-Built with TypeScript and Three.js. Every model, texture, animation, effect, icon, sound and piece of music is made by code in this repository. There are no stock assets, and nothing imitates a human voice.
+Built with TypeScript and Three.js. Every model, texture, animation, effect, icon and piece of music is made by code in this repository, and so are the sounds, with one exception: blows are layered from our own synthesis and public-domain recordings of real things hitting each other ([credits](audio/real/CREDITS.md)). Nothing imitates a human voice.
 
 ## Run it
 
@@ -32,6 +32,10 @@ Needs WebGL 2, which every current browser has. It is built to run on weak PCs t
 - **Without a graphics card at work** (graphics acceleration switched off in the browser, a missing driver, a virtual machine) the game takes a light picture at 30 frames a second, and the main menu says which switch to flip.
 
 If the browser ever drops the graphics context, or the picture turns black, the match pauses, the picture is rebuilt and play goes on. Settings > *Copy report* gives you the details.
+
+## First time?
+
+The **Tutorial** in the main menu is a short real battle with a guide: fifteen things, each done once, from walking to breaking the enemy keep. It never asks you to read a page, any step can be skipped, and you can leave whenever you like.
 
 ## How a match works
 
@@ -83,7 +87,9 @@ Tanks and bruisers hit harder the more monsters surround them, and draw monsters
 | Learn ability 1 to 4 | `Z` `X` `C` `V` | `Z` `X` `C` `V` |
 | Item, recall | `D`, `F` | `Shift`, `B` |
 
-Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send more; in the mouse layout `Shift` sends three), `G` Forge, `H` Council, `K` raise the Keep, `N` scoreboard, `Tab` look at the enemy lane, `[` and `]` HUD size, `F11` full screen, `Esc` pause. Nothing needs `Ctrl`, `Alt` or the Windows key, so no command can collide with a browser.
+Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send more; in the mouse layout `Shift` sends three), `G` Forge, `H` Council, `K` raise the Keep, `N` scoreboard, `Tab` look at the enemy lane, `[` and `]` HUD size, `P` pause, `Esc` menu, `F11` full screen. Nothing needs `Ctrl`, `Alt` or the Windows key, so no command can collide with a browser.
+
+**Pause.** `P`, or the button above the map, stops the battle. The field stays in sight, and tooltips, Forge and Council can be read meanwhile. That is for matches of your own only: every kind of match has to say in `PAUSABLE` (`src/ui/host.ts`) whether one person may stop it, and a mode for several players will say no.
 
 **HUD size.** `[` makes everything around the battlefield smaller, `]` larger, from 60% to 150%; Settings has a slider that shows the result while you drag it. Menus and shops have a size of their own.
 
@@ -94,13 +100,15 @@ Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send mo
 | Path | |
 | --- | --- |
 | `src/engine.ts`, `src/ai.ts` | the rules and the warlord, pure TypeScript at 30 steps a second, no browser needed |
+| `src/feel.ts`, `src/view/impact.ts`, `src/audio/map.ts` | how hard a blow landed, and what eye and ear make of it |
+| `src/lesson.ts`, `src/ui/guide.ts` | the tutorial: what happens when, and the line that says what to do |
 | `src/data/` | every number: champions, monsters, items, constants, written lines |
 | `src/view/`, `src/view/world/` | Three.js renderer, skinned hordes, the Vale |
 | `src/anim/`, `src/vfx/` | animation clips and ability effects, one file per champion |
 | `src/ui/`, `src/audio/` | interface (the battle HUD's styles are in `hudcss.ts`), mixer and adaptive score |
 | `src/shell.ts`, `desktop/` | the window around the game: a browser tab, or the Windows program |
 | `art/` | sculpting: Python recipes, a small C kernel, icons (`npm run art`) |
-| `audio/` | sound recipes (`python3 audio/render.py`) |
+| `audio/` | sound recipes (`python3 audio/render.py`); `audio/real/` holds the recordings that `sfx_hits.py` cuts, tunes and layers |
 | `tools/` | packing, screenshots, stress tests |
 | `old-src/` | the 2D version, for reference |
 
@@ -144,6 +152,7 @@ These run on Linux or WSL from the project folder. They need Python with Playwri
 | `python3 tools/stress.py --hero maelis --minutes 9 --team 3` | a whole match through the real frame loop with a clumsy player: exceptions, bad numbers, leaks |
 | `python3 tools/camtest.py` | the camera with a real mouse: edges, corners, Space, lock, map, the Clash |
 | `python3 tools/hands.py` | every control in both layouts with a real mouse and keyboard, and that Ctrl, Alt and Windows key pairs do nothing |
+| `python3 tools/first.py` | the tutorial with somebody who follows it and with everybody else; pausing by key, button and menu, and that a match for several players cannot be stopped |
 | `python3 tools/sizes.py` | every screen at 27 window sizes, measured: no text on text, nothing cut off or half hidden. `--hud .6,1.5` for the smallest and largest HUD |
 | `python3 tools/switch.py` | changing the picture in the middle of a battle, by hand and by Auto on a PC that cannot keep up |
 | `node tools/pacetest.mjs` | the frame limiter on screens from 50 to 360 Hz, and the Auto picture on 24 imaginary computers: perfect when only the frame rate is limited, simpler step by step when the card is slow |
