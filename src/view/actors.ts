@@ -83,11 +83,11 @@ uniform float uTime,uHero; uniform vec3 uRim; uniform vec4 uLava; out vec3 vL; o
 void main(){ ${POS} vec3 w=transformed,N=normalize(IR*mat3(SK)*normalize(aNrm.xyz)); int mi=int(aPos.w*65535.+.5); vec4 A=uMatA[mi],B=uMatB[mi]; float cur=(aCol.a*255.-128.)/127.,ao=aNrm.w,metal=A.y; vec3 raw=aCol.rgb*aCol.rgb,base=raw;
   if(mi==TEAM_ID) base=mix(vec3(.05,.16,.52),vec3(.5,.035,.05),iAnim.w)*(.35+1.3*dot(raw,vec3(.4,.5,.1))); float hi=smoothstep(.12,.62,cur)*B.z,lo=smoothstep(.02,.6,-cur); base=mix(base,mix(base*1.75+.05,vec3(.86,.84,.8),metal*.7),hi*.62); base*=1.-lo*.42; base*=mix(vec3(.72,.74,.86),vec3(1.),smoothstep(.15,.85,ao));
   if(iTint.a>0.) base=mix(base,iTint.rgb*(dot(base,vec3(.35,.5,.15))*1.6+.06),iTint.a); if(iFx.y>0.) base=mix(base,vec3(.55,.8,1.),iFx.y*.6);
-  vec3 V=normalize(cameraPosition-w); float fr=1.-clamp(dot(N,V),0.,1.),up=.35+.65*clamp(N.y*.5+.5,0.,1.); vec3 c=base*dayAt(N,ao,1.)+uSunC*mix(vec3(.04),base,metal)*pow(max(dot(N,normalize(V+uSunD)),0.),mix(48.,7.,A.x))*mix(3.,.3,A.x)*ao;
+  vec3 V=normalize(cameraPosition-w); float fr=1.-clamp(dot(N,V),0.,1.),up=.35+.65*clamp(N.y*.5+.5,0.,1.); vec3 RV=reflect(-V,N); vec3 c=base*mix(dayAt(N,ao,1.),mix(uGndE,uSkyE*.82,smoothstep(-.3-A.x*.5,.35+A.x*.5,RV.y))*mix(.5,1.,ao)+dayAt(N,ao,1.)*.16,metal)+uSunC*mix(vec3(.04),base,metal)*pow(max(dot(N,normalize(V+uSunD)),0.),mix(48.,7.,A.x))*mix(3.,.3,A.x)*ao;
   c+=base*lampAt(w,N)*(.4+.6*ao); c+=uRim*pow(fr,3.2)*up*B.w*ao*(base*.8+.22)*(1.+uHero*1.2)+uHero*ao*(base*.42+.012)*(.35+.65*up); c+=base*vec3(1.,.36,.1)*uLava.z*exp(-max(abs(w.x-uLava.x)-uLava.y,0.)*.22)*ao*.6;
   c+=raw*(A.z+aBone.w/64.)*(.82+.18*sin(uTime*2.6+bp.y*3.+w.x)); if(iFx.w>.01) c+=vec3(1.,.3,.05)*iFx.w*(.4+pow(fr,3.)*.9); c=mix(c,c*1.55+vec3(1.,.9,.72)*(.1+.95*pow(fr,1.5)),clamp(iFx.x,0.,1.)*.9); if(iFx.z>.001) c+=vec3(1.,.45,.12)*iFx.z*1.4;
   vL=min(max(vec3(0.),c),vec3(30.)); vD=iFx.z; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`;
-const PLAIN_F = /* glsl */`in vec3 vL; in float vD; void main(){ if(vD>.001&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vD*1.05-.02) discard; gl_FragColor=vec4(vL,1.); }`; // whoever dies crumbles in dots
+const PLAIN_F = /* glsl */`in vec3 vL; in float vD; void main(){ if(vD>.001&&fract(52.9829189*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))))<vD*1.4-.02) discard; gl_FragColor=vec4(vL,1.); }`; // whoever dies crumbles in dots
 
 export interface Inst { x: number; y: number; z: number; scale: number; yaw: number; pitch: number; roll: number; squash: number; rowA: number; rowB: number; mix: number; tint: [number, number, number, number]; flash: number; frost: number; dissolve: number; heat: number; team: number }
 export const newInst = (): Inst => ({ x: 0, y: 0, z: 0, scale: 1, yaw: 0, pitch: 0, roll: 0, squash: 1, rowA: 0, rowB: 0, mix: 0, tint: [1, 1, 1, 0], flash: 0, frost: 0, dissolve: 0, heat: 0, team: 0 });
@@ -116,7 +116,7 @@ export class ActorSet {
       const c = this.caster = new THREE.InstancedBufferGeometry(); for (const n in g.attributes) if (n !== 'aNrm' && n !== 'normal' && n !== 'aCol' && n !== 'iTint') c.setAttribute(n, g.attributes[n]); c.setIndex(this.cuts[this.cuts.length - 1]); c.instanceCount = 0; const s = this.cast = new THREE.Mesh(c, PLAIN); s.customDepthMaterial = dm; s.castShadow = true; s.frustumCulled = false; s.layers.set(LIVE); this.mesh.add(s); }
   }
   /** as many triangles as the eye can tell apart. px = how tall the figure stands on the screen, fine = 1 for the full picture, less for a lighter one */
-  detail(px: number, fine: number) { const want = 0.14 * px * px * fine; let k = ActorSet.full || this.cuts.length < 2 ? 0 : 1; while (k + 1 < this.cuts.length && this.cuts[k + 1].count / 3 >= want) k++; if (this.geo.index !== this.cuts[k]) this.geo.setIndex(this.cuts[k]); }
+  detail(px: number, fine: number, last = px > 90 ? 1 : 0) { const want = 0.14 * px * px * fine, n = this.cuts.length - last; /* the simplest one is made for shadows: only for small figures far away */ let k = ActorSet.full || this.cuts.length < 2 ? 0 : 1; while (k + 1 < n && this.cuts[k + 1].count / 3 >= want) k++; if (this.geo.index !== this.cuts[k]) this.geo.setIndex(this.cuts[k]); }
   begin() { this.count = 0; }
   add(i: Inst) {
     if (this.count >= this.cap) return; const o = this.count++ * 20, a = this.ib.array as Float32Array, t = i.tint;

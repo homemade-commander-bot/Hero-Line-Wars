@@ -3,11 +3,11 @@ import type { Ctx } from './ctx';
 import { el, ic, q, type Html } from './dom';
 
 interface Way { name: string; url?: string; steps: string[] }
-const SW = 'Use graphics acceleration when available', chromium = (name: string, scheme: string): Way => ({ name, url: `${scheme}://settings/system`, steps: ['Open a new tab, paste this address and press Enter:', `Turn on <b>${SW}</b>. Is it on already? Turn it off and on once.`, `Press <b>Relaunch</b> and come back to the Vale.`] });
+const SW = 'Use graphics acceleration when available', chromium = (name: string, scheme: string, page = 'settings/system'): Way => ({ name, url: `${scheme}://${page}`, steps: ['Open a new tab, paste this address and press Enter:', `Turn on <b>${SW}</b>. Is it on already? Turn it off and on once.`, `Press <b>Relaunch</b> and come back to the Vale.`] });
 /** the player's browser, by what it says about itself */
 export function way(ua = navigator.userAgent, app = false): Way {
   if (app) return { name: '', steps: ['Install the newest driver for your graphics card, from NVIDIA, AMD or Intel.', 'Restart the PC.'] };
-  if (/OPR\/|OPX\//.test(ua)) return chromium('Opera', 'opera'); if (/Edg\//.test(ua)) return chromium('Edge', 'edge'); if ((navigator as { brave?: unknown }).brave) return chromium('Brave', 'brave');
+  if (/OPR\/|OPX\//.test(ua)) return chromium('Opera', 'opera'); if (/Edg\//.test(ua)) return chromium('Edge', 'edge', 'settings/system/manageSystem'); if ((navigator as { brave?: unknown }).brave) return chromium('Brave', 'brave');
   if (/Firefox\//.test(ua)) return { name: 'Firefox', url: 'about:preferences', steps: ['Open a new tab, paste this address and press Enter:', 'Type <b>performance</b> into the search box there. Untick the recommended settings, then tick <b>hardware acceleration</b>.', 'Restart Firefox and come back to the Vale.'] };
   if (/Chrome\//.test(ua)) return chromium('Chrome', 'chrome'); return { name: '', steps: ['Open the settings of your browser and search for <b>acceleration</b>.', 'Turn on graphics or hardware acceleration.', 'Restart the browser and come back to the Vale.'] };
 }

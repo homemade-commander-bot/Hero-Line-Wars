@@ -32,7 +32,7 @@ export class GpuTimer {
 export interface Rung { samples: number; scale: number; cost: number }
 /** which ladder: a picture that can afford several samples a pixel, one that cannot, or one the processor has to draw all by itself */
 export type Kind = 'rich' | 'plain' | 'soft';
-const AIM = 0.87, work = (scale: number, m: number): number => (0.13 + 0.87 * scale * scale) * m; // AIM = the share of a frame the card may be busy: 14.5 of 16.7 ms
+const AIM = 0.87, SOFT_AIM = 0.62, work = (scale: number, m: number): number => (0.13 + 0.87 * scale * scale) * m; // AIM = the share of a frame the card may be busy: 14.5 of 16.7 ms. A processor that draws has the game, the page and the rest of the PC to look after as well
 const rung = (samples: number, scale: number): Rung => ({ samples, scale, cost: work(scale, samples === 4 ? 1 : samples ? 0.84 : 0.64) });
 /** measured against the full picture, four samples to none costs less likeness than a tenth of the resolution, so the samples go first */
 const LADDER: Record<Kind, Rung[]> = { rich: [rung(4, 1), rung(2, 1), ...[1, 0.9, 0.8, 0.7, 0.6, 0.55].map(s => rung(0, s))], plain: [1, 0.9, 0.8, 0.7, 0.6, 0.55].map(s => rung(0, s)), soft: [1, 0.85, 0.72, 0.6, 0.5, 0.42, 0.36].map(s => rung(0, s)) };
@@ -41,15 +41,15 @@ export class Pace {
   heavy = 0;        // how often in a row even the lowest rung was too slow: time for a simpler kind of picture
   ms = 0; work = 0; // the last measurement: ms from frame to frame, ms this page was busy
   private at = 0; private ladder = LADDER.rich; private sum = 0; private n = 0; private busy = 0; private span = 2.5; private skip = 1; private calm = 0; private best = 1e9; private goal = 1000 / 60;
-  private trial: { from: number; to: number; ms: number } | null = null; private cap = 0; private bound = false; private asked = -1e9; private rest = 60; private pause = 60; private up = -1e9;
+  private trial: { from: number; to: number; ms: number } | null = null; private cap = 0; private bound = false; private asked = -1e9; private rest = 60; private pause = 60; private up = -1e9; private top = 0; // top = the best rung allowed: a processor that draws never climbs above what was measured at the start, or it would work itself to its limit
   get now(): Rung { return this.ladder[this.at]; }
   get kind(): Kind { return (Object.keys(LADDER) as Kind[]).find(k => LADDER[k] === this.ladder)!; }
   /** ms of card work that fit a picture */
-  get room() { return this.goal * AIM; }
+  get room() { return this.goal * (this.ladder === LADDER.soft ? SOFT_AIM : AIM); }
   /** start from the top */
-  reset(kind: Kind = 'rich') { this.ladder = LADDER[kind]; this.at = 0; this.sum = this.n = this.busy = 0; this.skip = 1; this.trial = null; this.cap = 0; this.bound = false; this.calm = 0; this.asked = this.up = -1e9; this.best = 1e9; this.rest = this.pause = 60; this.heavy = 0; }
+  reset(kind: Kind = 'rich') { this.ladder = LADDER[kind]; this.at = 0; this.sum = this.n = this.busy = 0; this.skip = 1; this.trial = null; this.cap = 0; this.bound = false; this.calm = 0; this.asked = this.up = -1e9; this.best = 1e9; this.rest = this.pause = 60; this.heavy = 0; this.top = 0; }
   /** a picture on this rung took so many ms, drawing and all: start on the first rung that fits. Returns what the chosen one should take */
-  start(ms: number, goal: number): number { this.goal = Math.max(1000 / 60, goal); const c = this.now.cost, guess = (i: number) => (ms * this.ladder[i].cost) / c; let i = 0; while (i < this.ladder.length - 1 && guess(i) > this.room) i++; const t = guess(i); this.at = i; return t; }
+  start(ms: number, goal: number): number { this.goal = Math.max(1000 / 60, goal); const c = this.now.cost, guess = (i: number) => (ms * this.ladder[i].cost) / c; let i = 0; while (i < this.ladder.length - 1 && guess(i) > this.room) i++; const t = guess(i); this.at = i; if (this.ladder === LADDER.soft) this.top = i; return t; }
   /** the lowest rung that still looks good: whoever needs less than that is better served by a simpler kind of picture in full sharpness */
   get poor() { return this.now.scale < 0.75; }
   private set(i: number) { this.at = Math.min(this.ladder.length - 1, Math.max(0, i)); this.skip = 0.3; }
@@ -69,7 +69,7 @@ export class Pace {
       else { this.bound = false; this.cap = Math.max(ms, T.ms); this.set(0); }
       return;
     }
-    const guess = (i: number) => (gpu * L[i].cost) / L[this.at].cost, climb = () => { if (this.at > 0 && t > this.calm && (gpu < 0 || guess(this.at - 1) < room)) { this.set(this.at - 1); this.up = t; this.calm = t + (this.bound ? 2 : 8); } };
+    const guess = (i: number) => (gpu * L[i].cost) / L[this.at].cost, climb = () => { if (this.at > this.top && t > this.calm && (gpu < 0 || guess(this.at - 1) < room)) { this.set(this.at - 1); this.up = t; this.calm = t + (this.bound ? 2 : 8); } };
     if (ms < Math.max(G * 1.045, Math.min(OK, this.best * 1.05))) { this.cap = 0; this.heavy = 0; climb(); return; }
     if (ms <= OK) { this.heavy = 0; if (gpu > room && ms > G * 1.08 && this.at < end) { this.set(this.at + 1); this.calm = t + this.rest; } return; } // the card is just over its share and now and then a picture is late: one step, or it stays that way for ever
     // clearly fewer pictures than wanted. What is the brake?
@@ -78,7 +78,7 @@ export class Pace {
       if (this.at < end) { if (t - this.up < 12) this.rest = Math.min(600, this.rest * 2); let i = this.at + 1; while (gpu > 0 && i < end && guess(i) > room) i++; this.set(i); this.calm = t + this.rest; }
       else if (gpu < 0 && t - this.asked > this.pause) this.ask(0, ms, t); else hurt();
     };
-    if (L === LADDER.soft) { if (this.at < end) { this.set(this.at + 1); this.calm = t + this.rest; } else hurt(); return; } // no card at all: whatever is slow, fewer pixels help
+    if (L === LADDER.soft) { if (this.at < end) { if (t - this.up < 12) this.rest = Math.min(600, this.rest * 2); let i = this.at + 1; while (i < end && L[i].cost * ms > L[this.at].cost * G) i++; this.set(i); this.calm = t + this.rest; } else hurt(); return; } // no card at all: whatever is slow, fewer pixels help, and at once as many as it takes
     if (cpu > ms * 0.7) { hurt(); return; }                                                 // the rules, not the picture
     if (gpu >= 0) { if (gpu > ms * 0.8) { lower(); return; } if (gpu < ms * 0.5) { climb(); return; } } // the card is the brake, or it is idle half the time
     if (this.bound) { lower(); return; }

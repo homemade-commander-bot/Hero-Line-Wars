@@ -86,6 +86,9 @@ export const propUniforms = uni;
 /** the same shapes for the light picture: everything above, worked out once per corner. The numbers behind tl are what the missing tile paintings do to the colour on average */
 const PLAIN_V = VERT_HEAD.replace('out vec4 vC; out vec4 vA; out vec4 vB; out vec4 vM; out vec4 vX; out vec3 vN0;', 'vec4 vC,vA,vB,vM,vX; vec3 vN0;').replace('out vec4 vPart; uniform vec4 uPiv[PARTS]; out vec4 vPiv; out vec3 vO;', 'vec4 vPart; uniform vec4 uPiv[PARTS]; vec4 vPiv; vec3 vO; uniform vec4 uHurt; uniform vec3 uPartCol;').replace('uniform float uTime;', '') + /* glsl */`
 uniform vec3 uTeamCol[2]; uniform vec4 uGrow[2]; uniform vec3 uFireCol; uniform vec3 uAuxCol[2]; uniform vec4 uAuxI; varying vec3 vL; varying vec3 vQ;
+#ifdef PARTS
+out vec3 vS;
+#endif
 void main(){ ${VERT_NORMAL} vec3 w=aW.y>0.?bend(P0,aW.y/255.,aW.z/255.,kn):P0,N=normalize(objectNormal); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   float cur=(vC.a*255.-128.)/127.,ao=vX.w,mt=vA.y,wear=vB.z,tl=vB.w; vec3 raw=vC.rgb*vC.rgb,base=raw; base*=tl<-.5?1.:tl<.5?.66:tl<1.9?1.:tl<2.5?.94:tl<3.5?.72:.98;
   float hi=smoothstep(.10,.55,cur)*wear,lo=smoothstep(.02,.6,-cur); base=mix(base,mix(base*1.65+.02,vec3(.8,.78,.74),mt*.6),hi*.6); base*=1.-lo*.4; base*=mix(vec3(.62,.64,.78),vec3(1.),smoothstep(.1,.85,ao)); if(abs(vM.x-${ID.team}.)<.5) base=uTeamCol[int(vX.y+.5)]*(.35+1.3*dot(raw,vec3(.4,.5,.1)));
@@ -94,10 +97,18 @@ void main(){ ${VERT_NORMAL} vec3 w=aW.y>0.?bend(P0,aW.y/255.,aW.z/255.,kn):P0,N=
   float inch=1.-smoothstep(9.2,12.5,abs(w.x)); if(inch>0.){ float dz=max(w.y+15.5,0.),up=exp(-dz*.155)*mix(1.,.45,smoothstep(-4.,.5,w.y))*(.45+.55*clamp(.6-N.y*.55-N.x*sign(w.x)*.55,0.,1.)); c+=base*uLavaCol*inch*up*5.6*uLavaI*(.35+.65*ao)+uLavaCol*inch*exp(-dz*.6)*.3*uLavaI; }
   c+=raw*(vA.z+vM.y)*(.85+.15*sin(uTime*2.3+w.x*1.7+w.z));
 #ifdef PARTS
-  c*=1.-.45*uHurt.x*smoothstep(.55,.9,fract(sin(dot(floor(vO.xy*.8),vec2(41.3,17.7)))*4375.85)); c+=uPartCol*max(vPart.w,0.)*(.75*base+.05);
+  vS=vO; c+=uPartCol*max(vPart.w,0.)*(.75*base+.05);
 #endif
   vL=deep(c,w); vQ=vec3((w.xz+w.y*N.xz)*.23,mix(.84,.26,smoothstep(.5,5.,-w.y))); /* on the great walls of the gorge the grain would run into streaks */ }`;
-const PLAIN_F = 'varying vec3 vL; varying vec3 vQ; uniform sampler2D uNoise; void main(){ gl_FragColor=vec4(vL*(1.+vQ.z*(texture2D(uNoise,vQ.xy).g-.5)),1.); }'; // one grain for everything that is stone, bark or earth
+const PLAIN_F = /* glsl */`varying vec3 vL; varying vec3 vQ; uniform sampler2D uNoise;
+#ifdef PARTS
+in vec3 vS; uniform vec4 uHurt; uniform float uTime;
+#endif
+void main(){ vec3 c=vL*(1.+vQ.z*(texture2D(uNoise,vQ.xy).g-.5)); /* one grain for everything that is stone, bark or earth */
+#ifdef PARTS /* a keep under attack: soot, and cracks that glow when little is left of it. The same as in the full picture (FRAG_HEAD, uHurt) */
+  float hz=uHurt.x; if(hz>.001){ vec3 g=cross(dFdx(vS),dFdy(vS)); vec2 q=abs(g.x)>abs(g.z)?vS.zy:vS.xy; float w1=textureLod(uNoise,q*.09+.2,0.).r,w2=textureLod(uNoise,q*.21,0.).b,cr=smoothstep(.035,.0,abs(textureLod(uNoise,q*.16+w2*.05,0.).r-.5))*smoothstep(1.02-hz*.75,1.15-hz*.75,w1+.42); c*=1.-.85*cr; c*=mix(1.,.38,smoothstep(.95-hz*.55,1.25-hz*.55,w1+.45)*hz); c+=vec3(1.,.28,.05)*cr*smoothstep(.62,1.,hz)*1.6*(.6+.4*sin(uTime*3.+q.x)); }
+#endif
+  gl_FragColor=vec4(c,1.); }`;
 /** the world's solid material; parts > 0 adds per-part motion (keeps) */
 export function propMaterial(parts = 0, extra: U = {}): THREE.Material {
   if (!grade.q) return plain('prop' + parts, { ...uni, ...extra }, PLAIN_V, PLAIN_F, { defines: parts ? { PARTS: parts } : {} });
@@ -123,7 +134,7 @@ export class Batch {
   private list: [ModelData, Place, Cut][] = []; nv = 0; nt = 0;
   /** level 0 = as sculpted, 1 and 2 = lighter */
   constructor(public model: (n: string) => ModelData, public fires: Fire[], private level = 0) {}
-  add(p: Place) { const m = this.model(p.m), c = cutOf(m, this.level); this.list.push([m, p, c]); this.nv += c.nv; this.nt += c.idx.length / 3; return this; }
+  add(p: Place) { const m = this.model(p.m), c = cutOf(m, p.m === 'env_fountain' ? Math.min(1, this.level) : this.level); /* everyone stands next to the fountain */ this.list.push([m, p, c]); this.nv += c.nv; this.nt += c.idx.length / 3; return this; }
   get empty() { return !this.list.length; }
   build(name: string, o: { parts?: boolean } = {}) {
     const { nv, nt } = this, P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), C = new Uint8Array(nv * 4), A = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = nv > 65535 ? new Uint32Array(nt * 3) : new Uint16Array(nt * 3), K = o.parts ? new Uint8Array(nv) : null;
