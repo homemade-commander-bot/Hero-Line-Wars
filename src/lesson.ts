@@ -56,8 +56,8 @@ export class Lesson {
   private weapon(): string | null { const m = ITEM_BY_ID[(HERO_BY_ID[this.me.hero.defId].path ?? [])[0]]; return m?.components.find(c => ITEM_BY_ID[c].tier === 'forged') ?? null; }
 
   private next() { do { this.i++; const s = this.steps[this.i]; if (!s) { this.over = true; this.task = null; return; } this.t0 = this.g.t; this.doneAt = -1; if (s.id === 'learn' && s.done()) continue; s.begin?.(); return; } while (true); }
-  /** on to the next thing; what this one should have given is given */
-  skip() { if (this.over) return; const s = this.steps[this.i], h = this.me.hero; if (s.id === 'learn') this.learn(0); if (s.id === 'ult') this.learn(3); if (s.id === 'forge') this.i++; if (s.id === 'win') { this.g.teams[1].castleHp = Math.min(this.g.teams[1].castleHp, 1); return; } for (const u of this.pack) if (u.hp > 0 && ['fight', 'cast', 'danger', 'blaze'].includes(s.id)) { u.hp = Math.min(u.hp, 1); } if (s.id === 'home') h.hp = h.d.maxHp; this.next(); this.show(); }
+  /** on to the next thing; what this one should have given is given. true = that was the last one */
+  skip(): boolean { if (this.over) return false; const s = this.steps[this.i], h = this.me.hero; if (s.id === 'learn') this.learn(0); if (s.id === 'ult') this.learn(3); if (s.id === 'forge') this.i++; if (s.id === 'win') { this.over = true; return true; } for (const u of this.pack) if (u.hp > 0 && ['fight', 'cast', 'danger', 'blaze'].includes(s.id)) { u.hp = Math.min(u.hp, 1); } if (s.id === 'home') h.hp = h.d.maxHp; this.next(); this.show(); return false; }
   /** after every step of the rules, with what happened in it */
   step(evs: GameEvent[]) {
     const g = this.g, me = this.me, h = me.hero; if (this.over) return;
