@@ -12,8 +12,12 @@ export function nearFirst(g: THREE.BufferGeometry, run = 48) {
   for (let k = 0; k < n; k++) { const a = k * run * 3, b = Math.min(I.length, a + run * 3); let s = 0; for (let i = a; i < b; i++) { const v = I[i] * 3; s += P[v + 1] * DY + P[v + 2] * DZ; } key[k] = s / (b - a); ord[k] = k; }
   ord.sort((x, y) => key[x] - key[y]); const out = new (I.constructor as any)(I.length); let t = 0; for (let k = 0; k < n; k++) { const a = ord[k] * run * 3, s = I.subarray(a, Math.min(I.length, a + run * 3)); out.set(s, t); t += s.length; } g.setIndex(new THREE.BufferAttribute(out, 1));
 }
+/** A keep has three storeys, and most of a battle passes before the upper ones are built. This puts their triangles last, so they are not drawn until then. Returns how many indices belong to each storey and those below it */
+export function storeys(g: THREE.BufferGeometry, of: (part: number) => number, n: number): number[] {
+  const I = g.index!.array as Uint16Array | Uint32Array, K = g.attributes.aPart.array, out = new (I.constructor as any)(I.length), ends: number[] = []; let t = 0; for (let s = 0; s < n; s++) { for (let i = 0; i < I.length; i += 3) if (of(K[I[i]]) === s) { out[t++] = I[i]; out[t++] = I[i + 1]; out[t++] = I[i + 2]; } ends.push(t); } g.setIndex(new THREE.BufferAttribute(out, 1)); return ends;
+}
 /** sort one finished group of scenery */
-export function paintNearFirst(group: THREE.Object3D) { group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.material.transparent) return; const r = RANK.find(([re]) => re.test(m.name)); if (!r) return; m.renderOrder = r[1]; nearFirst(m.geometry); }); }
+export function paintNearFirst(group: THREE.Object3D) { group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || Array.isArray(m.material) || m.material.transparent) return; const r = RANK.find(([re]) => re.test(m.name)); if (!r) return; m.renderOrder = r[1]; nearFirst(m.geometry); m.userData.sorted?.(); }); }
 
 const STEP = 5, size = new THREE.Vector3();
 /** One mesh of scenery, cut across the road into strips of a few metres, near ones first. Only the run of strips in the picture is drawn: the walls of a whole lane are one draw call either way, but two thirds of them are usually out of sight */

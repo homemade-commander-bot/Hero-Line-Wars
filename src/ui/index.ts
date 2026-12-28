@@ -84,7 +84,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
 
   const ui: Ui = {
     loading: (p, label) => loading.set(p, label),
-    ready() { void carved.then(async () => { if (mode === 'load') { await menu.open(); mode = 'menu'; } loading.done(); warm(); }); },
+    async ready() { await carved; if (mode === 'load') { await menu.open(); mode = 'menu'; } setTimeout(() => { loading.done(); warm(); }, 60); /* the first picture has to stand by then */ },
     hud(g: GameState, me: number) { mode = 'match'; veil?.remove(); veil = null; c.g = g; c.me = me; c.watched = -1; panel = null; root.classList.remove('docked', 'mustered'); log = new Chronicle(); menu.close(); select.close(); end.close(); tips.hide(); forge.reset(); council.reset(); hud.build(g); cover(); coach.reset(); log.sample(g); if (me >= 0) hud.announce(HERO_BY_ID[c.who()!.hero.defId].name + ' takes the field', 'the first drum sounds soon', 'good', 3, 2.6); },
     frame(g, dt) { tips.tick(dt); if (!g || mode !== 'match') return; c.g = g; hud.frame(g, dt); const p = c.who(); if (!p || c.me < 0) return; if ((pt += dt) > 0.12) { if (panel === 'forge') forge.tick(g, p); else if (panel === 'council') council.tick(g, p); if (!veil) coach.tick(g, p, pt); pt = 0; } },
     events(evs: GameEvent[]) { if (!c.g) return; log.events(c.g, evs); hud.events(evs); if (c.me >= 0) coach.events(evs, c.who()?.team ?? 0); for (const e of evs) if (e.t === 'win') { c.panel(null); shut(); coach.hide(); hud.announce(`${['Dawnhold', 'Duskreach'][1 - e.team]} falls`, '', c.me < 0 || e.team === (c.who()?.team ?? 0) ? 'good' : 'bad', 9, 6); } },

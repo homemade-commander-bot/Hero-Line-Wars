@@ -17,6 +17,8 @@ interface Deck { state: MusicState; src: AudioBufferSourceNode[]; lg: GainNode[]
 /** names the interface uses */
 const UI: Record<string, string> = { rankup: 'ui.skill', upgrade: 'ui.council', train: 'ui.council', drum_tick: 'drum.tick', tick: 'drum.tick', panel: 'ui.open', back: 'ui.close', error: 'ui.deny', coin: 'ui.gold', start: 'ui.ready', select: 'ui.ready', confirm: 'ui.click', press: 'ui.click', masterwork: 'ui.masterwork', forge: 'ui.forge' };
 const NOP: LoopHandle = { stop() {}, set() {} };
+/** every file of ours is recorded at this rate. Mixing at the sound card's 48000 would double the work and the memory (150 MB) and add nothing */
+const RATE = 24000;
 const PANS = 7, MAXV = 40, ORDER = ['sfx_ui', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call'], clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 export class AudioBank {
@@ -29,7 +31,8 @@ export class AudioBank {
   // ---------------------------------------------------------------- start
   init(load: (path: string) => Promise<ArrayBuffer>, ctx?: BaseAudioContext): Promise<void> {
     if (this.ready) { this.resume(); return this.ready; } this.load = load;
-    try { this.ctx = ctx ?? new ((window as any).AudioContext || (window as any).webkitAudioContext)({ latencyHint: 'interactive' }); this.graph(); } catch { return (this.ready = Promise.resolve()); }
+    const open = (o: object): BaseAudioContext => new ((window as any).AudioContext || (window as any).webkitAudioContext)({ latencyHint: 'interactive', ...o });
+    try { try { this.ctx = ctx ?? open({ sampleRate: RATE }); } catch { this.ctx = open({}); } this.graph(); } catch { return (this.ready = Promise.resolve()); }
     this.resume(); if (!ctx) { const wake = () => { this.resume(); if ((this.ctx as AudioContext)?.state === 'running') for (const e of ['pointerup', 'touchend', 'keydown', 'click']) removeEventListener(e, wake); }; for (const e of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(e, wake); document.addEventListener('visibilitychange', () => { const c = this.ctx as AudioContext; if (document.hidden) c.suspend().catch(() => {}); else c.resume().catch(() => {}); }); setInterval(() => this.pump(), 80); }
     return (this.ready = (async () => { try { this.man = JSON.parse(new TextDecoder().decode(await load('manifest.json'))); await this.file('sfx_ui'); } catch { this.man = null; return; } void this.rest(); })());
   }

@@ -8,6 +8,7 @@ import { grade } from './env';
 import { LANE_CX } from './lanebake';
 import { rng } from './layout';
 import type { Fires } from './air';
+import { storeys } from './order';
 
 const clamp = (v: number) => Math.max(0, Math.min(1, v)), back = (t: number) => 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2;
 class Parts {
@@ -19,10 +20,11 @@ class Parts {
   }
 }
 export class Fort extends Parts {
-  private kind: { tier: number; hp: number; v: number; fall: number }[]; private shake = 0; private glow = 0; private beat = 0; private down = -1; private tier = 0; private flames: { h: [number, number]; at: number; k: number; beacon: boolean }[] = []; private busy = 2; fires: Fires;
+  private kind: { tier: number; hp: number; v: number; fall: number }[]; private ends: number[] = []; private shake = 0; private glow = 0; private beat = 0; private down = -1; private tier = 0; private flames: { h: [number, number]; at: number; k: number; beacon: boolean }[] = []; private busy = 2; fires: Fires;
   constructor(public side: 0 | 1, model: ModelData, fires: Fire[], fx: Fires) {
     super(side ? 'keep_k' : 'keep_d', model, LANE_CX[side], CASTLE_Z, side, fires, side ? [1, 0.2, 0.1] : [1, 0.62, 0.2], side ? 0.1 : 0.3); this.fires = fx;
     this.kind = this.names.map(n => { const t = /^t([23])_/.exec(n), h = /^hp(\d+)_/.exec(n); return { tier: t ? +t[1] : 0, hp: h ? +h[1] / 100 : 0, v: t ? 0 : 1, fall: -1 }; });
+    this.mesh.userData.sorted = () => { this.ends = storeys(this.mesh.geometry, i => Math.max(0, this.kind[i].tier - 1), 3); };
     for (const f of model.info.fires as number[][]) this.flames.push({ h: fx.fire(this.x + f[0], f[1], this.z + f[2], 1.15, 1, { smoke: 3, big: true }), at: f[3], k: -1, beacon: false }); for (const s of [-1, 1]) this.flames.push({ h: fx.fire(this.x + 9.95 * s, 5.9, this.z + 2.75, 1.3, 1, { smoke: 2, big: true, r: 1, g: 0.3, b: 0.1 }), at: 0, k: -1, beacon: true });
   }
   hit(amount: number) { this.shake = Math.min(1, this.shake + 0.25 + amount * 0.004); this.busy = 1.5; }
@@ -46,7 +48,7 @@ export class Fort extends Parts {
       if (n === 't3_gem') { p.y += Math.sin(t * 1.1) * 0.12; r.y = t * 0.5; this.busy = Math.max(this.busy, 0.1); }
       if (k.fall >= 0) { k.fall += dt; const f = k.fall, a = q * 6.28; if (f > 2.2) p.w = 0; else { p.x += Math.cos(a) * f * 2.1; p.y += f * 2.2 - f * f * 7.2; p.z += (q - 0.35) * f * 3.4; r.x = f * (2 + q * 4); r.z = f * (q - 0.5) * 7; } }
       if (this.down >= 0) { const f = Math.max(0, this.down - 0.25 - q * 1.5), y = n === 'base' ? 0 : Math.min(9, f * f * 1.9); p.y -= y; p.x += Math.sin(q * 40) * f * 0.35; r.x += Math.sin(q * 17) * Math.min(0.5, f * 0.16); r.z += Math.cos(q * 23) * Math.min(0.5, f * 0.16); r.w += f > 0 && f < 2.5 ? 0.35 : 0; }
-    } this.moves = go;
+    } this.moves = go; let up = 0; for (const k of this.kind) if (k.tier && k.v > 0) up = Math.max(up, k.tier - 1); if (this.ends.length) this.mesh.geometry.setDrawRange(0, this.ends[up]);
   }
 }
 export class Gate extends Parts {

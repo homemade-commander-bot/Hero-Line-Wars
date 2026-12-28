@@ -32,7 +32,7 @@ export interface Host {
 /** what the shell calls on the UI */
 export interface Ui {
   loading(p: number, label: string): void;                   // 0..1, then ready()
-  ready(): void;                                             // show the main menu (a live AI battle is running behind it)
+  ready(): Promise<void>;                                    // done when the main menu stands; the battle behind it may start, and the loading screen fades
   hud(g: GameState, me: number): void;                       // match begins; me = player id, -1 when spectating
   frame(g: GameState | null, dt: number): void;              // every rendered frame (keep it under 1 ms; touch the DOM only when values change)
   events(evs: GameEvent[]): void;
