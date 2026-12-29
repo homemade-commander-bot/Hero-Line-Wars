@@ -28,12 +28,12 @@ export const C = {
   BAND_PACE: 0.62, // how strongly a warband keeps step (0 = everyone at their own speed)
 
   // the free levy that marches with every drum
-  LEVY_SKEL: [2, 105], // base count, one more every N seconds
-  LEVY_GOB: [1, 150],
+  LEVY_SKEL: [3, 100], // base count, one more every N seconds
+  LEVY_GOB: [2, 140],
   LEVY_PER_KEEP: 2, // extra bodies per keep tier above the first
   LEVY_ALLY_MULT: 0.5, // 3v3: each commander's levy is smaller
   LEVY_HP_PER_MIN: 0.18, // levies harden as the war drags on
-  LEVY_BOUNTY: 4,
+  LEVY_BOUNTY: 3,
 
   // economy
   START_GOLD: 300,
@@ -41,7 +41,7 @@ export const C = {
   GOLD_DRIP: 1.6, // passive gold per second
   BOUNTY_PCT: 0.4,
   XP_PCT: 0.62, // xp per gold of a monster's price value
-  XP_LEVY: 6,
+  XP_LEVY: 4.4,
   XP_DRIP: 1.1, // xp per second for a living champion
   XP_KILLER: 0.6, // 3v3: the killer's share of a monster's xp...
   XP_ASSIST: 0.3, // ...and every lane-mate's
@@ -204,7 +204,7 @@ export const C = {
   UNIT_HERO_DMG0: 1.2, // monsters' blows against champions: gentle at 0:00...
   UNIT_HERO_DMG: 2.5, // ...and this much from UNIT_HERO_RAMP seconds on
   UNIT_HERO_RAMP: 600,
-  SEND_HP_PER_MIN: 0.38, // sent monsters harden as the war drags on...
+  SEND_HP_PER_MIN: 0.44, // sent monsters harden as the war drags on...
   SEND_DMG_PER_MIN: 0.15, // ...and hit harder
 
   // towers

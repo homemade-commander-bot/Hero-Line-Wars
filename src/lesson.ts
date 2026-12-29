@@ -16,7 +16,7 @@ const NEVER = 1e9;
 export class Lesson {
   private i = -1; private t0 = 0; private doneAt = -1; private pack: UnitState[] = []; private casts = 0; private ults = 0; private dodged = 0; private struck = 0; private drums = 0; private home = false; private peek = 0; private over = false; private steps: Step[]; task: Task | null = null;
   constructor(private g: GameState, private me: PlayerState, private io: { panel(): string | null; peeking(): boolean }) {
-    Object.assign(g, { drumAt: NEVER, nextGrubAt: NEVER, nextBossAt: NEVER, nextClashAt: NEVER, nextRuneAt: NEVER, nextTwilightAt: NEVER, nextWildAt: [NEVER, NEVER] }); g.teams[1].players[0].ai = null; me.gold = 0; this.steps = this.script(); this.next(); this.show();
+    Object.assign(g, { drumAt: NEVER, levyAt: NEVER, boonsOff: true, nextGrubAt: NEVER, nextBossAt: NEVER, nextClashAt: NEVER, nextRuneAt: NEVER, nextTwilightAt: NEVER, nextWildAt: [NEVER, NEVER] }); g.teams[1].players[0].ai = null; me.gold = 0; this.steps = this.script(); this.next(); this.show();
   }
   private get foe() { return this.g.teams[1].players[0]; }
   /** monsters on the road ahead of the champion, in a loose crowd */

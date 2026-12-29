@@ -13,6 +13,7 @@ import { aiThink } from './ai';
 import { HEROES } from './data/heroes';
 import { UNITS } from './data/units';
 import { ITEM_BY_ID, MASTERWORKS } from './data/items';
+import { BOONS, BOON_BY_ID } from './data/boons';
 import { mulberry32, C, DIFFICULTY, type Difficulty } from './data/constants';
 import type { GameState } from './types';
 
@@ -51,6 +52,7 @@ for (const u of UNITS) sentBy[u.id] = { n: 0, w: 0, dmg: 0 };
 for (const m of MASTERWORKS) crafted[m.id] = { n: 0, w: 0 };
 const boss = { spawn: 0, slain: 0, breach: 0 }, clash = { n: 0, draw: 0, ko: 0, winnerWon: 0 }, grub = { n: 0, killed: 0, coins: 0 }, comeback = { games: 0, castle: 0, castleN: 0, worth: 0, worthN: 0 };
 const keepT: Record<number, number[]> = { 2: [], 3: [] };
+const boon: Record<string, { n: number; w: number; x: number }> = {}, nth = [{ n: 0, w: 0 }, { n: 0, w: 0 }, { n: 0, w: 0 }]; for (const b of BOONS) boon[b.id] = { n: 0, w: 0, x: 0 }; // x = wins to be expected from when it was taken
 let timeouts = 0, steps = 0, ms = 0, peakBodies = 0, bodySum = 0, castleKills = 0, kills = 0, heroDmgTaken: Record<string, number> = {}, deathsTotal = 0;
 
 const worthOf = (g: GameState, t: 0 | 1) => g.teams[t].players.reduce((s, p) => s + p.income * 6 + p.gold + p.hero.items.reduce((q, it) => q + (it ? ITEM_BY_ID[it.defId].cost : 0), 0) + p.hero.level * 60, 0) / size;
@@ -59,6 +61,7 @@ function play(su: Setup, no: number) {
   const rng = mulberry32(su.seed ^ 0x5bd1), g = newGame({ teamSize: size, heroIds: su.ids, loadouts: su.ids.map(id => randomLoadout(id, rng)), humanPlayer: -1, difficulty: [dA, dB], seed: su.seed });
   const ps = allPlayers(g), max = Math.round((MAX_MIN * 60) / C.DT), sent: Record<string, number>[] = [{}, {}], made: string[][] = [[], []], clashes: number[] = [];
   for (const p of ps) if (p.ai) p.ai.greed = parseFloat((p.team === 0 ? opt.greedA : opt.greedB) ?? '1');
+  for (const p of ps) if (p.ai && opt.whim) p.ai.whim = true;
   for (const p of ps) if (p.ai) p.ai.plan = p.id === 0 && opt.plan0 ? opt.plan0 : p.team === 0 ? opt.planA : opt.planB;
   let behind: { castle: number; worth: number } | null = null, mark = 5, got1 = false;
   const t0 = performance.now();
@@ -92,6 +95,7 @@ function play(su: Setup, no: number) {
   for (const p of ps) {
     const H = hero[p.hero.defId], won = p.team === g.winner ? 1 : 0; H.n++; H.w += won; if (p.team === 0) { H.n0++; H.w0 += won; } H.deaths += p.ai?.deaths ?? 0; H.lvl += p.hero.level;
     for (const a of p.hero.loadout.slice(0, 3)) { abil[a].n++; abil[a].w += won; }
+    if (g.winner >= 0) p.hero.boons.forEach((id, k) => { boon[id].n++; boon[id].w += won; nth[k].n++; nth[k].w += won; });
     const S = p.ai?.spent; if (S) for (const k in S) (spent as any)[k] += (S as any)[k];
   }
   for (const t of [0, 1]) { for (const id in sent[t]) { sentBy[id].n += sent[t][id]; if (g.winner === t) sentBy[id].w += sent[t][id]; } for (const id of new Set(made[t])) { crafted[id].n++; if (g.winner === t) crafted[id].w++; } }
@@ -120,5 +124,8 @@ console.log('monsters  ' + UNITS.map(u => `${u.id} ${pct(sentBy[u.id].n, totalSe
 const made = Object.values(crafted).reduce((s, x) => s + x.n, 0);
 console.log('masterworks ' + MASTERWORKS.map(m => `${m.id} ${pct(crafted[m.id].n, made)}% (won ${pct(crafted[m.id].w, crafted[m.id].n)}%)`).join('  '));
 console.log('abilities ' + HEROES.map(h => h.slots.map(s => s.map(a => `${a.id} ${pct(abil[a.id].w, abil[a.id].n)}`).join('|')).join(' ')).join('  '));
+console.log(`boons     taken as 1st/2nd/3rd ${nth.map(x => x.n).join('/')}, their takers won ${nth.map(x => pct(x.w, x.n) + '%').join('/')}`);
+if (opt.boons) console.log('boons by success  ' + BOONS.filter(b => boon[b.id].n).map(b => [b.id, boon[b.id].w / boon[b.id].n, boon[b.id].n] as const).sort((a, b) => b[1] - a[1]).map(([id, w, n]) => `${id} ${(100 * w).toFixed(0)}%(${n})`).join('  '));
+void BOON_BY_ID;
 if (opt.kills) console.log('kills by  ' + Object.entries(killsOf).sort((a, b) => b[1] - a[1]).slice(0, 24).map(([k, v]) => `${k} ${pct(v, kills)}%`).join('  ') + `\nhero hurt by ` + Object.entries(heroDmgTaken).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, v]) => `${k} ${(v / setups.length).toFixed(0)}`).join('  '));
-if (opt.json) console.log('JSON ' + JSON.stringify({ hero, abil, n: setups.length, dur }));
+if (opt.json) console.log('JSON ' + JSON.stringify({ hero, abil, n: setups.length, dur, boon, nth }));
