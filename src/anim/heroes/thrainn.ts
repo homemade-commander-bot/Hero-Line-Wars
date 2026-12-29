@@ -68,17 +68,15 @@ const winkle = (c: ClipCtx) => { const u = c.time % 3.9; return u < .16 ? Math.s
 const shake = (c: ClipCtx, a: number) => Math.sin(c.time * 71) * a;
 
 export const clips: Clips = {
-  // flicks the hammer, listens, frowns, spits on his thumb, polishes one rune
+  // leans over to hear what the hammer has to say, thinks about it with his beard, nods
   idle: clip(8, (p, t, c) => {
-    const A = new Act(p), pull = kf(t, [.12, 0], [.2, 1], [.78, 1], [.88, 0]), ear = kf(t, [.262, 0], [.315, 1], [.42, 1], [.465, 0]), hmm = kf(t, [.43, 0], [.47, 1], [.74, 1], [.77, 0]), spit = kf(t, [.47, 0], [.515, 1, 'out'], [.555, 1], [.585, 0]), rub = kf(t, [.555, 0], [.6, 1], [.752, 1], [.8, 0]), nod = kf(t, [.765, 0], [.795, 1], [.86, 1], [.92, 0]);
-    const tap = kf(t, [.15, 0], [.2, 1], [.262, 1], [.3, 0]), hitk = kf(t, [.2, 1], [.222, 1.7, 'out'], [.234, 0, 'in3'], [.25, 1, 'out']), ring = t > .234 ? Math.exp(-(t - .234) * 26) * Math.sin((t - .234) * 620) : 0;
-    breathe(A as unknown as Pose, c, .9, .26); A.body([.02 - .03 * pull - .045 * ear + .012 * sin(t * 2), -.012 - .02 * ear, .03 * pull, 6 + 3 * pull + 4 * rub - 3 * nod, -7 - 15 * pull + 7 * ear - 8 * rub, 1.5 * sin(t * 2) + 12 * ear + 2 * pull]); A.feet(FL, FR);
-    const h = kv(pull, [0, HOME], [1, [-.444, .817, .4, 76, 50, -20, .42]]); h[3] += ring * 1.1; h[4] += ring * 1.5;
-    A.hammer(h, 0); const x = app(A.HR, [1, 0, 0]), s = app(A.HR, [0, 1, 0]), u = app(A.HR, [0, 0, 1]), face = add(A.H, x, .165), a = t * 8 * 13;   // x: out of the rune he can see
-    A.look(mix(FWD, face, pull * (1 - ear)), .9, -3 * nod + 6 * ear - 9 * spit * kf(t, [.515, 0], [.528, 1], [.545, 0]) + 7 * nod * sin(t * 26), kf(t, [.02, 0], [.05, 20], [.09, 20], [.12, 0]) + 24 * ear, 21 * ear - 5 * pull * (1 - ear) + 3 * rub * sin(t * 6));
-    A.face(Math.max(winkle(c), ear * kf(t, [.31, 0], [.33, 1], [.4, 1], [.425, 0]), .35 * hmm), .25 + .75 * hmm - 1.1 * nod - .3 * ear, 13 * kf(t, [.5, 0], [.522, 1], [.55, 0]) + 3 * nod);
-    const free = 1 - Math.max(tap, spit, rub), mouth = A.pt('head', [0, 1.175, .375]); delete A.R['clav.L']; delete A.R['armU.L']; delete A.R['armL.L']; delete A.R['hand.L'];
-    left(A, blend([[Math.max(.001, free), A.belt()], [tap * (1 - spit), { g: add(face, x, .085 + .085 * hitk), f: [.1, 1, .1], kn: [-x[0], -x[1], -x[2]], pole: [.8, -.6, .1] }], [spit, { g: mouth, f: [-.25, .25, -.9], kn: [-.8, .5, 0], tip: [-.02, -.087, .115], pole: [.9, -.6, .1] }], [rub, { g: add(add(add(face, x, .012), s, .05 * Math.cos(a)), u, .05 * Math.sin(a) - .01), f: add(u, x, -.75), kn: add([-.3, .2, .5], x, -.5), tip: [-.02, -.087, .115], pole: [.9, -.6, .1] }]]));
+    const A = new Act(p), pull = kf(t, [.12, 0], [.2, 1], [.78, 1], [.88, 0]), ear = kf(t, [.24, 0], [.3, 1], [.41, 1], [.465, 0]), hmm = kf(t, [.43, 0], [.47, 1], [.74, 1], [.77, 0]), on = kf(t, [.46, 0], [.525, 1], [.745, 1], [.815, 0]), nod = kf(t, [.765, 0], [.795, 1], [.86, 1], [.92, 0]), st = (t - .525) / .22, s = st > 0 && st < 1 ? .5 - .5 * Math.cos(st * Math.PI * 4) : 0;
+    breathe(A as unknown as Pose, c, .9, .26); A.body([.02 - .03 * pull - .045 * ear + .012 * sin(t * 2), -.012 - .02 * ear, .03 * pull, 6 + 3 * pull + 2 * on - 3 * nod, -7 - 19 * pull + 7 * ear + 5 * on, 1.5 * sin(t * 2) + 12 * ear + 2 * pull]); A.feet(FL, FR);
+    A.hammer(kv(pull, [0, HOME], [1, [-.6, .66, .42, 70, 44, -12, .42]]), 0); const x = app(A.HR, [1, 0, 0]), face = add(A.H, x, .165);   // x: out of the rune he can see
+    A.look(mix(FWD, face, pull * (1 - ear) * (1 - .55 * on)), .9, -3 * nod + 6 * ear + 7 * nod * sin(t * 26) + 5 * s, kf(t, [.02, 0], [.05, 20], [.09, 20], [.12, 0]) + 24 * ear, 21 * ear - 5 * pull * (1 - ear));
+    A.face(Math.max(winkle(c), ear * kf(t, [.31, 0], [.33, 1], [.395, 1], [.42, 0]), .35 * hmm), .25 + .75 * hmm - 1.1 * nod - .3 * ear, 3 * nod);
+    delete A.R['clav.L']; delete A.R['armU.L']; delete A.R['armL.L']; delete A.R['hand.L']; // his thoughts live in the beard: two long strokes and he has it
+    left(A, blend([[Math.max(.001, 1 - on), A.belt()], [on, { g: A.pt('chest', [.07, 1.06 - .22 * s, .47 + .02 * s]), f: [-.35, 1, .1], kn: [-.6, 0, -.8], pole: [1, -.3, .1] }]]));
   }, { loop: true }),
 
   // the hammer goes first and he keeps up with it
