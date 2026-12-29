@@ -18,7 +18,7 @@ const spin = (p: Pose, bone: string, x: number, y: number, z: number, deg: numbe
   q[o] = aw * bx + ax * bw + ay * bz - az * by; q[o + 1] = aw * by - ax * bz + ay * bw + az * bx; q[o + 2] = aw * bz + ax * by - ay * bx + az * bw; q[o + 3] = aw * bw - ax * bx - ay * by - az * bz;
 };
 /** curl fingers in degrees: index, middle, ring+little, thumb. negative = bent back like a pianist */
-const curl = (p: Pose, s: 'L' | 'R', a: number, b = a, c = b, th = a * 0.6) => { const m = s === 'L' ? 1 : -1; [['A', a], ['B', b], ['C', c]].forEach(([n, d]) => { spin(p, `fi${n}1.${s}`, -0.45, -0.85 * m, -0.22 * m, (d as number) * 0.8); spin(p, `fi${n}2.${s}`, -0.45, -0.85 * m, -0.22 * m, d as number); }); spin(p, 'fiT.' + s, -0.45, 0.2 * m, 0.8 * m, th); };
+const curl = (p: Pose, s: 'L' | 'R', a: number, b = a, c = b, th = a * 0.6) => { ([['A', a], ['B', b], ['C', c]] as [string, number][]).forEach(([n, d]) => { p.bend(`fi${n}1.${s}`, d * 0.8).bend(`fi${n}2.${s}`, d); }); p.bend('fiT.' + s, th); };
 const drum = (p: Pose, s: 'L' | 'R', time: number, k: number) => curl(p, s, (18 + 26 * Math.sin(time * 9)) * k, (18 + 26 * Math.sin(time * 9 - 1)) * k, (18 + 26 * Math.sin(time * 9 - 2)) * k, 8 * k);
 
 // ---- the parts of him that never hold still

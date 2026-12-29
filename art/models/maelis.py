@@ -1,6 +1,7 @@
 """Maelis the Hollow Sage - nobody is wearing this robe. Two tenants, one cowl, a great many stars."""
 import sculpt
 from sculpt import *
+from human import Hand, basis
 
 # right half: cyan, tidy, his. left half: violet, torn, the other one's. (metals are tinted blue because the sky they mirror is warm)
 IND, MID, NIGHT, BLK, CYAN, VIO, SIL, PALE, STONE, IRON = '#463f94', '#2c2768', '#1a1638', '#0a0812', '#4fc3d4', '#8f55ea', '#8fb0ea', '#b4b4e2', '#5a6488', '#3a4c86'
@@ -40,28 +41,6 @@ def chain(c, js, soft):
     """weights along a bone chain; js = coordinate of each joint (rising), first bone also owns everything before it"""
     up = [np.ones_like(c)] + [S((c - j) / (2 * soft) + .5) for j in js[1:]] + [np.zeros_like(c)]; return [up[i] * (1 - up[i + 1]) for i in range(len(js))]
 def mixc(v, c, w): w = np.clip(w, 0, 1)[:, None]; v.col[:] = v.col * (1 - w) + lin(c) * w
-
-def fingers(m, part, W, f, n, specs, wrist=.0, scale=1.0):
-    """long hand in its own frame: f along the fingers, n out of the palm, thumb side = n x f. specs: [(points (a,b,c,r)..., bones)]; returns a skinning function"""
-    f = nz(f); n = nz(np.asarray(n, float) - f * np.dot(n, f)); s = np.cross(n, f); R = np.column_stack([f, n, s]); W = np.asarray(W, float); L = lambda a, b, c: W + R @ (np.array([a, b, c]) * scale)
-    paths = []
-    for pts, bones in specs:
-        Q = [(*L(a, b, c), r * scale) for a, b, c, r in pts]; part.tube(Q, k=.008 * scale, n=9); paths.append((np.array(Q)[:, :3], bones))
-    def weigh(v):
-        P = np.column_stack([np.abs(v.x), v.y, v.z]); best = np.full(len(P), 9.0); own = np.zeros(len(P), int); along = np.zeros(len(P))
-        for i, (Q, _) in enumerate(paths):
-            C = spline(Q, 40); d = np.linalg.norm(P[:, None] - C[None], axis=2); j = d.argmin(1); dd = d[np.arange(len(P)), j]; k = dd < best; best[k] = dd[k]; own[k] = i; along[k] = j[k] / 40
-        a = ((P - W) @ f) / scale; ws = {}
-        for sd, sg in (('.L', 1), ('.R', -1)):
-            side = (v.x >= 0) if sg > 0 else (v.x < 0); ws['hand' + sd] = np.where(side, .001, 0.0)
-            for i, (Q, bones) in enumerate(paths):
-                me = side & (own == i)
-                if len(bones) == 2: j1, j2 = bones[0][1], bones[1][1]; g1 = S((along - j1) / .16 + .5); g2 = S((along - j2) / .2 + .5); add = [('hand', 1 - g1), (bones[0][0], g1 * (1 - g2)), (bones[1][0], g2)]
-                else: g1 = S((along - bones[0][1]) / .2 + .5); add = [('hand', 1 - g1), (bones[0][0], g1)]
-                for b, w in add: ws[b + sd] = ws.get(b + sd, 0) + np.where(me & (a > .035), w, 0)
-            ws['hand' + sd] = ws['hand' + sd] + np.where(side & (a <= .035), 1.0, 0)
-        put(v, m, list(ws.items()))
-    return L, R, weigh
 
 # ---------------------------------------------------------------- the sage
 TAB = [(78, .80, 1.42), (200, .76, 1.12), (318, .80, 1.24)]            # tablets at rest: angle, radius, height
@@ -198,17 +177,14 @@ def make():
     sl.tube([(.32, 1.18, .1, .04), (.315, 1.08, .165, .036), (.32, .95, .195, .027), (.325, .8, .19, .007)], flat=2.1, side=[(-.15, -.2, 1)] * 4, n=14)
     e1 = nz(np.cross(ax, SD[0])); e2 = np.cross(e1, ax); cu = seam(outer, pl, np.array([MO + e1 * .11 * np.cos(t) + e2 * .15 * np.sin(t) for t in np.linspace(0, 2 * np.pi, 33)[:-1]])); sT = m.part('sleeveTrim', h=.0148, mat='steel', col=SIL, bone='armL*', mirror=True, rigid=True, paint=dull); sT.tube([(*q, .0125) for q in [*cu, cu[0]]], n=60)
 
-    # ---- hands: one is his. the other one is also his, on paper
-    def handpaint(v):
-        weigh(v); a = ((np.column_stack([np.abs(v.x), v.y, v.z]) - HW) @ f_) / HS; L = v.x >= 0
-        mixc(v, '#8f7fc0', S((.03 - a) / .06) * .6); mixc(v, '#2a2146', S((.0 - a) / .03)); mixc(v, '#0c0914', np.where(L, S((a - .1) / .05), S((a - .185) / .03) * .75)); mixc(v, '#d9d8f6', np.clip(v.cur * 1.2, 0, .35))
-        n = np.abs(np.sin(v.y * 70 + 5 * np.sin(v.z * 32)) + .8 * np.sin(v.z * 60 + v.x * 48)); w = np.clip(1 - n / .22, 0, 1) * L * S((a - .02) / .05) * (1 - S((a - .15) / .05)); mixc(v, VIO, w * .8); v.em[:] = w * 1.0
-    hd = m.part('hands', h=.0111, mat='skin', col=PALE, mirror=True, bone='hand*', k=.012, paint=handpaint)
-    fg = lambda a0, c, L, r, bend=1.0: [(a0 - .03, -.002, c * .8, r * 1.05), (a0, 0, c, r * 1.12), (a0 + L * .45, .012 * bend, c * 1.08, r * .95), (a0 + L * .78, .034 * bend, c * 1.1, r * .82), (a0 + L, .062 * bend, c * 1.08, r * .45)]
-    specs = [(fg(.088, .029, .118, .0108), (('fiA1', .36), ('fiA2', .62))), (fg(.092, .0095, .134, .0112), (('fiB1', .36), ('fiB2', .62))), (fg(.088, -.0105, .124, .0106), (('fiC1', .36), ('fiC2', .62))), (fg(.08, -.0285, .1, .0098), (('fiC1', .36), ('fiC2', .62))),
-             ([(.012, .004, .022, .013), (.04, .012, .043, .0125), (.078, .026, .058, .0108), (.108, .036, .056, .0088), (.13, .046, .05, .005)], (('fiT', .3),))]
-    LOC, RH, weigh = fingers(m, hd, HW, HF, HN, specs, scale=HS); sc = lambda r: tuple(q * HS for q in r); hd.ellipsoid(LOC(.05, 0, .001), sc((.054, .0165, .037)), R=RH); hd.ellipsoid(LOC(.035, .009, .021), sc((.032, .014, .015)), R=RH); hd.capsule(LOC(-.05, -.002, 0), LOC(.02, 0, 0), .024 * HS, .021 * HS)
-    rg = m.part('rings', h=.0075, mat='steel', col=SIL, bone='fiB1.R', rigid=True, paint=dull); w2 = np.array(LOC(.118, .004, .0098)) * [-1, 1, 1]; fr = f_ * [-1, 1, 1]; x2 = nz(np.cross(fr, [0, 1, 0])); rg._add('torus', [.0165, .0065, 1, 1], w2, R=np.column_stack([x2, fr, np.cross(x2, fr)]))
+    # ---- hands: one is his. the other one is also his, on paper: it is coming apart along the seams
+    for S_, sg in (('L', 1), ('R', -1)):
+        def handpaint(v, L=S_ == 'L'):
+            x, y, z = v.hx, v.hy, v.hz; mixc(v, '#8f7fc0', S((.03 - x) / .06) * .6); mixc(v, '#2a2146', S((.0 - x) / .03)); mixc(v, '#120d22', S((x - .125) / .06) * (.95 if L else .7)); mixc(v, '#d9d8f6', np.clip(v.cur * 1.2, 0, .3))
+            if L: n = np.abs(np.sin(x * 92 + 5 * np.sin(y * 60)) + .8 * np.sin(y * 110 + x * 48)); w = np.clip(1 - n / .2, 0, 1) * S((x - .0) / .04) * (1 - S((x - .16) / .04)); mixc(v, VIO, w * .85); v.em[:] = w * 1.1
+        M3 = np.array([sg, 1, 1.]); h_ = Hand(m, S_, HW * M3, 1.42, pose='cup', palm=np.array(HN) * M3, along=np.array(HF) * M3, morph={'male': .3, 'old': .7, 'fingers-length-incr': 1}, long=.2, skin=PALE, claws='#151024', cut=1.4, paint=handpaint,
+                  own={'fiA1.' + S_: (2,), 'fiA2.' + S_: ((2,), 2), 'fiB1.' + S_: (3,), 'fiB2.' + S_: ((3,), 2), 'fiC1.' + S_: (4, 5), 'fiC2.' + S_: ((4, 5), 2), 'fiT.' + S_: (1,)})
+    A_, B_, up_, r_ = h_.bone(3, 1); rg = m.part('rings', h=.0068, mat='steel', col=SIL, bone='fiB1.R', rigid=True, paint=dull); rg._add('torus', [r_ * 1.06, .0052, 1, 1], A_ + (B_ - A_) * .55, R=basis(B_ - A_, up_)[:, [1, 0, 2]]); rg.ellipsoid(tuple(A_ + (B_ - A_) * .55 + up_ * r_ * 1.25), (.0105, .0105, .0105), mat='glow', col=CYAN, em=.8)
 
     # ---- ribbons down the back
     ri = m.part('ribbons', h=.0225, mat='cloth', col=NIGHT, mirror=True)
