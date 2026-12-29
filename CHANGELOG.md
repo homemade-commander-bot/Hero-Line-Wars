@@ -9,7 +9,7 @@
 - **Weapons are held, not carried along.** Fingers close round the grip, the hand turns with the haft and rolls round it, and it lets go when a move throws or catches the weapon. Checked in every move of every champion: no hand passes through a weapon, a body or the other arm any more.
 - **Cloth, hair and chains know which way is down.** Sleeves hang from a raised arm, cloaks no longer turn inside out, and beards and plumes swing instead of standing up like horns.
 - **Korrigan is a real rat king now**, with a skull, fangs, amber eyes and two forged knives. Baldric's shield is smaller and clean, so you see the knight behind it. Maelis has long jointed hands for his orb, Seraphine a bell and a book that hang on her.
-- **Portraits show the face**, in the selection, in the HUD and in the score, for monsters as well. While you choose, your champion stands in light of its own that shows true colours, twice as large as before.
+- **Portraits show the face**, in the selection, in the HUD and in the score, for monsters as well. While you choose, your champion stands much closer, in light of its own that shows true colours.
 - **The blossom trees** along the Dawnhold side look like blossom, not like torn paper.
 
 ### What makes an ability strong
@@ -19,12 +19,12 @@
 - Some tooltips promised wrong numbers for heals and towers. They are right now.
 
 ### Balance
-- **Team battles were too easy to hold.** Three champions on one road wiped out everything within two or three seconds, right at the enemy gate. Both keeps stood at 97% after ten minutes, and gold could go anywhere. Monsters in 3 against 3 now have more health, from 1.6 times at the start to 3 times from 4:40 on. They get as far down the road as in a duel, keeps come under fire before the Twilight, and matches end about four minutes earlier.
-- **Gorvana did too much there.** @GORV@
-- **Behind the line.** In 3 against 3, allies near a tank or bruiser now deal 15% more damage to monsters. That is their share of the work; the big bonus to their own damage is gone.
-- **All eleven champions retuned** over @N@ simulated matches: @RANGE@
+- **Team battles were too easy to hold.** Three champions on one road wiped out everything within two or three seconds, right at the enemy gate. Both keeps stood at 97% after ten minutes, and gold could go anywhere. Monsters in 3 against 3 now have more health: 1.6 times as much at the start, 5 times by the seventh minute. They get as far down the road as in a duel, keeps come under fire long before the Twilight, and a match takes 11 to 15 minutes instead of 17 to 21.
+- **Gorvana did too much there.** Among equal players she dealt 48% of her team's damage and took 55% of its kills. Now it is a third of each, as it should be. In duels she was never stronger than the others, and still is not.
+- **Behind the line.** In 3 against 3, allies near a tank or bruiser now deal 10% more damage to monsters. That is the front line's share of the work; the big bonus to its own damage is gone.
+- **All eleven champions retuned** over 57,000 simulated matches. Between equal players every champion now wins 47 to 54% of duels and 46 to 53% of team battles; before, it was 30 to 79% and 37 to 63%.
 - **Weak halves of ability pairs are stronger**: Tail Sweep, Dragonblood Surge, Thornskin (it now sharpens her spells as well), Benediction, Sanctified Ground, Stormheart, Riftbolt, Rat Swarm, Zephyr Slash, Veilstep and more. A few that were picked too gladly do slightly less.
-- **Income or items?** @PLANS@ The game says so on the *How to play* page.
+- **Income or items?** Tested with 600 matches for each plan. Who never buys an item loses 79 to 86% of all duels, half of them within six and a half minutes. Who puts the first three minutes into the horde and forges from then on wins 58%. In a team of three, one player can live without items and break even at best; if all three do, they lose 93%. The game says so on the *How to play* page.
 
 ### Sound
 - **A signature for every ultimate**, on real instruments and heard across the field, so you know who called what without looking: a horn call and a bell for Baldric, a wing beat and a dragon's roar for Gorvana, three strikes on an anvil for Thrainn, a timpani roll and thunder for Joruun, a ratchet and a steam whistle for Tarvek, a harp for Sylri, a zither for Vyrel, rattling teeth for Korrigan, a gong played backwards for Maelis, log drums for Morrigan, a church organ for Seraphine. The music steps back for a moment, and the feed names champion and ultimate.
