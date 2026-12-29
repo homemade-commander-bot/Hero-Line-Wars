@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import MATS from '../../../art/kit/materials.json';
 import type { ModelData } from '../model';
 import { table } from '../actors';
-import { env, grade, plain, surface, type U } from './env';
+import { env, grade, plain, SNOW, surface, type U } from './env';
 import { TILE_M } from './tiles';
 
 const M = MATS.list as any[], ID = Object.fromEntries(M.map((m, i) => [m.n, i]));
@@ -28,7 +28,13 @@ const VERT_NORMAL = /* glsl */`int mi=int(aM.x+.5); vA=uMatA[mi]; vB=uMatB[mi]; 
 int pi=int(aPart+.5); vPart=uRot[pi]; vPiv=uPiv[pi]; vO=position; mat3 PR=eul(uPos[pi].w>0.?uRot[pi].xyz:vec3(0.)); vec3 pv=vec3(uPiv[pi].x,uPiv[pi].y,uPiv[pi].z); P0=PR*(P0-pv)*abs(uPos[pi].w)+pv+uPos[pi].xyz; objectNormal=PR*objectNormal; vPart.w=uRot[pi].w;
 #endif
 vN0=objectNormal;`;
-const FRAG_HEAD = /* glsl */`in vec4 vC; in vec4 vA; in vec4 vB; in vec4 vM; in vec4 vX; in vec3 vN0; uniform highp sampler2DArray uDetail; uniform highp sampler2DArray uTiles; uniform vec3 uTeamCol[2]; uniform vec4 uGrow[2]; uniform vec3 uFireCol; uniform vec3 uAuxCol[2]; uniform vec4 uAuxI;
+const FRAG_HEAD = /* glsl */`
+#ifdef PARTS
+#define SN .27 /* it holds even on the steep roofs of a keep */
+#else
+#define SN .44
+#endif
+in vec4 vC; in vec4 vA; in vec4 vB; in vec4 vM; in vec4 vX; in vec3 vN0; uniform highp sampler2DArray uDetail; uniform highp sampler2DArray uTiles; uniform vec3 uTeamCol[2]; uniform vec4 uGrow[2]; uniform vec3 uFireCol; uniform vec3 uAuxCol[2]; uniform vec4 uAuxI;
 #ifdef PARTS
 in vec4 vPart; in vec4 vPiv; in vec3 vO; uniform vec4 uHurt; uniform vec3 uPartCol;
 #endif
@@ -65,7 +71,8 @@ float hi=smoothstep(.10,.55,cur+(D.a-.5)*.5*smoothstep(.03,.2,cur))*wear,lo=smoo
 bool team=abs(vM.x-${ID.team}.)<.5; if(team) base=uTeamCol[int(vX.y+.5)]*(.35+1.3*dot(vC.rgb*vC.rgb,vec3(.4,.5,.1)))*(.75+.5*D.r);
 float n1=texture2D(uNoise,vW.xz*.045+vW.y*.03).r,n2=texture2D(uNoise,vW.xz*.21+vW.y*.11).g; int bio=int(vX.z+.5);
 float cover=0.; if(vX.x>.01){ cover=smoothstep(.42,.72,gN.y*.9+(n2-.5)*.75+(gH-.5)*.35-(1.-vX.x)*.8)+grime*.45*vX.x*smoothstep(.35,.7,n1); cover=clamp(cover,0.,1.)*(1.-mt); vec3 g; vec4 tf=T3(uTiles,vW,bw,4.,TM[4],g); vec4 G=uGrow[bio]; vec3 gc=mix(G.rgb*.42,G.rgb*1.7,tf.r*.8+(n1-.35)*.5)*(.8+.4*n2); base=mix(base,gc,cover*.94); gG=mix(gG,g*.9,cover); }
-base*=.78+.44*n1; if(vW.y<0.){ base*=mix(1.,.55,clamp(-vW.y*.10,0.,1.)); }
+if(uSnow>.01){ float s=uSnow*smoothstep(SN,SN+.28,gN.y*.94+(n2-.5)*.6+(gH-.5)*.22)*(1.-smoothstep(3.,9.,-vW.y))*(1.-clamp(vM.z*1.6,0.,.85)); base=mix(base,${SNOW}*(.86+.3*D.r),s); gG*=1.-.8*s; cover=max(cover,s); }
+base*=1.-.24*uWet; base*=.78+.44*n1; if(vW.y<0.){ base*=mix(1.,.55,clamp(-vW.y*.10,0.,1.)); }
 `;
 const EMIS = /* glsl */`{ float pulse=.85+.15*sin(uTime*2.3+vW.x*1.7+vW.z); vec3 ec=vC.rgb*vC.rgb; totalEmissiveRadiance+=ec*(vA.z+vM.y)*pulse;
 #ifdef PARTS
@@ -92,7 +99,7 @@ out vec3 vS;
 void main(){ ${VERT_NORMAL} vec3 w=aW.y>0.?bend(P0,aW.y/255.,aW.z/255.,kn):P0,N=normalize(objectNormal); gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
   float cur=(vC.a*255.-128.)/127.,ao=vX.w,mt=vA.y,wear=vB.z,tl=vB.w; vec3 raw=vC.rgb*vC.rgb,base=raw; base*=tl<-.5?1.:tl<.5?.66:tl<1.9?1.:tl<2.5?.94:tl<3.5?.72:.98;
   float hi=smoothstep(.10,.55,cur)*wear,lo=smoothstep(.02,.6,-cur); base=mix(base,mix(base*1.65+.02,vec3(.8,.78,.74),mt*.6),hi*.6); base*=1.-lo*.4; base*=mix(vec3(.62,.64,.78),vec3(1.),smoothstep(.1,.85,ao)); if(abs(vM.x-${ID.team}.)<.5) base=uTeamCol[int(vX.y+.5)]*(.35+1.3*dot(raw,vec3(.4,.5,.1)));
-  if(vX.x>.01){ float n=fract(sin(dot(floor(w.xz*1.7),vec2(12.9898,78.233)))*43758.5453),cover=smoothstep(.42,.72,N.y*.9+(n-.5)*.45-(1.-vX.x)*.8)*(1.-mt); base=mix(base,uGrow[int(vX.z+.5)].rgb*(.85+.4*n),cover*.94); } if(w.y<0.) base*=mix(1.,.55,clamp(-w.y*.10,0.,1.));
+  if(vX.x>.01){ float n=fract(sin(dot(floor(w.xz*1.7),vec2(12.9898,78.233)))*43758.5453),cover=smoothstep(.42,.72,N.y*.9+(n-.5)*.45-(1.-vX.x)*.8)*(1.-mt); base=mix(base,uGrow[int(vX.z+.5)].rgb*(.85+.4*n),cover*.94); } if(uSnow>.01) base=mix(base,${SNOW}*.9,uSnow*smoothstep(.45,.8,N.y)*(1.-smoothstep(3.,9.,-w.y))*(1.-clamp(vM.z*1.6,0.,.85))); base*=1.-.2*uWet; if(w.y<0.) base*=mix(1.,.55,clamp(-w.y*.10,0.,1.));
   vec3 c=base*(dayAt(N,ao,.84)+lampAt(w,N)*mix(.4,1.,ao))+base*uFireCol*vM.z*1.35*uFlick.x*uTorch+base*(vX.z>.5?uAuxCol[1]*uAuxI.y:uAuxCol[0]*uAuxI.x)*vM.w*2.3;
   float inch=1.-smoothstep(9.2,12.5,abs(w.x)); if(inch>0.){ float dz=max(w.y+15.5,0.),up=exp(-dz*.155)*mix(1.,.45,smoothstep(-4.,.5,w.y))*(.45+.55*clamp(.6-N.y*.55-N.x*sign(w.x)*.55,0.,1.)); c+=base*uLavaCol*inch*up*5.6*uLavaI*(.35+.65*ao)+uLavaCol*inch*exp(-dz*.6)*.3*uLavaI; }
   c+=raw*(vA.z+vM.y)*(.85+.15*sin(uTime*2.3+w.x*1.7+w.z));
@@ -113,7 +120,7 @@ void main(){ vec3 c=vL*(1.+vQ.z*(texture2D(uNoise,vQ.xy).g-.5)); /* one grain fo
 export function propMaterial(parts = 0, extra: U = {}): THREE.Material {
   if (!grade.q) return plain('prop' + parts, { ...uni, ...extra }, PLAIN_V, PLAIN_F, { defines: parts ? { PARTS: parts } : {} });
   return surface('prop' + parts, { ...uni, ...extra }, { defs: parts ? { PARTS: parts } : {}, vertHead: VERT_HEAD, vertNormal: VERT_NORMAL, vertPos: 'vec3 transformed=aW.y>0.?bend(P0,aW.y/255.,aW.z/255.,kn):P0;', fragHead: FRAG_HEAD, color: COLOR + 'diffuseColor.rgb=base;', emissive: EMIS, ao: AO, metal: 'float metalnessFactor=mt*(1.-cover);',
-    rough: 'float roughnessFactor=clamp(mix(vA.x+(.5-D.r)*.3*vB.y-hi*.12+lo*.1,.95,cover),.08,1.);', normal: '{ vec3 n=normalize(gN+(gG-gN*dot(gG,gN))*1.0); normal=normalize((viewMatrix*vec4(n,0.)).xyz); }', final: 'outgoingLight=deep(outgoingLight,vW);' });
+    rough: 'float roughnessFactor=clamp(mix(vA.x+(.5-D.r)*.3*vB.y-hi*.12+lo*.1,.95,cover)*(1.-.34*uWet),.08,1.);', normal: '{ vec3 n=normalize(gN+(gG-gN*dot(gG,gN))*1.0); normal=normalize((viewMatrix*vec4(n,0.)).xyz); }', final: 'outgoingLight=deep(outgoingLight,vW);' });
 }
 export function propDepth(parts = 0, extra: U = {}) {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); if (parts) m.defines = { ...m.defines, PARTS: parts };

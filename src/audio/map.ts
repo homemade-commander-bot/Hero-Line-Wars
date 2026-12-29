@@ -10,7 +10,7 @@ export interface Cue { name: string; x?: number; y?: number; gain?: number; rate
 export interface Ctx { player: number; team: TeamId; game?: GameState | null }
 
 /** the match being heard: set by soundsFor, read by the scene watcher and the footsteps */
-export const heard: { game: GameState | null; player: number; team: TeamId; hero: string } = { game: null, player: -1, team: 0, hero: '' };
+export const heard: { game: GameState | null; player: number; team: TeamId; hero: string; sky: string } = { game: null, player: -1, team: 0, hero: '', sky: 'gold' };
 
 // seconds from the start of a swing sound to the blow. The air is loudest a moment earlier: that small gap is what makes the blow stand out. Ranged champions make their sound at the release
 const LEAD: Record<string, number> = { baldric: 0.2, gorvana: 0.22, thrainn: 0.26, joruun: 0.22, tarvek: 0.19, vyrel: 0.11, korrigan: 0.09, morrigan: 0.1 };
@@ -60,11 +60,12 @@ export function soundsFor(e: GameEvent, c: Ctx): Cue[] {
     case 'proc': { const p = PROC[e.itemId]; return p ? [at('proc.' + p, e.pos, 0.85)] : NONE; }
     case 'spawn': { if (e.defId === 'titan' || e.defId === 'grub') return NONE; const tier = [...UNITS, ...WILDLIFE].find(u => u.id === e.defId)?.tier ?? 1; return tier === 3 || Math.random() < (tier === 2 ? 0.5 : 0.14) ? [at(`u.${e.defId}.spawn`, e.pos, 1, Math.random() * 0.4)] : NONE; }
     case 'drum': return [ui('drum'), at('gate', gate(my), 1, 0.25)];
-    case 'march': { const theirs = e.lane === my, big = e.ids.length > 5 || e.ids.some(i => !/^(skeleton|goblin)$/.test(i)); if (!theirs) return [ui('horn.ours', big ? 0.75 : 0.4, 0.75)]; return [ui('horn.theirs', big ? 0.95 : 0.5, 1.75), at('horde.march', gate(e.lane), Math.min(1.5, 0.6 + e.ids.length / 14), 0.9)]; }
+    case 'march': { const theirs = e.lane === my; if (e.levy) return theirs ? [at('horde.march', gate(e.lane), 0.4, 0.9)] : NONE; /* the horns belong to the drum */ const big = e.ids.length > 5 || e.ids.some(i => !/^(skeleton|goblin)$/.test(i)); if (!theirs) return [ui('horn.ours', big ? 0.75 : 0.4, 0.75)]; return [ui('horn.theirs', big ? 0.95 : 0.5, 1.75), at('horde.march', gate(e.lane), Math.min(1.5, 0.6 + e.ids.length / 14), 0.9)]; }
     case 'grub': return [at('u.grub.squeak', e.pos, 1.4), at('relic.spawn', e.pos, 0.8)]; case 'grubCoins': return e.amount > 40 ? [at('u.grub.die', e.pos)] : [at('u.grub.coins', e.pos)];
     case 'recall': return e.phase === 'start' ? [at('recall.start', e.pos, own(e.player))] : [{ ...at(e.phase === 'done' ? 'recall.done' : 'recall.cancel', e.pos, own(e.player)), stops: 'recall.start' }];
     case 'multikill': return e.player !== me ? NONE : e.count >= 12 && e.count % 6 === 0 ? [ui('multi.3')] : e.count === 7 ? [ui('multi.2')] : e.count === 4 ? [ui('multi.1')] : NONE;
     case 'income': return e.player === me ? [ui('ui.income', 1, 0.5)] : NONE; case 'gold': return e.player === me && e.pos ? [ui('ui.gold', Math.min(1.6, 0.7 + e.amount / 90))] : NONE;
+    case 'boonOffer': return e.player === me ? [ui('ui.council', 0.9, 0.45)] : NONE; case 'boon': return e.player === me ? [ui('ui.masterwork', 0.9)] : NONE;
     case 'levelup': return e.player === me ? [ui('ui.level')] : NONE; case 'skillup': return e.player === me ? [at('ui.skill', e.pos, 0.5, 0.06)] : NONE;
     case 'forge': { const top = ITEM_BY_ID[e.itemId]?.tier === 'masterwork', n = top ? 'ui.masterwork' : ITEM_BY_ID[e.itemId]?.tier === 'basic' ? 'ui.buy' : 'ui.forge'; return e.player === me ? [ui(n)] : top && e.team !== my ? [ui('ui.forge', 0.3)] : NONE; }
     case 'castleHit': { const T = g?.teams[e.team], f = T ? e.amount / T.castleMaxHp : 0, o = [at('castle.hit', keep(e.team), Math.min(1.5, 0.6 + f * 60))]; if (e.team === my && T && T.castleHp < T.castleMaxHp * 0.25 && f > 0) o.push(ui('castle.crit', 0.8)); return o; }
@@ -103,5 +104,6 @@ export const ALL_SOUNDS: string[] = [
   ...'imp.fuse ogre.smash ogre.smash.hit priest.heal banner.rally necro.raise siege.ram siege.ram.hit wyvern.spit wyvern.spit.hit avatar.slam avatar.slam.hit avatar.roar titan.slam titan.slam.hit titan.roar titan.charge titan.charge.hit titan.bite grub.squeak grub.coins grub.die'.split(' ').map(a => 'u.' + a),
   ...['ballista', 'splinter', 'tempest', 'flame', 'citadel'].map(k => 'tower.' + k), 'tower.ballista.hit', 'tower.splinter.hit', 'tower.citadel.hit', 'tower.burst', 'tower.fall', ...new Set(Object.values(PROC).map(p => 'proc.' + p)), ...['flesh', 'bone', 'armour', 'stone', 'wood', 'ghost'].map(m => 'mat.' + m), 'crit', 'kill.s', 'kill.m', 'kill.l', 'boom', 'let', 'let.go', 'step.light', 'step.medium', 'step.heavy',
   ...'drum drum.tick horn.ours horn.theirs horde.march gate castle.hit castle.crit castle.shot castle.repair keep.up volley telegraph telegraph.hit clash.call clash.start clash.ko clash.win clash.lose siege.warn siege.slain siege.breach twilight underdog respawn herodeath mastery relic.spawn relic.bounty relic.haste relic.power recall.start recall.done recall.cancel multi.1 multi.2 multi.3'.split(' '),
+  'sky.rain', 'sky.wind', 'sky.night', 'sky.thunder',
   ...'hover click tab open close deny buy sell send council forge masterwork skill level gold income ready'.split(' ').map(n => 'ui.' + n),
 ];

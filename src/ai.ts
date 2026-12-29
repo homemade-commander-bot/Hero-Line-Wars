@@ -10,9 +10,10 @@ import { C, clampToArena, fountainPos, laneCenterX, laneOf, type CouncilKey } fr
 import { HERO_BY_ID } from './data/heroes';
 import { UNITS, UNIT_BY_ID, type UnitSpec } from './data/units';
 import { ITEM_BY_ID, RECIPES } from './data/items';
+import { BOON_BY_ID } from './data/boons';
 import {
   abilityDamage, abilityOf, abilityReach, allocSkill, canAlloc, clashActive, councilCost, inTelegraph, itemPriceFor, keepCost, repairCost, sendInfo,
-  tryBuyItem, tryCouncil, tryRepair, trySend, tryUpgradeKeep,
+  takeBoon, tryBuyItem, tryCouncil, tryRepair, trySend, tryUpgradeKeep,
 } from './engine';
 
 const { sqrt, min, max, abs, PI, sin, cos, atan2, floor } = Math;
@@ -26,6 +27,7 @@ export function aiThink(g: GameState, pl: PlayerState) {
   if (g.t >= ai.macroAt!) {
     ai.macroAt = g.t + 0.8 + ai.thinkInterval * 1.6;
     spendSkillPoints(g, pl);
+    if (pl.hero.offer) choose(g, pl);
     if (g.rng() >= ai.skip! * 0.5) macro(g, pl);
   }
   if (g.t >= ai.nextThinkAt) {
@@ -431,6 +433,18 @@ function duel(g: GameState, pl: PlayerState) {
 }
 
 // ---------------------------------------------------------------------- macro
+
+const GIFT_FOR: Record<string, Partial<Record<string, number>>> = {
+  giantblood: { tank: 1.35, bruiser: 1.2 }, drumheart: { tank: 1.25, bruiser: 1.15 }, secondwind: { tank: 1.15, bruiser: 1.15, duelist: 1.15 }, redharvest: { bruiser: 1.25, duelist: 1.2, tank: 1.15 },
+  quickhands: { mage: 1.3, support: 1.25, builder: 0.8 }, longshadow: { mage: 1.2, support: 1.15, builder: 1.25 }, deepwell: { mage: 1.1, support: 1.1, marksman: 0.8 }, bully: { mage: 1.15, support: 1.1, duelist: 1.1 }, longroad: { marksman: 1.1, builder: 0.7 },
+};
+/** One of three: what suits the champion, with a good deal of whim, so no two of them grow alike. */
+function choose(g: GameState, pl: PlayerState) {
+  const h = pl.hero, ai = pl.ai!, role = HERO_BY_ID[h.defId].role; if (!h.offer) { ai.boonAt = undefined; return; }
+  if (g.t < (ai.boonAt ??= g.t + 1 + g.rng() * 3)) return;
+  let best = 0, bw = -1; h.offer.forEach((id, i) => { const b = BOON_BY_ID[id], w = (ai.whim ? 1 : b.ab ? 1.1 : GIFT_FOR[id]?.[role] ?? 1) * (ai.whim ? g.rng() : 0.6 + 0.8 * g.rng()); if (w > bw) { bw = w; best = i; } });
+  takeBoon(g, pl, best); ai.boonAt = undefined;
+}
 
 /** Spend: a keep when it is time, then sends, steel and training in proportion. */
 function macro(g: GameState, pl: PlayerState) {

@@ -28,12 +28,12 @@ export const C = {
   BAND_PACE: 0.62, // how strongly a warband keeps step (0 = everyone at their own speed)
 
   // the free levy that marches with every drum
-  LEVY_SKEL: [2, 105], // base count, one more every N seconds
-  LEVY_GOB: [1, 150],
+  LEVY_SKEL: [3, 100], // base count, one more every N seconds
+  LEVY_GOB: [2, 140],
   LEVY_PER_KEEP: 2, // extra bodies per keep tier above the first
   LEVY_ALLY_MULT: 0.5, // 3v3: each commander's levy is smaller
   LEVY_HP_PER_MIN: 0.18, // levies harden as the war drags on
-  LEVY_BOUNTY: 4,
+  LEVY_BOUNTY: 3,
 
   // economy
   START_GOLD: 300,
@@ -41,7 +41,7 @@ export const C = {
   GOLD_DRIP: 1.6, // passive gold per second
   BOUNTY_PCT: 0.4,
   XP_PCT: 0.62, // xp per gold of a monster's price value
-  XP_LEVY: 6,
+  XP_LEVY: 4.4,
   XP_DRIP: 1.1, // xp per second for a living champion
   XP_KILLER: 0.6, // 3v3: the killer's share of a monster's xp...
   XP_ASSIST: 0.3, // ...and every lane-mate's
@@ -167,7 +167,7 @@ export const C = {
   TEAM_HP_PER_MIN: 0.5, // ...what is added every minute...
   TEAM_HP_MAX: 5, // ...and where it stops
   // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
-  TRIO: { baldric: 0.8, gorvana: 0.84, thrainn: 0.68, joruun: 1.04, tarvek: 0.78, sylri: 1.2, vyrel: 1.46, korrigan: 1.36, maelis: 1, morrigan: 1.1, seraphine: 1.2 } as Record<string, number>,
+  TRIO: { baldric: 0.74, gorvana: 0.94, thrainn: 0.58, joruun: 1.06, tarvek: 1.02, sylri: 1.14, vyrel: 1.56, korrigan: 1.46, maelis: 0.94, morrigan: 1.02, seraphine: 1.1 } as Record<string, number>,
   SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
   SWEEP_AGI: 0.35, // ...agility champions for this
   SWEEP_ARC: 2.5, // radians

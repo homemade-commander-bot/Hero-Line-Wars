@@ -13,4 +13,5 @@ Everything in this folder is dedicated to the public domain (CC0 1.0): free for 
 | `organic-swish-*` | Ben Burnes | Micro Pack, Organic Wooshes |
 | `sig-horn-*`, `sig-bone-*`, `sig-trumpet-*`, `sig-buzz-*` | Versilian Studios (Sam Gossner) and the players he recorded | VSCO 2 Community Edition, https://github.com/sgossner/VSCO-2-CE |
 | `sig-anvil-*`, `sig-chime-*`, `sig-gong`, `sig-roll`, `sig-timp*`, `sig-ratchet`, `sig-harp-*`, `sig-zither-*`, `sig-swell`, `sig-rattle-*`, `sig-flexa`, `sig-glass-*`, `sig-guiro`, `sig-log-*`, `sig-didg*`, `sig-organ-*`, `sig-pedal-*` | Versilian Studios (Sam Gossner) and friends | Versilian Community Sample Library, https://github.com/sgossner/VCSL |
+| `sky-rain-2`, `sky-wind-4`, `sky-crickets-2`, `sky-thunder-1` | authors on OpenGameArt | https://opengameart.org, collected in https://www.npmjs.com/package/game-sound-effects |
 | `sig-steam-*`, `sig-thunder`, `sig-roar-*`, `sig-wing-*`, `sig-hiss` | authors on OpenGameArt | https://opengameart.org, collected in https://www.npmjs.com/package/game-sound-effects |

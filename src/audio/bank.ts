@@ -22,7 +22,7 @@ const RATE = 32000, SLIM = 24000, FINE = 'sfx_hits', LEAN = ((typeof navigator =
 /** how far your own blows stand above the rest */
 const OWN = 1.15;
 /** every sheet of sounds, in the order they are fetched; a new one has to be added here or it stays silent (audio/check.ts looks) */
-export const ORDER = ['sfx_ui', 'sfx_hits', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call', 'sfx_sign'];
+export const ORDER = ['sfx_ui', 'sfx_hits', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call', 'sfx_sign', 'sfx_sky'];
 const PANS = 7, MAXV = 40, clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 export class AudioBank {

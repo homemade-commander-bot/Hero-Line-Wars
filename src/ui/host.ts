@@ -1,6 +1,7 @@
 // The contract between the interface (src/ui) and the game shell (src/main.ts).
 import type { GameEvent, GameState } from '../types';
 import type { Difficulty } from '../data/constants';
+import type { SkyId } from '../data/skies';
 import type { Task } from '../lesson';
 
 /** the kinds of match. lesson = the first battle, step by step */
@@ -9,17 +10,17 @@ export type Mode = 'play' | 'spectate' | 'lesson';
  *  There is no default on purpose: whoever adds a mode has to answer the question, or the program does not build */
 export const PAUSABLE: Record<Mode, boolean> = { play: true, spectate: true, lesson: true };
 export interface MatchOpts { mode: Mode; teamSize: 1 | 3; difficulty: Difficulty; heroId: string; loadout: string[]; }  // heroId '' = random
-export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; controls: 'moba' | 'wasd'; master: number; music: number; sfx: number; shake: number; numbers: boolean; speed: number; barks: boolean;
-  camera: 'follow' | 'free' | 'lock'; pan: number; zoom: number; fps: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1, zoom = camera distance in metres (the wheel sets it), fps = pictures a second, 0 = as many as the screen shows
+export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; controls: 'moba' | 'wasd'; master: number; music: number; sfx: number; shake: number; numbers: boolean; speed: number; barks: boolean; sky: SkyId | 'any';
+  camera: 'follow' | 'free' | 'lock'; pan: number; zoom: number; fps: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1, zoom = camera distance in metres (the wheel sets it), fps = pictures a second, 0 = as many as the screen shows, sky = 'any' lets every battle have another one
 
 /** what the shell offers the UI */
 export interface Host {
   settings: Settings; saveSettings(): void;
-  start(o: MatchOpts): void; quitToMenu(): void; concede(): void; rematch(): void;
+  start(o: MatchOpts): void; quitToMenu(): void; concede(): void; rematch(): void; sky(): void;   // sky = the choice of sky has changed: show it
   pause(on: boolean): void; isPaused(): boolean; canPause(): boolean; lesson(): Task | null; skip(): void;   // canPause = this match is yours alone, see PAUSABLE
   // orders for the human player (all return true on success; denials arrive as 'deny' events)
   send(defId: string, n: number): void; buyItem(id: string): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
-  council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; cast(slot: number): void; recall(): void;
+  council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; takeBoon(i: number): boolean; cast(slot: number): void; recall(): void;
   peek(on: boolean): void;                                   // look at the enemy lane
   watch(player: number): void;                               // spectator: follow a commander, -1 = free camera
   // pictures

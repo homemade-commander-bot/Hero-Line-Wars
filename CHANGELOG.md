@@ -1,5 +1,40 @@
 # Changelog
 
+## [1.5.0] - 2026-12-29
+
+**No two wars alike**: your champion grows in a new direction every match, the Vale lies under four different skies, and the road is seldom empty.
+
+### Boons
+- **At levels 4, 8 and 12 you choose one of three cards.** Two change your own abilities, the third is a gift of the Vale that suits anybody. They last the whole match. There are 168: two for each of the 77 abilities, and 14 gifts.
+- **They change how you fight, not only how hard.** Gorvana throws a third axe. Thrainn's hammerwave fans out in three. Joruun claps twice. Korrigan's tide of rats feeds him. Vyrel's tornado grows by three quarters. Gifts let a blow call lightning every five seconds, bring you back from the brink, pay you more for every kill, or make your own horde tougher.
+- **Before and after.** Hold the pointer on a card and it lists every number of that ability, now and with the boon.
+- **They wait for you.** The cards sit above the command bar until you click one, or press `J` and `1` to `3`. Until you press `J`, the number keys go on sending monsters. What you carry shows beside your portrait, and what everybody carries stands on the scoreboard. The computer's champions choose too.
+
+### Four skies
+- **Golden evening, moonlit night, thunderstorm, first snow.** A new one every battle, or the one you pick in the main menu. Rain splashes on wet stone and lightning lights the whole Vale; snow lies on walls, crowns and roofs, melts round the torches and is trodden bare in the middle of the road; at night the lanterns burn stronger and fireflies come out.
+- **They sound like it**: rain, wind, crickets and distant thunder, all of them recordings, quiet and far behind the battle.
+- Only for eye and ear. No sky changes a number of the rules, and even a PC without a graphics card hardly notices them: 1.5 ms a picture at most.
+
+### The road
+- **Less waiting.** Everything used to arrive on the drum at once and die at once. The free levies now march halfway between two drums. In a duel you used to stand without an enemy in reach for half of the first five minutes; now it is a good third. In team battles it went from half to a quarter. Gold and experience are the same as before.
+
+### The Clash
+- **You see the fighters, not the floor.** The arena was so red and bright that champions drowned in it. The runes are quiet now, a ring marks the edge, and the light is warm and plain.
+
+### Balance
+- **All eleven champions retuned with boons in play**, over 200,000 simulated matches. Between equal players every champion wins 48 to 54% of duels and 47 to 52% of team battles.
+- Every boon was measured against its own champion without it, and more than half of them were changed until none stood out by much.
+- **Income or items, asked again.** Who never buys an item now loses 86 to 88% of all duels. The first two minutes for the horde and then the Forge is the best opening we know: it wins 54 to 56%. Four minutes is too greedy: 46 to 47%. The game's own advice says two now.
+
+### Also
+- The score table uses the room it has in small windows, and one-time hints no longer cover what you are choosing from.
+- Names of boons and new levels appear above the health bar, not on it.
+
+### For those who build it
+- `src/data/boons.ts` holds every boon as data: multiply, add, cooldown. `npm run sim -- 0 rounds=4 whim=1 boons=1` takes them at random and prints how often each one won.
+- `src/data/skies.ts` and `SKIES` in `src/view/world/mood.ts`: a sky is two looks and a few numbers that every surface of the world reads.
+- `tools/hands.py` plays the cards with a real keyboard and mouse, `tools/sizes.py` measures them in all 27 windows.
+
 ## [1.4.0] - 2026-12-29
 
 **Faces, hands and a fair fight**: all eleven champions are resculpted where people look first, abilities grow with the champion's own attribute and the game shows you how, and team battles are a battle from the first minutes.

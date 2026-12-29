@@ -10,7 +10,8 @@ export const rankMult = E.rankMult, canRank = E.canAlloc, itemPrice = (p: Player
 export const maxRank = (slot: number) => (slot === 3 ? E.MAX_ULT_RANK : E.MAX_BASIC_RANK);
 export const everyone = E.allPlayers;
 export const player = (g: GameState, id: number): PlayerState | null => { for (const t of g.teams) for (const p of t.players) if (p.id === id) return p; return null; };
-export const abilityAt = (h: HeroState, s: number): AbilityDef => ABILITY_BY_ID[h.loadout[s]] ?? HERO_BY_ID[h.defId].ult;
+/** the ability in a slot, as his boons have changed it */
+export const abilityAt = (h: HeroState, s: number): AbilityDef => E.abilityOf(h, s) ?? HERO_BY_ID[h.defId].ult;
 
 // ------------------------------------------------------------------ money
 export const councilPrice = (p: PlayerState, k: CouncilKey) => E.councilCost(p, k), repairPrice = E.repairCost, keepPrice = E.keepCost, sellPrice = E.sellValue, income = E.incomeBreakdown;

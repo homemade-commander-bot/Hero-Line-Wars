@@ -114,6 +114,7 @@ export function createUi(mount: HTMLElement, host: Host): Ui {
       if (!down) return false; const k = e.key.toLowerCase(); if (e.ctrlKey || e.metaKey || e.altKey) return false; // those belong to the browser and to Windows
       if ((e.code === 'BracketLeft' || e.code === 'BracketRight') && mode === 'match') { const v = c.hudSize(Math.round((hudSize() + (e.code === 'BracketLeft' ? -0.05 : 0.05)) * 20) / 20); if (!veil) hud.note(`HUD size ${Math.round(v * 100)}%`); return true; }
       if (k === 'p' && mode === 'match' && !e.repeat) { if (veil?.classList.contains('vpause')) shut(); else hold(); return true; }
+      if (mode === 'match' && !veil && c.me >= 0 && !e.repeat && hud.boonKey(k)) return true;
       if (k === 'escape') { if (e.repeat) return true; const held = !!veil?.classList.contains('vhold'); if (veil && !held) { shut(); return true; } if (panel) { c.panel(null); return true; } if (mode === 'match') { pause(); return true; } if (mode === 'select') { host.showcase(null); toMenu(); return true; } return false; }
       if (veil?.classList.contains('vhold')) { if (k === 'g' || k === 'h') { c.panel(k === 'g' ? 'forge' : 'council'); return true; } return true; }
       if (veil) { if (k === 'n' && veil.classList.contains('vscore')) shut(); return mode === 'match' && !['tab', 'enter', ' '].includes(k); } if (mode === 'select' && k === 'enter' && document.activeElement?.tagName !== 'BUTTON') { select.enter(); return true; } if (mode !== 'match' || !c.g) return false; if (e.repeat) return ['g', 'h', 'n', 'k'].includes(k);

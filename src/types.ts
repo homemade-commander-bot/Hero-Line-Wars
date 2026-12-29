@@ -118,6 +118,7 @@ export interface Buff {
   blinkR?: number; // blinkStrike: how far an attack may jump
   reachAdd?: number; // extra attack reach px
   haste?: number; // cooldowns run this much faster
+  ext?: number; // seconds kills have already added to it
   drainHeal?: number; // share of drained damage returned as health
   echoArrow?: number; // each shot is followed by a phantom arrow for this damage share
   strikeDot?: number; // basic attacks poison for this dps
@@ -183,6 +184,13 @@ export interface HeroState {
   spellN?: number; // spells cast (Infinite Folio)
   home?: Vec | null; // lane position to return to after the Clash
   acc?: number; accAt?: number; accBy?: string; // small ticks gathered into one dmg event
+  boons: string[]; // taken so far (data/boons.ts)
+  offer: string[] | null; // three to choose from
+  owed: number; // choices still open
+  abs?: (AbilityDef | null)[]; // per slot: the ability as his boons have changed it
+  tricks?: Record<string, AbilityDef>; // the ones among them that do more than their kind does
+  back?: number[]; // seconds won back on the present cooldown, per slot
+  stormAt?: number; windAt?: number; sipAt?: number; sipN?: number; // clocks of Storm in the Blood, Second Wind and leeching spells
 }
 
 export interface HeroDerived {
@@ -459,6 +467,8 @@ export type GameEvent =
   | { t: 'death'; pos: Vec; defId: string; tier: number; lane: TeamId; id: number; ang: number; launched?: Vec; by?: string; player?: number } // launched: velocity px/s for a flung body
   | { t: 'castStart'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; hitIn: number; ult: boolean } // wind-up begins
   | { t: 'cast'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; ult: boolean } // effect fires
+  | { t: 'boonOffer'; team: TeamId; player: number } // three boons to choose from
+  | { t: 'boon'; team: TeamId; player: number; id: string; pos: Vec } // one was taken
   | { t: 'castBroken'; team: TeamId; player: number; abId: string; pos: Vec; ult: boolean; horn: boolean } // knocked out of the wind-up, nothing fires. horn: the Clash began or ended
   | { t: 'swing'; player: number; n: number; hitIn: number } | { t: 'hit'; player: number; id: number; pos: Vec; ranged: boolean; crit?: boolean } // hero basic attack
   | { t: 'uswing'; id: number; hitIn: number } | { t: 'uact'; id: number; kind: string; hitIn: number; end: number }
@@ -468,7 +478,7 @@ export type GameEvent =
   | { t: 'send'; team: TeamId; defId: string }
   | { t: 'spawn'; pos: Vec; lane: TeamId; defId: string; id: number }
   | { t: 'drum'; n: number } // income + march
-  | { t: 'march'; lane: TeamId; ids: string[] } // the warband that just set out
+  | { t: 'march'; lane: TeamId; ids: string[]; levy: boolean } // the warband that just set out
   | { t: 'grub'; lane: TeamId; pos: Vec } | { t: 'grubCoins'; pos: Vec; amount: number }
   | { t: 'recall'; player: number; phase: 'start' | 'done' | 'cancel'; pos: Vec }
   | { t: 'multikill'; player: number; count: number }
@@ -582,6 +592,8 @@ export interface AiState {
   spent?: { send: number; item: number; council: number; keep: number }; // ledger behind its budget shares
   deaths?: number; wasDead?: boolean;
   look?: string; // sim experiments: forces a playstyle
+  boonAt?: number; // when it has thought about its three boons
+  whim?: boolean; // sim experiments: boons by the dice alone
 }
 
 export interface TeamState {
@@ -612,6 +624,8 @@ export interface GameState {
   summons: SummonState[];
   telegraphs: Telegraph[];
   drumAt: number; // next War Drum
+  boonsOff?: boolean; // the tutorial keeps them out of the way
+  levyAt: number; // the free levies march halfway between two drums
   drumNum: number;
   nextGrubAt: number;
   towers: TowerState[];

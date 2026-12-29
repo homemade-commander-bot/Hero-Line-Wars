@@ -22,9 +22,10 @@ import { ArenaFloor, lava } from './world/chasm';
 import { landModel } from './world/land';
 import { Layout, HALF, rng, type Region } from './world/layout';
 import { ballMaterial, Balls, Cards, CELL, floraAtlas, floraMaterials } from './world/flora';
-import { Crows, Fires, mist, motes, portals, waters } from './world/air';
+import { Crows, Fires, mist, motes, portals, waters, weather } from './world/air';
 import { Fort, Gate } from './world/forts';
 import { Mood } from './world/mood';
+import type { SkyId } from '../data/skies';
 
 export interface WorldState {
   t: number;                                   // game time
@@ -39,7 +40,7 @@ export const WORLD_MODELS = ['env_arena', 'env_banner_d', 'env_banner_k', 'env_b
 interface Spot { x: number; y: number; z: number; r: number; g: number; b: number; i: number; d: number }
 
 export class World {
-  group = new THREE.Group(); ground: (Ground | PlainGround)[] = []; arena: ArenaFloor; layout = new Layout(); mood: Mood; forts: Fort[] = []; gates: Gate[] = []; fires = new Fires(); private dusk = { v: 0 }; private portal: any; private mote: any; private crows: Crows; private spots: Spot[] = []; private lamps: { l: Lamp; s: Spot | null; want: Spot | null }[] = []; private pick = 0; private flash = 0; private strips: Strips[] = []; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
+  group = new THREE.Group(); ground: (Ground | PlainGround)[] = []; arena: ArenaFloor; layout = new Layout(); mood: Mood; forts: Fort[] = []; gates: Gate[] = []; fires = new Fires(); private dusk = { v: 0 }; private portal: any; private mote: any; private crows: Crows; private spots: Spot[] = []; private lamps: { l: Lamp; s: Spot | null; want: Spot | null }[] = []; private pick = 0; private flash = 0; private air: { mesh: THREE.Mesh; u: any }; private falls = false; private bolt = 6; /** thunder: seconds until it is heard, and how loud */ onThunder: ((delay: number, gain: number) => void) | null = null; private strips: Strips[] = []; private fr = new THREE.Frustum(); private pm = new THREE.Matrix4();
   prof: string[] = [];
   constructor(public stage: Stage, public model: (name: string) => ModelData, public quality: 0 | 1 | 2) {
     const r = stage.r, G = this.group, L = this.layout; let t0 = performance.now(); const lap = (n: string) => { const t = performance.now(); this.prof.push(`${n} ${Math.round(t - t0)}`); t0 = t; }; stage.scene.add(G); G.matrixAutoUpdate = false; grade.q = quality; if (quality) shared.uDetail.value ??= detailTexture(); env.uNoise.value = noiseTexture(); if (drawnBySoftware()) env.uNoise.value.minFilter = THREE.LinearMipmapNearestFilter; /* half the reading for the processor */ seedRandom(); if (quality) env.uTiles.value = bakeTiles(r, 512); this.mood = new Mood(stage); lap('tex');
@@ -55,9 +56,11 @@ export class World {
     for (const f of L.flames) { this.fires.fire(f.x, f.y, f.z, f.s, 1, { big: f.kind > 0, smoke: f.kind === 1 ? 1 : 0 }); this.spots.push({ x: f.x, y: f.y + 0.6, z: f.z, r: 1, g: 0.5, b: 0.18, i: f.s > 0.5 ? 7 : 4, d: 8.5 }); }
     for (const l of [0, 1] as const) { const x = l ? LANE[1].x1 - 2.1 : LANE[0].x0 + 2.1; for (let i = 0; i < 9; i++) this.fires.add(4, x, 0.5, FOUNT_Z, 0.07 + (i % 3) * 0.025, 1, 0.35, 1, 0.9); this.fires.add(2, x, 0.9, FOUNT_Z, 2.3, 0.22, 0.2, 0.9, 0.85); this.spots.push({ x, y: 1.8, z: FOUNT_Z, r: 0.3, g: 0.95, b: 0.9, i: 11, d: 7 }, { x: LANE_CX[l], y: 3, z: SPAWN_Z + 1.8, r: l ? 0.2 : 1, g: l ? 0.5 : 0.2, b: l ? 1 : 0.1, i: 14, d: 13 }); }
     for (const l of [0, 1] as const) { const k = has(l ? 'keep_k' : 'keep_d'), g = has('env_gate'); if (k) { const f = new Fort(l, k, L.fires, this.fires); this.forts.push(f); G.add(f.mesh); } if (g) { const q = new Gate(l, g, L.fires); this.gates.push(q); G.add(q.mesh); } }
-    lap('forts'); this.flora(lanes, has); lap('flora'); this.portal = portals(); this.mote = motes([160, 380, 620][quality]); this.crows = new Crows(L.perch); G.add(this.portal.mesh, waters(), this.crows.mesh, this.fires.build(), this.mote.mesh); if (quality) G.add(mist()); paintNearFirst(G); G.traverse(o => { const m = o as THREE.Mesh; if (m.castShadow) m.layers.enable(STILL); if (/^(out|in|mid|far|deep|crown|grass)/.test(m.name)) this.strips.push(new Strips(m)); }); lap('order');
+    lap('forts'); this.flora(lanes, has); lap('flora'); this.portal = portals(); this.mote = motes([160, 380, 620][quality]); this.air = weather(drawnBySoftware() ? 180 : [360, 900, 1500][quality]); this.air.mesh.visible = false; this.crows = new Crows(L.perch); G.add(this.portal.mesh, waters(), this.crows.mesh, this.fires.build(), this.mote.mesh, this.air.mesh); if (quality) G.add(mist()); paintNearFirst(G); G.traverse(o => { const m = o as THREE.Mesh; if (m.castShadow) m.layers.enable(STILL); if (/^(out|in|mid|far|deep|crown|grass)/.test(m.name)) this.strips.push(new Strips(m)); }); lap('order');
     for (const l of lamps.make([0, 3, 4][quality], 1.7)) this.lamps.push({ l, s: null, want: null });
   }
+  /** gold = the evening it always was, moon, storm with rain and lightning, snow */
+  setSky(id: SkyId) { this.mood.set(id); this.falls = id === 'storm' || id === 'snow'; this.air.u.uRain.value = id === 'storm' ? 1 : 0; this.bolt = 5; }
   /** which scenery a camera (ours, or the sun's) can see at all */
   look(cam: THREE.Camera | null) { if (!cam) { for (const s of this.strips) s.all(); return; } this.fr.setFromProjectionMatrix(this.pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const s of this.strips) s.look(this.fr); }
   /** firelight and contact shade painted into each lane */
@@ -85,6 +88,7 @@ export class World {
     env.uTime.value = time; this.mood.update(camX, s.clash, s.twilight, this.dusk, s.stage ?? 0); const f = env.uFlick.value; f.x = 0.92 + 0.05 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 12.7 + 1); f.y = 0.9 + 0.1 * Math.sin(time * 1.4); f.z = 0.85 + 0.15 * Math.sin(time * 0.8); const c = env.uCloud.value; c.x = time * 0.0021; c.y = -time * 0.0013; this.flash = Math.max(0, this.flash - dt * 1.4); this.arena.u.uFlare.value = this.flash;
     const pg = this.portal.u.uGate.value as THREE.Vector4, ax = propUniforms.uAuxI.value as THREE.Vector4; for (const g of this.gates) { g.update(dt, time, s.drumIn); const k = g.charge, fl = g.flare * g.flare; if (g.side) { pg.y = k; pg.w = fl; ax.y = 0.13 + k * 0.36 + fl * 2.2; } else { pg.x = k; pg.z = fl; ax.x = 0.13 + k * 0.36 + fl * 2.2; } const u = this.ground[g.side].u.uCharge.value; u.x = -0.3 + k * 0.42; u.y = fl * 0.5; }
     for (const k of this.forts) { const q = s.castle[k.side]; if (q) { k.update(dt, time, q.hp, q.keep, q.lastStand, q.siege); if (k.moves && Math.abs(LANE_CX[k.side] - camX) < 30) this.stage.shade.soon(); } } this.mote.u.uCam.value.set(camX, camZ); this.lights(dt, camX, camZ);
+    this.air.mesh.visible = this.falls && !(s.stage! > 0.5) /* nothing falls between you and a champion you are looking at */; this.air.u.uCam.value.set(camX, camZ); const M = this.mood; M.flash = Math.max(0, M.flash - dt * 3.2); if (M.sky === 'storm' && this.falls && this.air.mesh.visible) { this.bolt -= dt; if (this.bolt <= 0) { if (M.flash > 0) this.bolt = 7 + Math.random() * 13; else { this.bolt = 0.09 + Math.random() * 0.08; const near = Math.random(); this.onThunder?.(0.3 + 2.4 * (1 - near), 0.35 + 0.5 * near); } M.flash = 0.55 + Math.random() * 0.45; } } // two quick strokes, then a pause
   }
   /** a few real point lights hop to the fires nearest the camera, so characters catch their glow */
   private lights(dt: number, x: number, z: number) {
@@ -94,7 +98,7 @@ export class World {
   /** gate flares on 'march', drum beats, castle hits, breaches, upgrades, the losing keep falling */
   onEvent(e: GameEvent) {
     switch (e.t) {
-      case 'march': { const g = this.gates.find(q => q.side === e.lane); if (g) g.flare = 1; this.crows.startle(LANE_CX[e.lane], SPAWN_Z, 13); break; }
+      case 'march': { const g = this.gates.find(q => q.side === e.lane); if (g) g.flare = e.levy ? 0.55 : 1; this.crows.startle(LANE_CX[e.lane], SPAWN_Z, 13); break; }
       case 'drum': for (const f of this.forts) f.drum(); break;
       case 'castleHit': this.forts.find(f => f.side === e.team)?.hit(e.amount); break;
       case 'bossBreach': this.forts.find(f => f.side === e.team)?.hit(260); this.crows.startle(LANE_CX[e.team], 10, 24); break;

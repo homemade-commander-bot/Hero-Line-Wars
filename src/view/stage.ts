@@ -12,12 +12,22 @@ export const LOOKS: Record<string, Look> = {
   // the Vale (blended by world/mood.ts): golden dawn left, violet dusk right, blood moon while the Clash is on, deep twilight late
   valeDawn: { sun: 0xffcf94, sunI: 5.4, sunDir: [-0.62, 1.0, 0.36], sky: 0x86a6ea, ground: 0x5a4634, ambI: 0.62, envI: 0.55, fog: 0x2b3650, fogD: 0.0035, exposure: 1.0, bloom: 0.6, lift: [0.004, 0.004, 0.02], gain: [1.05, 1.0, 0.95], sat: 1.12, vig: 0.34, rim: 0xa9c0ff },
   valeDusk: { sun: 0xffc6a6, sunI: 5.6, sunDir: [0.62, 1.0, 0.36], sky: 0x8a8fc4, ground: 0x4c3a3c, ambI: 0.9, envI: 0.58, fog: 0x231c32, fogD: 0.0035, exposure: 1.04, bloom: 0.62, lift: [0.008, 0.001, 0.018], gain: [1.02, 0.985, 1.0], sat: 1.04, vig: 0.36, rim: 0xb8a4ff },
-  valeClash: { sun: 0xff6a52, sunI: 3.3, sunDir: [0.0, 1.0, 0.5], sky: 0x7a3f74, ground: 0x7a2c18, ambI: 0.66, envI: 0.45, fog: 0x240a14, fogD: 0.006, exposure: 1.0, bloom: 0.85, lift: [0.022, 0.0, 0.014], gain: [1.05, 0.95, 0.94], sat: 1.12, vig: 0.5, rim: 0xff9a80 },
+  valeClash: { sun: 0xffc09a, sunI: 4.4, sunDir: [-0.25, 1.0, 0.62], sky: 0x7a5a90, ground: 0x7a3420, ambI: 0.62, envI: 0.5, fog: 0x1e0a14, fogD: 0.006, exposure: 1.0, bloom: 0.62, lift: [0.012, 0.0, 0.01], gain: [1.04, 0.97, 0.95], sat: 1.12, vig: 0.56, rim: 0xffb49a }, // firelight on the fighters, dusk on everything else
   valeStage: { sun: 0xffe4c4, sunI: 5.0, sunDir: [-0.58, 0.95, 0.72], sky: 0x8ea6e0, ground: 0x4a3a34, ambI: 0.72, envI: 0.6, fog: 0x140e1c, fogD: 0.017, exposure: 1.0, bloom: 0.55, lift: [0.004, 0.003, 0.014], gain: [1.02, 1.0, 0.98], sat: 1.1, vig: 0.5, rim: 0xa9c0ff }, // the champion's own light while you choose: true colours, a dark hall behind
+  // the same place under other skies. The sun stays where it is, because the light picture has its shadows painted into the road
+  moonDawn: { sun: 0xa6c8ff, sunI: 3.7, sunDir: [-0.62, 1.0, 0.36], sky: 0x4470c4, ground: 0x2c2c40, ambI: 0.66, envI: 0.5, fog: 0x101a34, fogD: 0.0035, exposure: 1.1, bloom: 0.85, lift: [0.002, 0.008, 0.026], gain: [0.96, 1.0, 1.05], sat: 1.12, vig: 0.42, rim: 0xa6bcff },
+  moonDusk: { sun: 0xb8bcff, sunI: 3.8, sunDir: [0.62, 1.0, 0.36], sky: 0x5a5cba, ground: 0x322c42, ambI: 0.78, envI: 0.54, fog: 0x15132c, fogD: 0.0035, exposure: 1.14, bloom: 0.86, lift: [0.006, 0.005, 0.022], gain: [0.985, 0.985, 1.04], sat: 1.05, vig: 0.42, rim: 0xbca8ff },
+  stormDawn: { sun: 0xc4d4e8, sunI: 2.7, sunDir: [-0.62, 1.0, 0.36], sky: 0x7f95b8, ground: 0x3e4246, ambI: 1.0, envI: 0.64, fog: 0x232c38, fogD: 0.0075, exposure: 1.1, bloom: 0.66, lift: [0.004, 0.009, 0.02], gain: [0.97, 1.0, 1.04], sat: 1.0, vig: 0.42, rim: 0xb4ccea },
+  stormDusk: { sun: 0xd0c4dc, sunI: 2.7, sunDir: [0.62, 1.0, 0.36], sky: 0x8682a8, ground: 0x3e383e, ambI: 1.04, envI: 0.64, fog: 0x272432, fogD: 0.0075, exposure: 1.12, bloom: 0.66, lift: [0.008, 0.005, 0.02], gain: [0.99, 0.985, 1.03], sat: 0.98, vig: 0.42, rim: 0xc4b8ea },
+  snowDawn: { sun: 0xffe9cc, sunI: 3.9, sunDir: [-0.62, 1.0, 0.36], sky: 0x9cbcf0, ground: 0x6a7288, ambI: 0.72, envI: 0.56, fog: 0x4a5a76, fogD: 0.0055, exposure: 0.96, bloom: 0.55, lift: [0.006, 0.01, 0.024], gain: [1.0, 1.0, 1.03], sat: 1.08, vig: 0.34, rim: 0xcadcff },
+  snowDusk: { sun: 0xf6d2d4, sunI: 3.8, sunDir: [0.62, 1.0, 0.36], sky: 0xa09cd6, ground: 0x625a70, ambI: 0.78, envI: 0.56, fog: 0x3e3854, fogD: 0.0055, exposure: 0.98, bloom: 0.56, lift: [0.01, 0.004, 0.022], gain: [1.01, 0.99, 1.03], sat: 1.04, vig: 0.36, rim: 0xd0c4ff },
   valeNight: { sun: 0x9fb4ff, sunI: 2.5, sunDir: [-0.3, 1.0, 0.45], sky: 0x4a52b8, ground: 0x33233a, ambI: 0.6, envI: 0.4, fog: 0x0f1128, fogD: 0.007, exposure: 1.0, bloom: 0.95, lift: [0.006, 0.004, 0.034], gain: [0.96, 0.98, 1.06], sat: 1.06, vig: 0.46, rim: 0xa6b4ff },
 };
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (fs: string, u: any) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
+
+/** a filtered sky is the picture of a render target: only the target gives its memory back */
+export const forgetEnv = (t: THREE.Texture) => { (t.userData.of as THREE.WebGLRenderTarget | undefined)?.dispose(); t.dispose(); };
 
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; look: Look = LOOKS.dawn;
@@ -61,7 +71,7 @@ export class Stage {
     const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 20), d = new THREE.Vector3(...l.sunDir).normalize();
     s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: new THREE.Color(l.sky) }, b: { value: new THREE.Color(l.ground) }, c: { value: new THREE.Color(l.sun) }, d: { value: d } }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'varying vec3 p; uniform vec3 a,b,c,d; void main(){ vec3 n=normalize(p); float y=n.y; vec3 col=mix(mix(c*.9+a*.3,a*1.1,smoothstep(0.,.7,y)),b*.55,smoothstep(.04,-.25,y)); col+=c*pow(max(dot(n,d),0.),90.)*30.; col+=c*pow(max(dot(n,d),0.),6.)*.9; col+=a*pow(max(dot(n,normalize(vec3(-d.x,.35,-d.z))),0.),14.)*2.2; col*=.85+.3*step(.0,sin(atan(n.x,n.z)*5.)*sin(y*6.)); gl_FragColor=vec4(col,1.); }' })));
-    const p = new THREE.PMREMGenerator(this.r); const old = this.scene.environment; this.scene.environment = p.fromScene(s, 0.02).texture; old?.dispose(); p.dispose(); g.dispose();
+    const p = new THREE.PMREMGenerator(this.r), old = this.scene.environment, rt = p.fromScene(s, 0.02); this.scene.environment = rt.texture; rt.texture.userData.of = rt; if (old) forgetEnv(old); p.dispose(); g.dispose();
   }
   /** how far from the middle of the picture shadows are drawn, in metres */
   focus(_x: number, _z: number, r: number) { this.reach = r; }
