@@ -166,7 +166,7 @@ export const C = {
   TEAM_HP_PER_MIN: 0.3, // ...what is added every minute...
   TEAM_HP_MAX: 3, // ...and where it stops
   // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
-  TRIO: { baldric: 1, gorvana: 1, thrainn: 1, joruun: 1, tarvek: 1.15, sylri: 1.15, vyrel: 1.15, korrigan: 1.1, maelis: 0.78, morrigan: 0.94, seraphine: 0.8 } as Record<string, number>,
+  TRIO: { baldric: 1.1, gorvana: 1.08, thrainn: 1, joruun: 1.08, tarvek: 1.16, sylri: 1.24, vyrel: 1.14, korrigan: 1.18, maelis: 0.62, morrigan: 0.88, seraphine: 0.64 } as Record<string, number>,
   SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
   SWEEP_AGI: 0.35, // ...agility champions for this
   SWEEP_ARC: 2.5, // radians

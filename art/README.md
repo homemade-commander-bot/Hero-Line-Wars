@@ -32,8 +32,16 @@ Also set `info['tip'] = {'<weapon bone>': [x,y,z]}` (rest-pose point used for sw
 `paint=lambda v:` edits `v.col` (linear RGB), `v.em` (glow, 0-4) using `v.x v.y v.z v.nrm v.ao v.cur`. Materials: see `art/kit/materials.json` (skin scale fur hair cloth leather steel gold iron wood stone bone horn glow ember crystal eye leaf feather void ghost flesh team). `team` cloth takes the owner's colour: **every sendable unit needs one clearly visible `team` patch** (banner, sash, shoulder cloth).
 Eyes: glow eyes = `glow` ellipsoid + `void` pupil; normal eyes = `eye` white ellipsoid, iris, pupil and a tiny white glint. Add brows; give faces an expression.
 
+## Heads, hands and weapons (`art/kit/human.py`)
+Champions with a face or fingers do not build them from spheres. The kit cuts heads and hands from the MakeHuman base mesh (its data is CC0; `human_prep.py` says how `human.npz` was made) and lets every recipe shape them:
+`hd = Head(m, centre, size, {'male': 1, 'old': .5, 'nose-hump-incr': .6, ...}, skin=...)`, then `eyeball(...)`, `lid(...)`, `whisker(...)`, `hairline(...)`; `hd.at(x, y, lift)` is a point on the finished face for beards, scars and jewellery.
+`Hand(...)` closes its fingers round a shaft of the thickness you name, bare, `fingerless`, or in a `gauntlet(...)`. `forged(...)` and `blade(...)` make blades with a real edge.
+A hand that holds something says so: `info['palm']` (where the haft lies in the hand) and `info['haft']` (where on the weapon the hand grips). In the game `src/view/rig.ts` then keeps the weapon where the clip wants it and brings the hand to it: the wrist gives first, then the hand rolls round the haft, and when the clip throws the weapon the hand lets go.
+`p.twirl('axe.R', w)` marks a move that spins a weapon in the hand; `p.bend('fing.L', deg)` opens or closes jointed fingers.
+Springs know `hang` (0..1: hangs straight down whatever the arm does, for sleeves and pendants) and `max` (degrees they may swing, so that a cloak never turns inside out).
+
 ## Budgets (verts, printed by build)
-champions <= 30k (aim 24-28k) · T1 units <= 3k · T2 <= 5.5k · T3 <= 8k · Avatar <= 12k · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
+champions <= 42k sculpted (packed 20-27k; in battle the game shows 7-8k triangles of it, on weak PCs under 2k) · T1 units <= 3k · T2 <= 5.5k · T3 <= 8k · Avatar <= 12k · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
 
 ## Style: stylised heroic fantasy, chunky and readable
 Big hands, feet, shoulders and weapons; head a touch large; clear taper; 2-3 dominant colours + 1 glow accent per champion; asymmetry; story details (trophies, repairs, keepsakes). Light tops, dark undersides. Dark/mid base colours: lighting is strong, so albedo above ~#c0 blows out and saturated reds go neon. Original designs only: nothing that resembles a known game's character.

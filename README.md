@@ -3,7 +3,7 @@
 A 3D top-down strategy game for Windows and the browser, inspired by the classic *Hero Line Wars* custom map from Warcraft III.
 Two keeps, two lanes, one rule: **every monster you send at their gate raises your income for good, and every monster they send is yours to slay.**
 
-Built with TypeScript and Three.js. Every model, texture, animation, effect, icon and piece of music is made by code in this repository, and so are the sounds, with one exception: blows are layered from our own synthesis and public-domain recordings of real things hitting each other ([credits](audio/real/CREDITS.md)). Nothing imitates a human voice.
+Built with TypeScript and Three.js. Every model, texture, animation, effect, icon and piece of music is made by code in this repository, with two exceptions, both in the public domain: heads and hands start from the base mesh of [MakeHuman](https://github.com/makehumancommunity/makehuman) (its data is CC0) before our recipes shape them, and blows and the signatures of the ultimates are layered from our own synthesis and recordings of real things and instruments ([credits](audio/real/CREDITS.md)). Nothing imitates a human voice.
 
 ## Run it
 
@@ -75,7 +75,9 @@ Eleven champions. Each picks one of two abilities for Assault, Control and Arcan
 | Seraphine Dawnvoice | Intelligence, support | *Judgement Choir*: pillars of dawn |
 | Tarvek the Wallwright | Intelligence, engineer | *Citadel of Ages*: the tower that ends arguments |
 
-Tanks and bruisers hit harder the more monsters surround them, and draw monsters from further away. Melee swings also catch whatever stands in front.
+Tanks and bruisers hit harder the more monsters surround them, and draw monsters from further away; in 3 against 3 they also make allies near them hit 15% harder. Melee swings also catch whatever stands in front.
+
+**What makes an ability strong.** Its rank, the champion's level, and the champion's own attribute: every point of Strength, Agility or Intelligence is half a point of spell power (+0.5% ability damage). For champions who fight with a weapon, every four points of attack damage from items and training are one more. Heals and shields grow at two fifths of that. Hover over any ability to see what its number is made of, and over any item in the Forge to see what it would change.
 
 ## Controls
 
@@ -123,9 +125,10 @@ npm run sim -- 24 knight                 # 24 mirror matches
 npm run sim -- 10 warlord squire         # one side stronger
 npm run sim -- 0 rounds=4                # every champion against every other, both sides, four times
 npm run sim -- 40 knight C.XP_GROW=50    # try a number without editing anything
+npm run sim -- 160 knight planA=horde    # side A never buys an item (also horde:4 = not before 4:00, forge:6 = items first until 6:00)
 ```
 
-`C.TRIO` in `src/data/constants.ts` trims or raises each champion's damage to monsters in 3 against 3 only, because bigger hordes reward wide spells.
+In 3 against 3, `C.TEAM_HP` makes everything that marches tougher, because three champions on one road undo far more than three times as much, and `C.TRIO` trims or raises each champion's damage to monsters there, because bigger hordes reward wide spells.
 
 ## Checks
 

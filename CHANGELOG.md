@@ -1,5 +1,44 @@
 # Changelog
 
+## [1.4.0] - 2026-12-28
+
+**Faces, hands and a fair fight**: all eleven champions are resculpted where people look first, abilities grow with the champion's own attribute and the game shows you how, and team battles are a battle from the first minutes.
+
+### Champions
+- **New heads, eyes and hands for all eleven.** The old ones were assembled from simple shapes. The new ones have real anatomy: lids that close over the eye, cheekbones, ears, knuckles, nails, and faces with an age and a temper.
+- **Weapons are held, not carried along.** Fingers close round the grip, the hand turns with the haft and rolls round it, and it lets go when a move throws or catches the weapon. Checked in every move of every champion: no hand passes through a weapon, a body or the other arm any more.
+- **Cloth, hair and chains know which way is down.** Sleeves hang from a raised arm, cloaks no longer turn inside out, and beards and plumes swing instead of standing up like horns.
+- **Korrigan is a real rat king now**, with a skull, fangs, amber eyes and two forged knives. Baldric's shield is smaller and clean, so you see the knight behind it. Maelis has long jointed hands for his orb, Seraphine a bell and a book that hang on her.
+- **Portraits show the face**, in the selection, in the HUD and in the score, for monsters as well. While you choose, your champion stands in light of its own that shows true colours, twice as large as before.
+- **The blossom trees** along the Dawnhold side look like blossom, not like torn paper.
+
+### What makes an ability strong
+- **One rule for everybody.** An ability grows with the champion's own attribute: Strength, Agility or Intelligence. Until now only Intelligence did that, so an item with Strength did nothing for Gorvana's spells. For champions who fight with a weapon, attack damage from items and training counts too. Heals and shields grow as well, at two fifths of the rate.
+- **The game shows it.** Hover over an ability: a coloured bar splits its number into level, attribute, items, training and what is on you right now, and a line says what 10 points of each would add.
+- **The Forge says what an item does for you**: your blows and all four abilities, before and after, in numbers and percent, before you pay.
+- Some tooltips promised wrong numbers for heals and towers. They are right now.
+
+### Balance
+- **Team battles were too easy to hold.** Three champions on one road wiped out everything within two or three seconds, right at the enemy gate. Both keeps stood at 97% after ten minutes, and gold could go anywhere. Monsters in 3 against 3 now have more health, from 1.6 times at the start to 3 times from 4:40 on. They get as far down the road as in a duel, keeps come under fire before the Twilight, and matches end about four minutes earlier.
+- **Gorvana did too much there.** @GORV@
+- **Behind the line.** In 3 against 3, allies near a tank or bruiser now deal 15% more damage to monsters. That is their share of the work; the big bonus to their own damage is gone.
+- **All eleven champions retuned** over @N@ simulated matches: @RANGE@
+- **Weak halves of ability pairs are stronger**: Tail Sweep, Dragonblood Surge, Thornskin (it now sharpens her spells as well), Benediction, Sanctified Ground, Stormheart, Riftbolt, Rat Swarm, Zephyr Slash, Veilstep and more. A few that were picked too gladly do slightly less.
+- **Income or items?** @PLANS@ The game says so on the *How to play* page.
+
+### Sound
+- **A signature for every ultimate**, on real instruments and heard across the field, so you know who called what without looking: a horn call and a bell for Baldric, a wing beat and a dragon's roar for Gorvana, three strikes on an anvil for Thrainn, a timpani roll and thunder for Joruun, a ratchet and a steam whistle for Tarvek, a harp for Sylri, a zither for Vyrel, rattling teeth for Korrigan, a gong played backwards for Maelis, log drums for Morrigan, a church organ for Seraphine. The music steps back for a moment, and the feed names champion and ultimate.
+- No voices, as before.
+
+### Also
+- Speech bubbles stay on the screen.
+- A camera that swings past a fire no longer flies through a wall of light.
+
+### For those who build it
+- `art/kit/human.py` cuts heads and hands from the MakeHuman base mesh (data released as CC0) and shapes them per champion: gloves, claws, gauntlets, lids, whiskers.
+- `src/view/rig.ts` keeps a weapon where the clip wants it and brings the hand to it; `src/ui/scaling.ts` explains every number.
+- `npm run sim` knows plans: `planA=horde` never buys an item, `planA=horde:4` not before 4:00, `planA=forge:6` puts items first until 6:00.
+
 ## [1.3.0] - 2026-12-28
 
 **Umph**: every blow has weight now, for the ear and for the eye. And a pause button, and a tutorial.

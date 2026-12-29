@@ -182,7 +182,7 @@ export class Rig {
         const G = this.G, o = i * 12, q = p.q, j = i * 4; const s = Math.hypot(G[o], G[o + 4], G[o + 8]) || 1; const lx = 2 * (q[j] * q[j + 1] - q[j + 2] * q[j + 3]), ly = 1 - 2 * (q[j] * q[j] + q[j + 2] * q[j + 2]), lz = 2 * (q[j + 1] * q[j + 2] + q[j] * q[j + 3]);
         this.turn(p, i, put(from, G[o + 1] / s, G[o + 5] / s, G[o + 9] / s), put(to, lx, ly, lz), a[0]); this.sub(p, i); } }
     const tight = !Rig.loose, held = p.grip; if (tight) { this.follow(p); if (this.solid.length) for (const h in this.fists) { let w = 0; for (const g of held) if (g.hand === h) w += g.w; if (w < 0.5) this.clear(p, h); } }
-    if (tight) for (const h in this.fists) if (!this.held.some(q => q[1] === h) && !held.some(g => g.hand === h && g.w > 0.5)) this.wrist(p, this.fists[h]);
+    if (tight) for (const h in this.fists) { let busy = false; for (const q of this.held) if (q[1] === h) busy = true; for (const g of held) if (g.hand === h && g.w > 0.5) busy = true; if (!busy) this.wrist(p, this.fists[h]); }
     for (const g of held) { if (g.w <= 0.001) continue; const j = this.m.bi[g.bone]; if (j === undefined) continue; const f = this.fists[g.hand], line = this.hafts[g.bone]; if (tight && f && line) { this.grasp(p, f, g.hand, j, g, line); continue; } const sd = g.hand.endsWith('.L') ? 1 : -1; this.limb(p, g.hand, this.point(j, g.x, g.y, g.z, goal), g.w, put(pole, 0.6 * sd, -0.8, -0.3)); }
     this.skin(out, off);
   }
