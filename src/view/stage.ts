@@ -26,6 +26,9 @@ export const LOOKS: Record<string, Look> = {
 const VS = 'varying vec2 v; void main(){ v=uv; gl_Position=vec4(position.xy,0.,1.); }';
 const mat = (fs: string, u: any) => new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: 'varying vec2 v;\n' + fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false });
 
+/** a filtered sky is the picture of a render target: only the target gives its memory back */
+export const forgetEnv = (t: THREE.Texture) => { (t.userData.of as THREE.WebGLRenderTarget | undefined)?.dispose(); t.dispose(); };
+
 export class Stage {
   r: THREE.WebGLRenderer; scene = new THREE.Scene(); cam: THREE.PerspectiveCamera; sun: THREE.DirectionalLight; hemi: THREE.HemisphereLight; look: Look = LOOKS.dawn;
   rt!: THREE.WebGLRenderTarget; mips: THREE.WebGLRenderTarget[] = []; q = new FullScreenQuad(); w = 1; h = 1; samples = 4; dpr = 1; bloomOn = true; grade: 0 | 1 | 2 = 2; shade: Shade; reach = 30;
@@ -68,7 +71,7 @@ export class Stage {
     const s = new THREE.Scene(), g = new THREE.SphereGeometry(10, 32, 20), d = new THREE.Vector3(...l.sunDir).normalize();
     s.add(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.BackSide, uniforms: { a: { value: new THREE.Color(l.sky) }, b: { value: new THREE.Color(l.ground) }, c: { value: new THREE.Color(l.sun) }, d: { value: d } }, vertexShader: 'varying vec3 p; void main(){ p=position; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }',
       fragmentShader: 'varying vec3 p; uniform vec3 a,b,c,d; void main(){ vec3 n=normalize(p); float y=n.y; vec3 col=mix(mix(c*.9+a*.3,a*1.1,smoothstep(0.,.7,y)),b*.55,smoothstep(.04,-.25,y)); col+=c*pow(max(dot(n,d),0.),90.)*30.; col+=c*pow(max(dot(n,d),0.),6.)*.9; col+=a*pow(max(dot(n,normalize(vec3(-d.x,.35,-d.z))),0.),14.)*2.2; col*=.85+.3*step(.0,sin(atan(n.x,n.z)*5.)*sin(y*6.)); gl_FragColor=vec4(col,1.); }' })));
-    const p = new THREE.PMREMGenerator(this.r); const old = this.scene.environment; this.scene.environment = p.fromScene(s, 0.02).texture; old?.dispose(); p.dispose(); g.dispose();
+    const p = new THREE.PMREMGenerator(this.r), old = this.scene.environment, rt = p.fromScene(s, 0.02); this.scene.environment = rt.texture; rt.texture.userData.of = rt; if (old) forgetEnv(old); p.dispose(); g.dispose();
   }
   /** how far from the middle of the picture shadows are drawn, in metres */
   focus(_x: number, _z: number, r: number) { this.reach = r; }

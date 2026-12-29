@@ -24,7 +24,7 @@ export class Scene {
     for (const [n, k] of SKY[heard.sky] ?? []) add(n, n, lx, ly, k);
     this.horde(g, d, add); const me = g.teams.flatMap(t => t.players).find(p => p.id === heard.player)?.hero;
     if (me && !me.dead && !g.over && me.hp > 0 && me.hp < (me.d?.maxHp ?? 1) * 0.27) { const f = 1 - me.hp / (me.d.maxHp * 0.27); add('heart', 'heart', lx, ly, 0.55 + 0.6 * f, 1 + 0.3 * f); }
-    W.sort((a, b) => d(a.x, a.y) - d(b.x, b.y)); const keep = new Set<string>(); for (const w of W.slice(0, 14)) { keep.add(w.key); const o = this.on.get(w.key); if (o) { o.w = w; o.h?.set(w); } else this.on.set(w.key, { h: w.name ? this.bank.loop(w.name, w) : null, w }); }
+    W.sort((a, b) => d(a.x, a.y) - d(b.x, b.y)); const keep = new Set<string>(); for (const w of W.slice(0, 16)) { keep.add(w.key); const o = this.on.get(w.key); if (o) { o.w = w; o.h?.set(w); } else this.on.set(w.key, { h: w.name ? this.bank.loop(w.name, w) : null, w }); }
     for (const [k, v] of this.on) if (!keep.has(k)) { v.h?.stop(0.22); this.on.delete(k); if (v.w.end) this.bank.play(v.w.end, { x: v.w.x, y: v.w.y }); }
   }
   private horde(g: GameState, d: (x: number, y: number) => number, add: (key: string, name: string, x: number, y: number, gain?: number, rate?: number) => void) {
