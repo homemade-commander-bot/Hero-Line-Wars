@@ -58,7 +58,7 @@ const baldric: HeroDef = {
     [
       ab('baldric', 2, 'Arcana', 'buffSelf', 'aegisdawn', 'Aegis of Dawn',
         'A shield of morning light that absorbs damage and throws a third of every blow back. When it breaks or fades it bursts, burning everything near you with what it swallowed.',
-        13, 30, 0.1, { dur: 4.5, shield: 120, shieldLvl: 16, reflect: 0.33, burst: 56, burstLvl: 5.5, burstPct: 0.6, burstR: 165 }, { c1: '#fff3c4', c2: '#ffd86b' }),
+        13, 30, 0.1, { dur: 4.5, shield: 106, shieldLvl: 14, reflect: 0.33, burst: 56, burstLvl: 5.5, burstPct: 0.6, burstR: 165 }, { c1: '#fff3c4', c2: '#ffd86b' }),
       ab('baldric', 2, 'Arcana', 'buffSelf', 'vigor', "Crusader's Vigor",
         'A battle-prayer that knits wounds shut, breaks stuns, fear and frost, and quickens stride and sword.',
         12, 28, 0.1, { dur: 3.5, heal: 90, healLvl: 13, msPct: 0.32, asPct: 0.2, cleanse: 1 }, { c1: '#ffffff', c2: '#ffd86b' }),
@@ -106,7 +106,7 @@ const gorvana: HeroDef = {
         14, 30, 0.1, { dur: 6, auraDps: 23, auraLvl: 3, auraR: 140, msPct: 0.15 }, { c1: '#ff7733', c2: '#ff5e2b' }),
       ab('gorvana', 2, 'Arcana', 'buffSelf', 'dragonblood', 'Dragonblood Surge',
         'Old blood answers old wounds: heals fiercely, fiercer still the closer she stands to death, and for 4 s her blows drink.',
-        13, 26, 0.1, { heal: 70, healLvl: 10, healMissPct: 0.28, dur: 4, lifesteal: 0.18 }, { c1: '#ff4d4d', c2: '#ff9966' }),
+        13, 26, 0.1, { heal: 62, healLvl: 8.8, healMissPct: 0.28, dur: 4, lifesteal: 0.18 }, { c1: '#ff4d4d', c2: '#ff9966' }),
     ],
   ],
   ult: ab('gorvana', 3, 'Ultimate', 'beam', 'wyrmfire', 'Avatar of the Burning Wyrm',
@@ -328,10 +328,10 @@ const thrainn: HeroDef = {
     [
       ab('thrainn', 2, 'Arcana', 'buffSelf', 'runeward', 'Runeward',
         'The old defensive runes flare awake for 5 s: a shield of light and a skin of stone.',
-        12, 30, 0.1, { dur: 5, shield: 115, shieldLvl: 15, armor: 8 }, { c1: '#7df3ff', c2: '#6e5a3a' }),
+        12, 30, 0.1, { dur: 5, shield: 101, shieldLvl: 13.2, armor: 8 }, { c1: '#7df3ff', c2: '#6e5a3a' }),
       ab('thrainn', 2, 'Arcana', 'buffSelf', 'forgeheart', 'Forgeheart',
         'Stoke the furnace behind the ribs: wounds close, and for 5 s the hammer falls 30% heavier.',
-        13, 28, 0.15, { heal: 70, healLvl: 10, dur: 5, dmgPct: 0.3 }, { c1: '#ff8c42', c2: '#6e5a3a' }),
+        13, 28, 0.15, { heal: 62, healLvl: 8.8, dur: 5, dmgPct: 0.3 }, { c1: '#ff8c42', c2: '#6e5a3a' }),
     ],
   ],
   ult: ab('thrainn', 3, 'Ultimate', 'callDown', 'anvilofages', 'The Anvil of Ages',
@@ -357,7 +357,7 @@ const seraphine: HeroDef = {
     [
       ab('seraphine', 0, 'Assault', 'projectile', 'aurumlance', 'Lance of Aurum',
         'A spear of compressed dawn, sung straight through the line. Every monster it pierces returns a little life to her.',
-        7, 24, 0.25, { dmg: 77, lvl: 9.5, speed: 900, r: 24, pierce: 1, maxDist: 700, healHit: 5, healHitLvl: 0.6 }, { c1: '#fff3c4', c2: '#e3b341' }),
+        7, 24, 0.25, { dmg: 77, lvl: 9.5, speed: 900, r: 24, pierce: 1, maxDist: 700, healHit: 4, healHitLvl: 0.48 }, { c1: '#fff3c4', c2: '#e3b341' }),
       ab('seraphine', 0, 'Assault', 'zone', 'censerburst', 'Censer Burst',
         'Hurl the burning censer: holy smoke sears the circle and leaves monsters swinging blind.',
         9, 28, 0.3, { r: 148, dmg: 34, lvl: 4.5, blind: 1, blindDur: 2.2, dps: 7.5, dpsLvl: 0.6, dur: 2.8, reach: 430 }, { c1: '#fff3c4', c2: '#9a5d2a' }),
@@ -368,12 +368,12 @@ const seraphine: HeroDef = {
         12, 30, 0.3, { r: 168, dur: 4, slow: 0.55, dps: 11.5, dpsLvl: 2.1, reach: 450 }, { c1: '#e3b341', c2: '#f2ead8' }),
       ab('seraphine', 1, 'Control', 'zone', 'sanctified', 'Sanctified Ground',
         'Consecrate the road: enemies wade against the light while it knits every ally\'s wounds shut.',
-        13, 32, 0.3, { r: 172, dur: 5, slow: 0.35, heal: 26, healLvl: 3, dps: 9.5, dpsLvl: 1.4, reach: 360 }, { c1: '#fff3c4', c2: '#7db8ff' }),
+        13, 32, 0.3, { r: 172, dur: 5, slow: 0.35, heal: 21, healLvl: 2.4, dps: 9.5, dpsLvl: 1.4, reach: 360 }, { c1: '#fff3c4', c2: '#7db8ff' }),
     ],
     [
       ab('seraphine', 2, 'Arcana', 'buffSelf', 'benediction', 'Benediction',
         'A verse for herself, for once: health restored and a choir-shield against what comes next. Nearby allies share the blessing.',
-        12, 30, 0.15, { heal: 78, healLvl: 12, dur: 4, shield: 90, shieldLvl: 12, allyR: 340 }, { c1: '#fff3c4', c2: '#e3b341' }),
+        12, 30, 0.15, { heal: 62, healLvl: 9.6, dur: 4, shield: 72, shieldLvl: 9.6, allyR: 340 }, { c1: '#fff3c4', c2: '#e3b341' }),
       ab('seraphine', 2, 'Arcana', 'buffSelf', 'litany', 'Litany of Zeal',
         'The fast hymn. The dangerous one. For 6 s spells bite 25% deeper, cooldowns run faster, and the censer swings double-time.',
         14, 26, 0.1, { dur: 6, asPct: 0.35, spellAmp: 0.25, haste: 0.3 }, { c1: '#e3b341', c2: '#9a5d2a' }),
@@ -418,7 +418,7 @@ const korrigan: HeroDef = {
     [
       ab('korrigan', 2, 'Arcana', 'buffSelf', 'verminskin', 'Verminskin',
         'Move like something that has survived a thousand boots: for 5 s he is much faster, heals quickly, and a third of the blows find nothing.',
-        12, 26, 0.05, { dur: 5, msPct: 0.36, dodge: 0.33, hot: 10, hotLvl: 1.5 }, { c1: '#b8e35c', c2: '#2a2a20' }),
+        12, 26, 0.05, { dur: 5, msPct: 0.36, dodge: 0.33, hot: 8.8, hotLvl: 1.3 }, { c1: '#b8e35c', c2: '#2a2a20' }),
       ab('korrigan', 2, 'Arcana', 'buffSelf', 'plaguemonger', 'Plaguemonger',
         'For 7 s his knives drip: every attack poisons, and anything that dies rotting passes the rot along.',
         14, 30, 0.1, { dur: 7, plague: 1, dmgPct: 0.12, strikeDot: 6, strikeDotLvl: 0.8 }, { c1: '#9acd32', c2: '#4a5d23' }),
@@ -466,7 +466,7 @@ const joruun: HeroDef = {
         13, 28, 0.1, { dur: 6, reflect: 0.4, asPct: 0.35, armor: 4 }, { c1: '#ffec8a', c2: '#8aa8c4' }),
       ab('joruun', 2, 'Arcana', 'buffSelf', 'stormheart', 'Stormheart',
         'Swallow a little of the storm he carries: health and mana now, heavier fists for 4 s. It is not good for him. It is very good for him.',
-        13, 24, 0.1, { heal: 85, healLvl: 11, manaGain: 35, dur: 4, dmgPct: 0.18 }, { c1: '#dfe6ff', c2: '#2d3a52' }),
+        13, 24, 0.1, { heal: 75, healLvl: 9.7, manaGain: 35, dur: 4, dmgPct: 0.18 }, { c1: '#dfe6ff', c2: '#2d3a52' }),
     ],
   ],
   ult: ab('joruun', 3, 'Ultimate', 'barrage', 'openskywrath', 'Wrath of the Open Sky',
@@ -537,6 +537,6 @@ export const HERO_R: Record<string, number> = {
   baldric: 20, gorvana: 21, thrainn: 19, joruun: 23, tarvek: 18, sylri: 15, vyrel: 16, korrigan: 15, maelis: 16, morrigan: 16, seraphine: 16,
 };
 
-export const ATTR_LABEL: Record<string, string> = { str: 'Strength', agi: 'Agility', int: 'Intellect' };
+export const ATTR_LABEL: Record<string, string> = { str: 'Strength', agi: 'Agility', int: 'Intelligence' };
 export const ATTR_COLOR: Record<string, string> = { str: '#ff7a5c', agi: '#7df3a0', int: '#7db8ff' };
 export const ROLE_LABEL: Record<string, string> = { bruiser: 'Bruiser', tank: 'Tank', marksman: 'Marksman', duelist: 'Duelist', mage: 'Mage', support: 'Support', builder: 'Builder' };

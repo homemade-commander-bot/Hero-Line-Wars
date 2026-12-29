@@ -572,6 +572,7 @@ export interface AiState {
   goalIdx?: number;
   mood?: number; // -1 cautious .. 1 greedy: gives each commander a temperament
   greed?: number; // sim experiments: scales the send budget
+  plan?: string; // sim experiments: 'horde' = never an item, 'horde:6' = none before 6:00, 'forge:4' = nothing but items before 4:00
   strafe?: number; strafeAt?: number;
   pushAt?: number; // next deliberate push
   pushUntil?: number;

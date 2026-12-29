@@ -13,7 +13,7 @@ import { aiThink } from './ai';
 import { HEROES } from './data/heroes';
 import { UNITS } from './data/units';
 import { ITEM_BY_ID, MASTERWORKS } from './data/items';
-import { mulberry32, C, type Difficulty } from './data/constants';
+import { mulberry32, C, DIFFICULTY, type Difficulty } from './data/constants';
 import type { GameState } from './types';
 
 const args = process.argv.slice(2), opt: Record<string, string> = {}, pos: string[] = [];
@@ -24,7 +24,7 @@ const seed0 = parseInt(opt.seed ?? '1000', 10), MAX_MIN = 32, verbose = opt.v ==
 // tuning without editing: C.XP_GROW=50  U.ogre.hp=1200  Ux.income=0.7 (every monster, multiplier)  A.shieldbreaker.dmg=90 / B.shieldbreaker=1.1 (one ability, multiplier) / Ax.<hero>.dmg=1.1 (that champion's abilities, multiplier)  H.baldric.growth.str=3.1  I.stormfang.cost=700  Ix.cost=0.8
 const POWER = ['dmg', 'lvl', 'ad', 'dps', 'dpsLvl', 'explodeDmg', 'explodeLvl', 'igniteDps', 'fieldDps', 'auraDps', 'auraLvl', 'drainDps', 'drainLvl', 'strikeDot', 'burnDps', 'pulseDmg', 'popDmg', 'towerDmg', 'zoneDps', 'zoneLvl', 'zapDmg', 'zapLvl', 'burst', 'burstLvl', 'popLvl', 'dotLvl', 'strikeDotLvl'];
 for (const k in opt) { const v = parseFloat(opt[k]), q = k.split('.'); const deep = (o: any, path: string[], f: (x: number) => number) => { for (const x of path.slice(0, -1)) o = o[x]; o[path[path.length - 1]] = f(o[path[path.length - 1]] ?? 0); };
-  if (q[0] === 'C') deep(C, q.slice(1), () => v); else if (q[0] === 'U') deep(UNITS.find(u => u.id === q[1]), q.slice(2), () => v); else if (q[0] === 'Ux') for (const u of UNITS) deep(u, q.slice(1), x => x * v);
+  if (q[0] === 'D') deep(DIFFICULTY, q.slice(1), () => v); else if (q[0] === 'C') deep(C, q.slice(1), () => v); else if (q[0] === 'U') deep(UNITS.find(u => u.id === q[1]), q.slice(2), () => v); else if (q[0] === 'Ux') for (const u of UNITS) deep(u, q.slice(1), x => x * v);
   else if (q[0] === 'P') { const H = HEROES.find(h => h.id === q[1])!; H.baseDmg *= v; for (const a of H.slots.flat()) for (const f of POWER) if (a.p[f]) a.p[f] *= v; }
   else if (q[0] === 'B') { const p = HEROES.flatMap(h => h.slots.flat()).find(a => a.id === q[1])!.p; for (const f of POWER) if (p[f]) p[f] *= v; }
   else if (q[0] === 'H') deep(HEROES.find(h => h.id === q[1]), q.slice(2), () => v); else if (q[0] === 'A') deep(HEROES.flatMap(h => h.slots.flat()).find(a => a.id === q[1])!.p, q.slice(2), () => v); else if (q[0] === 'Ax') { for (const a of HEROES.find(h => h.id === q[1])!.slots.flat()) if (a.p[q[2]]) a.p[q[2]] *= v; }
@@ -43,8 +43,8 @@ if (opt.rounds) { // every pairing, both sides, fresh loadouts each time
 }
 
 // ------------------------------------------------------------------ tallies
-const dur: number[] = [], win = [0, 0], hero: Record<string, { w: number; n: number; deaths: number; lvl: number }> = {}, abil: Record<string, { w: number; n: number }> = {};
-for (const h of HEROES) { hero[h.id] = { w: 0, n: 0, deaths: 0, lvl: 0 }; for (const a of h.slots.flat()) abil[a.id] = { w: 0, n: 0 }; }
+const dur: number[] = [], win = [0, 0], hero: Record<string, { w: number; n: number; deaths: number; lvl: number; w0: number; n0: number }> = {}, abil: Record<string, { w: number; n: number }> = {};
+for (const h of HEROES) { hero[h.id] = { w: 0, n: 0, deaths: 0, lvl: 0, w0: 0, n0: 0 }; for (const a of h.slots.flat()) abil[a.id] = { w: 0, n: 0 }; }
 const incAt: Record<number, number[]> = { 5: [], 10: [], 15: [] }, lvlAt: Record<number, number[]> = { 5: [], 10: [], 15: [] }, spent = { send: 0, item: 0, council: 0, keep: 0 };
 const sentBy: Record<string, { n: number; w: number; dmg: number }> = {}, killsOf: Record<string, number> = {}, crafted: Record<string, { n: number; w: number }> = {}, first: number[] = [];
 for (const u of UNITS) sentBy[u.id] = { n: 0, w: 0, dmg: 0 };
@@ -59,6 +59,7 @@ function play(su: Setup, no: number) {
   const rng = mulberry32(su.seed ^ 0x5bd1), g = newGame({ teamSize: size, heroIds: su.ids, loadouts: su.ids.map(id => randomLoadout(id, rng)), humanPlayer: -1, difficulty: [dA, dB], seed: su.seed });
   const ps = allPlayers(g), max = Math.round((MAX_MIN * 60) / C.DT), sent: Record<string, number>[] = [{}, {}], made: string[][] = [[], []], clashes: number[] = [];
   for (const p of ps) if (p.ai) p.ai.greed = parseFloat((p.team === 0 ? opt.greedA : opt.greedB) ?? '1');
+  for (const p of ps) if (p.ai) p.ai.plan = p.id === 0 && opt.plan0 ? opt.plan0 : p.team === 0 ? opt.planA : opt.planB;
   let behind: { castle: number; worth: number } | null = null, mark = 5, got1 = false;
   const t0 = performance.now();
   for (let i = 0; i < max && !g.over; i++) {
@@ -89,7 +90,7 @@ function play(su: Setup, no: number) {
   if (behind && g.winner >= 0) { comeback.games++; if (behind.castle >= 0) { comeback.castleN++; if (behind.castle === g.winner) comeback.castle++; } if (behind.worth >= 0) { comeback.worthN++; if (behind.worth === g.winner) comeback.worth++; } }
   for (const w of clashes) if (w === g.winner) clash.winnerWon++;
   for (const p of ps) {
-    const H = hero[p.hero.defId], won = p.team === g.winner ? 1 : 0; H.n++; H.w += won; H.deaths += p.ai?.deaths ?? 0; H.lvl += p.hero.level;
+    const H = hero[p.hero.defId], won = p.team === g.winner ? 1 : 0; H.n++; H.w += won; if (p.team === 0) { H.n0++; H.w0 += won; } H.deaths += p.ai?.deaths ?? 0; H.lvl += p.hero.level;
     for (const a of p.hero.loadout.slice(0, 3)) { abil[a].n++; abil[a].w += won; }
     const S = p.ai?.spent; if (S) for (const k in S) (spent as any)[k] += (S as any)[k];
   }
@@ -113,6 +114,7 @@ console.log(`spending sends ${pct(spent.send, sp)}%  items ${pct(spent.item, sp)
 console.log(`comeback behind on castle at 6:00 won ${pct(comeback.castle, comeback.castleN)}% (${comeback.castleN})   behind on worth won ${pct(comeback.worth, comeback.worthN)}% (${comeback.worthN})   hero deaths/match ${(deathsTotal / setups.length).toFixed(1)}`);
 console.log(`events   siege ${boss.spawn}: slain ${pct(boss.slain, boss.spawn)}% breach ${pct(boss.breach, boss.spawn)}% | clash ${clash.n}: KOs ${(clash.ko / Math.max(1, clash.n)).toFixed(2)} draws ${pct(clash.draw, clash.n)}% winner takes match ${pct(clash.winnerWon, clash.n - clash.draw)}% | grub ${grub.n}: killed ${pct(grub.killed, grub.n)}% avg ${(grub.coins / Math.max(1, grub.n)).toFixed(0)}g`);
 console.log('champions ' + HEROES.map(h => `${h.id} ${pct(hero[h.id].w, hero[h.id].n)}%(${hero[h.id].n}, d${(hero[h.id].deaths / Math.max(1, hero[h.id].n)).toFixed(1)})`).join('  '));
+if (dA !== dB || opt.planA || opt.planB) console.log('as side A  ' + HEROES.map(h => `${h.id} ${pct(hero[h.id].w0, hero[h.id].n0)}%(${hero[h.id].n0})`).join('  '));
 const totalSent = Object.values(sentBy).reduce((s, x) => s + x.n, 0), goldSent = UNITS.reduce((s, u) => s + sentBy[u.id].n * u.cost, 0);
 console.log('monsters  ' + UNITS.map(u => `${u.id} ${pct(sentBy[u.id].n, totalSent)}%/${pct(sentBy[u.id].n * u.cost, goldSent)}%g`).join('  '));
 const made = Object.values(crafted).reduce((s, x) => s + x.n, 0);

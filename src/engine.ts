@@ -263,7 +263,7 @@ export function computeDerived(h: HeroState, applyHpDelta = true): HeroDerived {
     if (b.cleaveArc && b.cleaveArc > cleave) cleave = b.cleaveArc;
     if (b.reachAdd && b.reachAdd > reach) reach = b.reachAdd;
   }
-  const primary = def.attr === 'str' ? str : def.attr === 'agi' ? agi : int, sp = int * C.SP_PER_INT + iSp;
+  const primary = def.attr === 'str' ? str : def.attr === 'agi' ? agi : int, sp = primary * C.SP_PER_ATTR + iSp + (def.attr === 'int' ? 0 : (iDmg + k.dmg) * C.SP_PER_DMG);
   const d = h.d ?? ({} as HeroDerived), oldMax = h.d ? h.d.maxHp : 0;
   d.str = str; d.agi = agi; d.int = int;
   d.maxHp = C.HP_BASE + str * C.HP_PER_STR + iHp + (k.hp ?? 0);
@@ -1062,6 +1062,10 @@ export function abilityDamage(ab: AbilityDef, h: HeroState, power = 1): number {
 }
 /** (base + perLevel x level) x spell power x rank, for lasting effects */
 const scaled = (ab: AbilityDef, h: HeroState, base = 0, lvl = 0, power = 1) => (base + lvl * h.level) * h.d.spellAmp * rankMult(ab.slot, h.ranks[ab.slot]) * power;
+/** one bite of a summoned companion */
+export const petDamage = (ab: AbilityDef, h: HeroState, rm: number) => { const kind = ab.theme.shape ?? 'owl'; return ((ab.p.dmg ?? 0) + h.level * (kind === 'snapper' ? 5 : 1.6)) * rm * (0.6 + 0.4 * h.d.spellAmp) + (kind === 'owl' ? h.d.dmg * 0.18 : 0); };
+/** heals and shields: spell power counts for less here */
+export const mend = (h: HeroState) => 1 + h.d.sp * C.MEND_PER_SP / 100;
 /** How far from the hero an ability can do its work (px): placement reach, or its own radius. */
 export function abilityReach(ab: AbilityDef): number { const p = ab.p; return p.reach ?? p.range ?? p.dash ?? p.dist ?? p.maxDist ?? p.r ?? p.auraR ?? p.drainR ?? 0; }
 
@@ -1273,7 +1277,7 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
       const n = p.count ?? 1, base: Omit<Shot, 'ang'> = {
         ab: ab.id, pl, from: { x: hx + sin(ang) * (h.r + 6), y: hy + cos(ang) * (h.r + 6) }, speed: p.speed, r: p.r, dmg, theme, maxDist: p.maxDist ?? 700, pierce: !!p.pierce, arena,
         explodeR: p.explodeR, explodeDmg: scaled(ab, h, p.explodeDmg, p.explodeLvl, power), drag: p.drag, slow: p.slow, slowDur: p.slowDur, dot: scaled(ab, h, p.dot, p.dotLvl, power), dotDur: p.dotDur, knock: p.knock,
-        boomerang: !!p.boomerang, ramp: p.ramp, rampMax: p.rampMax, healHit: p.healHit ? (p.healHit + (p.healHitLvl ?? 0) * L) * rm : 0,
+        boomerang: !!p.boomerang, ramp: p.ramp, rampMax: p.rampMax, healHit: p.healHit ? (p.healHit + (p.healHitLvl ?? 0) * L) * rm * mend(h) : 0,
       };
       if (p.atAim) base.maxDist = clamp(dist(aim, base.from), 60, p.maxDist);
       if (p.homing) {
@@ -1286,12 +1290,12 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
     }
     case 'buffSelf': {
       if (p.cleanse) { h.buffs = h.buffs.filter(b => !b.stun && !b.fear && !b.root && !b.disarm && !b.blind && b.id !== 'slow'); computeDerived(h); }
-      if (p.heal || p.healMissPct) healHero(g, h, ((p.heal ?? 0) + (p.healLvl ?? 0) * L) * rm + (p.healMissPct ?? 0) * (h.d.maxHp - h.hp));
+      if (p.heal || p.healMissPct) healHero(g, h, ((p.heal ?? 0) + (p.healLvl ?? 0) * L) * rm * mend(h) + (p.healMissPct ?? 0) * (h.d.maxHp - h.hp));
       if (p.manaGain) h.mana = min(h.d.maxMana, h.mana + p.manaGain);
       if (p.dur > 0) {
         const mk = (): Buff => {
           const b: Buff = { id: ab.id, until: t + p.dur, theme: ab.id };
-          if (p.shield) b.shield = (p.shield + (p.shieldLvl ?? 0) * L) * rm;
+          if (p.shield) b.shield = (p.shield + (p.shieldLvl ?? 0) * L) * rm * mend(h);
           if (p.burst) b.burst = { dmg: scaled(ab, h, p.burst, p.burstLvl, power), pct: p.burstPct ?? 0, r: p.burstR, soaked: 0 };
           if (p.reflect) b.reflect = p.reflect;
           if (p.asPct) b.asPct = p.asPct * rm;
@@ -1303,7 +1307,7 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
           if (p.echo) b.echoSpell = true;
           if (p.spellAmp) b.spellAmp = p.spellAmp * min(1.25, rm);
           if (p.haste) b.haste = p.haste;
-          if (p.hot) b.hot = (p.hot + (p.hotLvl ?? 0) * L) * rm;
+          if (p.hot) b.hot = (p.hot + (p.hotLvl ?? 0) * L) * rm * mend(h);
           if (p.blinkStrike) { b.blinkStrike = true; b.blinkR = p.blinkR; }
           if (p.plague) b.plagueSpread = true;
           if (p.strikeDot) b.strikeDot = scaled(ab, h, p.strikeDot, p.strikeDotLvl, power);
@@ -1314,7 +1318,7 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
         };
         addBuff(h, mk());
         if (p.allyR) for (const q of g.teams[team].players) if (q !== pl && !q.hero.dead && dist(q.hero.pos, h.pos) < p.allyR) { // a shared blessing
-          healHero(g, q.hero, ((p.heal ?? 0) + (p.healLvl ?? 0) * L) * rm * 0.6);
+          healHero(g, q.hero, ((p.heal ?? 0) + (p.healLvl ?? 0) * L) * rm * mend(h) * 0.6);
           const b = mk(); if (b.shield) b.shield *= 0.6; addBuff(q.hero, b);
           impact('blessing', q.hero.pos, 30);
         }
@@ -1327,7 +1331,7 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
       for (let i = 0; i < p.count; i++) {
         const k = p.count > 1 ? i / (p.count - 1) - 0.5 : 0;
         const pos = kind === 'snapper' ? { x: arena ? aim.x + k * 150 : clamp(aim.x + k * 230, lane.x0 + 50 + i * 60, lane.x1 - 50 - (p.count - 1 - i) * 60), y: aim.y + (i % 2 ? -26 : 10) } : { x: aim.x + k * 90, y: aim.y + (g.rng() - 0.5) * 40 };
-        spawnSummon(g, pl, kind, pos, (p.hp + L * 14) * rm, (p.dmg + L * (kind === 'snapper' ? 5 : 1.6)) * rm * (0.6 + 0.4 * h.d.spellAmp) + (kind === 'owl' ? h.d.dmg * 0.18 : 0), p.range, p.speed, p.dur, theme, ab.id, p);
+        spawnSummon(g, pl, kind, pos, (p.hp + L * 14) * rm, petDamage(ab, h, rm), p.range, p.speed, p.dur, theme, ab.id, p);
       }
       impact('summon', aim, 60);
       break;
@@ -1364,7 +1368,7 @@ function execAbility(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, po
       else if (p.allyDmg) { kind = 'banner'; zp.armor = p.armor * rm; zp.allyDmg = p.allyDmg * rm; }
       else if (ab.id === 'sporeburst') kind = 'spore';
       else if (p.blind) { kind = 'smog'; zp.blind = 1; }
-      else if (p.heal) { kind = 'sanctify'; zp.heal = (p.heal + (p.healLvl ?? 0) * L) * rm; }
+      else if (p.heal) { kind = 'sanctify'; zp.heal = (p.heal + (p.healLvl ?? 0) * L) * rm * mend(h); }
       else if (theme.shape === 'storm') { kind = 'storm'; zp.zap = scaled(ab, h, p.zapDmg, p.zapLvl, power); zp.zapEvery = p.zapEvery; }
       const small = echo && ab.slot === 3 ? 1 : 0;
       const z = makeZone(g, pl, ab.id, kind, aim, p.r * (small ? C.ECHO_ULT_SIZE : 1), dur * (small ? C.ECHO_ULT_TIME : 1), zp, theme, arena);
@@ -2285,12 +2289,14 @@ const TOWER_KIND: Record<string, TowerKind> = { ballista: 'ballista', splinter: 
 const TOWER_AB: Record<string, string> = Object.fromEntries(Object.entries(TOWER_KIND).map(([a, k]) => [k, a]));
 
 /** A tower's live damage, drawn from its OWNER's items, training and skill ranks. */
-export function towerDamage(tw: TowerState, owner: HeroState): number {
-  const ab = ABILITY_BY_ID[TOWER_AB[tw.kind]], big = tw.kind === 'citadel' ? 2.2 : tw.aura ? 0.5 : tw.fireRate < 0.6 ? 0.42 : 1;
-  let itemDmg = 0;
+function shot(ab: AbilityDef, base: number, rate: number, aura: boolean, owner: HeroState, rank: number): number {
+  const big = ab.id === 'citadel' ? 2.2 : aura ? 0.5 : rate < 0.6 ? 0.42 : 1; let itemDmg = 0;
   for (const it of owner.items) if (it) itemDmg += ITEM_BY_ID[it.defId].stats.dmg ?? 0;
-  return tw.baseDmg * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, owner.ranks[ab.slot])) + (owner.d.sp * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
+  return base * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, rank)) + (owner.d.sp * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
 }
+export function towerDamage(tw: TowerState, owner: HeroState): number { const ab = ABILITY_BY_ID[TOWER_AB[tw.kind]]; return shot(ab, tw.baseDmg, tw.fireRate, tw.aura, owner, owner.ranks[ab.slot]); }
+/** the same for a tower that does not stand yet */
+export const shotDamage = (ab: AbilityDef, owner: HeroState, rank: number) => shot(ab, ab.p.towerDmg ?? 0, ab.p.fireRate ?? 1, !!ab.p.aura, owner, rank);
 export function towerRange(tw: TowerState, owner: HeroState): number { return tw.baseRange + owner.level * C.TOWER_RANGE_PER_LVL; }
 
 function buildTower(g: GameState, pl: PlayerState, ab: AbilityDef, aim: Vec, tuneId: number) {

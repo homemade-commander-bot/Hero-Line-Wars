@@ -454,6 +454,7 @@ function macro(g: GameState, pl: PlayerState) {
   if (theirs < 0.3) share += 0.12;
   if (g.twilightLevel) share += 0.12;
   share *= ai.sendMult * (ai.greed ?? 1);
+  if (ai.plan) { const [k, m] = ai.plan.split(':'), end = m ? parseFloat(m) * 60 : 1e9; if (t < end) share = k === 'horde' ? 9 : k === 'forge' ? 0 : share; }
   const pot = pl.gold * (1 - saving), total = S.send + S.item + S.council + pot;
   let budget = share * total - S.send;
   if (pushing || heroDown) budget = max(budget, pot * 0.75);

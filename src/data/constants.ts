@@ -148,7 +148,9 @@ export const C = {
   MANA_REGEN_PER_INT: 0.05,
   AS_PER_AGI: 0.011,
   ARMOR_PER_AGI: 1 / 6,
-  SP_PER_INT: 0.5,
+  SP_PER_ATTR: 0.5, // spell power from every point of a champion's own attribute: strength, agility or intelligence...
+  SP_PER_DMG: 0.25, // ...and, for the two that fight with a weapon, from every point of attack damage they buy or train
+  MEND_PER_SP: 0.4, // heals and shields grow with spell power too, but only this much of it
   CRIT_BASE_AGI: 0.05, // agility champions start with this crit chance...
   CRIT_PER_AGI: 0.0012, // ...and gain this much per point
   CRIT_MULT: 1.75,
