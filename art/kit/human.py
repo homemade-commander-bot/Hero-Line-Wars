@@ -124,6 +124,19 @@ def eyeball(m, c, r, gaze=(0, 0), iris='#4f7391', iris2=None, pupil=.4, slit=0, 
             if np.cross(P[T[0, 1]] - P[0], P[T[0, 2]] - P[0]) @ d < 0: T = T[:, [0, 2, 1]]
             m.mesh('glint', P, T, '#dfe6f2', 'glow', bone, cull=None)
 
+def lid(m, name, c, r, gaze, bone, col, cut=14, tilt=0, low=False, paint=None, mat='skin', thick=.1):
+    """an eyelid for a creature: a skin that lies on the ball and ends `cut` degrees above the line of sight (low: below it, cut is negative). tilt slants it, so the eye scowls or pleads"""
+    ya, pi = np.radians(gaze[0]), np.radians(gaze[1]); f = np.array([np.sin(ya) * np.cos(pi), np.sin(pi), np.cos(ya) * np.cos(pi)]); sx = unit(np.cross([0, 1, 0], f)); sy = np.cross(f, sx); R = about(f, tilt); sx, sy = R @ sx, R @ sy * (-1 if low else 1); cut = abs(cut) if low else cut; c = np.asarray(c, float)
+    rows = [(cut + 1, 1.006), (cut - 1.5, 1 + thick * .45), (cut + 3, 1 + thick * .95), (cut + 11, 1 + thick * 1.1), (cut + 28, 1 + thick), (cut + 52, 1 + thick * .7), (cut + 78, 1 + thick * .2)]; W = 17; V = []
+    for th, k in rows:
+        for ph in np.radians(np.linspace(-90, 90, W)): t = np.radians(th); e = abs(np.sin(ph)) ** 6; V.append(c + r * (k * (1 - e) + (1 + thick * .5) * e) * ((f * np.cos(t) + sy * np.sin(t)) * np.cos(ph) + sx * np.sin(ph)))
+    V = np.array(V); n = len(rows); T = np.array([q for i in range(n - 1) for j in range(W - 1) for q in ((i * W + j, (i + 1) * W + j, i * W + j + 1), (i * W + j + 1, (i + 1) * W + j, (i + 1) * W + j + 1))])
+    d = V[T].mean(1) - c; g = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); T = T[:, [0, 2, 1]] if (g * d).sum() < 0 else T; C = np.tile(lin(col), (len(V), 1)); C[:W] = lin('#7d3a34'); C[W:2 * W] *= .55
+    def soft(v): v.ao[:] = np.maximum(v.ao, .45); paint and paint(v)
+    return m.mesh(name, V, T, C, mat, bone, soft, cull=None)
+def whisker(m, pts, r, bone, col='#cbbfa8', name='whisker', mat='bone'):
+    P = np.asarray(pts, float); k = np.linspace(1, .22, len(P)) * r; V, T = ribbon(P, np.tile([0., 1, .2], (len(P), 1)), k, k, 4); return m.mesh(name, V, T, col, mat, bone, lambda v: v.ao.__setitem__(slice(None), 1), cull=None)
+
 # ------------------------------------------------------------------------------------------------ hands
 HB = {n: i for i, n in enumerate(Z['hand_bones'].tolist())}; HP = Z['hand_parent']; HW = Z['hand_w'].astype(float)
 _bad = HW.sum(1) < .5

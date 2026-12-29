@@ -1,19 +1,20 @@
-"""Korrigan, Vex of the Undergutter: half goblin, half rat, entirely king. Tooth crown over a torn ear, a cloak three sizes too grand, two kitchen knives, two courtiers."""
+"""Korrigan, Vex of the Undergutter: a sewer rat grown to the size of a man, and king of all the others. A crown of fangs over torn ears, a cloak three sizes too grand, two butcher's knives, two courtiers."""
 from sculpt import *
 from extra import *
+from human import Hand, eyeball, forged, lid, whisker
 
-SK, PINK, HAIR, PLUM, MOSS, ERM, BRS, WOOD, LINEN = '#8b845c', '#8d5f52', '#2b2720', '#4f2c3b', '#4a5232', '#a89c86', '#8e7138', '#4a3222', '#8d8268'
+SK, PINK, HAIR, PLUM, MOSS, ERM, BRS, WOOD, LINEN = '#64564a', '#a06a5e', '#2a241f', '#4f2c3b', '#4a5232', '#a89c86', '#8e7138', '#4a3222', '#8d8268'
 HC, HK = np.array([0, 1.475, .35]), 1.22
 hd = lambda x, y, z: tuple(HC + HK * np.array([x, y, z]))
-EL, ER = (.064, .047, .098), (-.066, .036, .106)                    # one big eye, one small
+EL, ER = (.0635, .040, .098), (-.0635, .040, .098); ERR = .0335           # eyes set wide and deep, under one heavy brow
 G = np.array([.468, .715, .30])                                   # fist centre, handle runs along +Z
 TAIL = [(0, .74, -.24), (0, .55, -.46), (0, .34, -.7), (.03, .2, -.97), (.13, .17, -1.24), (.31, .24, -1.46), (.53, .37, -1.55), (.70, .56, -1.47), (.76, .76, -1.33)]
 
 def make():
     B = {
         'root': (None, (0, 0, 0)), 'hips': ('root', (0, .74, -.13)), 'spine': ('hips', (0, .92, -.16)), 'chest': ('spine', (0, 1.13, -.12)), 'neck': ('chest', (0, 1.34, .08)), 'head': ('neck', (0, 1.4, .24)),
-        'jaw': ('head', hd(0, -.055, .03)), 'snout': ('head', hd(0, -.02, .22)), 'lid.L': ('head', hd(*EL)), 'lid.R': ('head', hd(*ER)), 'brow.L': ('head', hd(.06, .1, .12)), 'brow.R': ('head', hd(-.055, .065, .14)),
-        'ear*': ('head', hd(.1, .07, -.02)), 'earB*': ('ear*', hd(.24, .24, -.05)), 'crown': ('head', hd(-.03, .115, -.03)),
+        'jaw': ('head', hd(0, -.055, .03)), 'snout': ('head', hd(0, -.02, .22)), 'lid.L': ('head', hd(*EL)), 'lid.R': ('head', hd(*ER)), 'brow.L': ('head', hd(.06, .075, .11)), 'brow.R': ('head', hd(-.06, .075, .11)),
+        'ear*': ('head', hd(.09, .085, -.07)), 'earB*': ('ear*', hd(.205, .16, -.115)), 'crown': ('head', hd(0, .115, -.03)),
         'clav*': ('chest', (.09, 1.29, 0)), 'armU*': ('clav*', (.24, 1.25, .05)), 'armL*': ('armU*', (.4, .99, .04)), 'hand*': ('armL*', (.475, .78, .27)), 'knife*': ('hand*', tuple(G)),
         'legU*': ('hips', (.13, .72, -.12)), 'legL*': ('legU*', (.23, .43, .12)), 'foot*': ('legL*', (.2, .11, -.06)),
         **{f'tail{i + 1}': (f'tail{i}' if i else 'hips', TAIL[i]) for i in range(7)},
@@ -23,93 +24,78 @@ def make():
         'watch': ('hips', (-.065, .79, .075)), 'keys': ('hips', (.085, .79, .08)), 'shoe': ('hips', (-.185, .79, -.01)),
     }
     m = Model('korrigan', B, 1.8, bounds=((-1.0, -.06, -1.95), (1.0, 2.1, 1.35)), info={'springs': [
-        {'bones': ['cape1', 'cape2', 'cape3'], 'stiff': .1, 'grav': 5, 'wind': .5}, {'bones': ['capeS1.L', 'capeS2.L', 'capeS3.L'], 'stiff': .12, 'grav': 5, 'wind': .5}, {'bones': ['capeS2.R', 'capeS3.R'], 'stiff': .12, 'grav': 5, 'wind': .5},
+        {'bones': ['cape1', 'cape2', 'cape3'], 'max': 26, 'stiff': .1, 'grav': 5, 'wind': .5}, {'bones': ['capeS1.L', 'capeS2.L', 'capeS3.L'], 'max': 22, 'stiff': .12, 'grav': 5, 'wind': .5}, {'bones': ['capeS2.R', 'capeS3.R'], 'max': 22, 'stiff': .12, 'grav': 5, 'wind': .5},
         {'bones': ['tail3', 'tail4', 'tail5', 'tail6', 'tail7'], 'stiff': .15, 'grav': 1.2, 'wind': .15}, {'bones': ['ear.L', 'earB.L'], 'stiff': .32, 'grav': 1, 'wind': .1}, {'bones': ['ear.R', 'earB.R'], 'stiff': .28, 'grav': 1, 'wind': .1},
         {'bones': ['watch'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['keys'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['shoe'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}],
         'tip': {'knife.L': [.52, .66, 1.12], 'knife.R': [-.55, .6, .95]}, 'mouth': list(hd(.015, -.07, .36))})
     mix = lambda v, c, w: v.col.__setitem__(slice(None), fade(v.col, lin(c), w))
 
-    # ================================================================ skin
-    def skin(v):
-        n = nz(v, 11); v.col[:] *= (.78 + .42 * n)[:, None]; mix(v, '#56502f', np.clip(nz(v, 27, 5) * 2.2 - 1.35, 0, 1) * .6); mix(v, '#4d4a2e', np.clip(v.nrm[:, 1] * .5 + .05, 0, .4)); mix(v, PINK, np.clip(v.cur * .9, 0, .3))
-    def pinkskin(v): skin(v); mix(v, PINK, np.full(len(v.x), .35)); mix(v, '#4a3a2a', np.clip((.045 - v.y) * 14, 0, .75))
+    # ================================================================ fur and skin
+    def furry(v, k=1.):                                                            # guard hairs: darker along the back, paler and thinner underneath
+        n = nz(v, 13); v.col[:] *= (.74 + .46 * n)[:, None]; mix(v, '#33291f', np.clip(v.nrm[:, 1] * .75 * k + nz(v, 31, 5) * .5 - .3, 0, .72)); mix(v, '#8d7a64', np.clip(-v.nrm[:, 1] * .7 - .05, 0, .4)); mix(v, '#1a1410', np.clip(.62 - v.ao, 0, .6))
+    def skin(v): n = nz(v, 11); v.col[:] *= (.78 + .42 * n)[:, None]; mix(v, '#6d4038', np.clip(-v.cur * 1.6, 0, .6)); mix(v, '#5a4a3a', np.clip(nz(v, 27, 5) * 2.2 - 1.35, 0, 1) * .5)
+    def pinkskin(v): skin(v); mix(v, PINK, np.full(len(v.x), .3)); mix(v, '#4a3a2a', np.clip((.045 - v.y) * 14, 0, .75))
     def face(v):
-        q = (v.pos - HC) / HK; x, y, z = q.T; g = lambda c, r: np.exp(-(((q - np.array(c)) / r) ** 2).sum(1)); skin(v)
-        mix(v, PINK, np.clip((z - .22) * 5, 0, .7)); mix(v, '#5b3f3a', .8 * g((EL[0], EL[1] - .01, .12), .062) + .85 * g((ER[0], ER[1], .125), .045)); mix(v, '#a06a50', .45 * g((.09, -.03, .1), .045) + .45 * g((-.09, -.03, .1), .045))
-        mix(v, '#3c3524', np.clip((y - .075) * 14, 0, .8) * (z < .1)); mix(v, '#2a1416', np.clip(-v.cur * 2.4 - .25, 0, .9) * (y < .03) * (y > -.1) * (np.abs(x) > .025)); mix(v, '#4a4128', np.clip((v.nrm[:, 1] - .55) * 2, 0, .55) * (z > .1) * (np.abs(x) < .04))
-    b = m.part('neck', h=.042, mat='skin', col=SK, k=.06, paint=skin); b.capsule((0, 1.24, -.02), (0, 1.4, .24), .095, .085, bone='neck'); b.sphere((0, 1.22, -.04), .1, bone='chest')
+        q = (v.pos - HC) / HK; x, y, z = q.T; ax = np.abs(x); g = lambda c, r: np.exp(-(((np.column_stack([ax, y, z]) - np.array(c)) / r) ** 2).sum(1)); furry(v)
+        mix(v, '#8a7663', np.clip((z - .13) * 5, 0, .75) * np.clip(.9 - v.nrm[:, 1] * .9, .1, 1)); mix(v, '#3a2d24', np.clip(1 - ax / .03, 0, 1) * (z > .06) * np.clip(v.nrm[:, 1] * 1.6, 0, .85)); mix(v, '#b98274', np.clip((z - .305) * 22, 0, .85) * np.clip(1.2 - np.abs(v.nrm[:, 1]), 0, 1))  # a dark stripe down the nose, bare skin round it
+        mix(v, '#1c1310', .95 * g((.0635, .04, .118), .046)); mix(v, '#8d4a3f', .75 * g((.0635, .012, .118), .02)); mix(v, '#a88f76', .6 * g((.092, -.045, .05), .045)); mix(v, '#2a1413', np.clip(-v.cur * 2.2 - .3, 0, .9) * (y < .0) * (z > .08))
+        s = np.abs((x - .047) * .94 + (y - .07) * .34 + .0055 * np.sin(y * 90)); mix(v, '#c08a7c', np.clip(1.25 - s / .0055, 0, 1) * (z > .05) * (y > -.045) * (y < .125) * (x > 0))                     # an old cut across the left eye
+    b = m.part('neck', h=.042, mat='fur', col=SK, k=.06, paint=furry, disp=('strands', .012, 22)); b.capsule((0, 1.24, -.02), (0, 1.4, .24), .11, .1, bone='neck'); b.sphere((0, 1.22, -.04), .12, bone='chest')
 
-    # ================================================================ head
-    H = m.part('head', h=.0188, mat='skin', col=SK, bone='head', k=.035, paint=face); F = Frame(H, HC, k=HK)
-    F.ellipsoid((0, .025, -.035), (.122, .112, .13)); F.ellipsoid((0, .055, .055), (.1, .042, .058)); F.ellipsoid((.08, -.03, .062), (.06, .05, .066), mirror=True)
-    F.tube([(0, -.008, .05, .09), (.004, -.02, .15, .068), (.02, -.028, .25, .05), (.012, -.024, .33, .04), (.016, -.016, .372, .028)], n=16); F.ellipsoid((.012, .024, .2), (.026, .022, .048), rot=(8, 0, 0), k=.02)
-    F.capsule((.016, .088, .12), (.112, .102, .062), .017, .021, k=.02); F.capsule((-.012, .066, .135), (-.106, .058, .08), .022, .018, k=.02)
-    F.ellipsoid((EL[0], EL[1], .122), (.05, .047, .04), op='sub', k=.012); F.ellipsoid((ER[0], ER[1], .13), (.031, .027, .03), op='sub', k=.012)
-    grin = np.array([(.03, -.069, .335), (.05, -.075, .25), (.073, -.076, .17), (.105, -.052, .105), (.128, -.014, .07), (.13, .014, .05)])
-    F.tube(np.column_stack([grin, [.008, .011, .014, .015, .013, .006]]), op='sub', k=.01, mirror=True, n=14)
-    P = m.part('pads', h=.0158, mat='skin', col='#8a6a55', bone='snout', k=.02, paint=face); F = Frame(P, HC, k=HK)
-    for s in (1, -1): F.ellipsoid((.014 + .029 * s, -.038, .335), (.032, .027, .046)); F.ellipsoid((.014 + .02 * s, -.03, .372), (.022, .022, .022))
-    N = m.part('nose', h=.0125, mat='flesh', col='#854a46', bone='snout', k=.01); F = Frame(N, HC, k=HK); F.ellipsoid((.016, -.001, .397), (.03, .024, .026)); [F.ellipsoid((.016 + .015 * s, -.007, .42), (.0085, .008, .012), op='sub', k=.004) for s in (1, -1)]
-    J = m.part('jawm', h=.0213, mat='skin', col=SK, bone='jaw', k=.03, paint=face); F = Frame(J, HC, k=HK); F.tube([(0, -.09, .0, .052), (.006, -.112, .12, .042), (.014, -.106, .23, .03), (.018, -.096, .3, .02)], n=12); F.capsule((.074, -.075, .03), (.03, -.106, .19), .03, .022, mirror=True)
-    mo = m.part('mouth', h=.025, mat='flesh', col='#240b0e', bone='head', k=.01); F = Frame(mo, HC, k=HK); F.tube([(0, -.066, .06, .05), (.012, -.07, .2, .036), (.014, -.066, .31, .024)]); Frame(m.part('tongue', h=.017, mat='flesh', col='#8f4149', bone='jaw'), HC, k=HK).ellipsoid((.012, -.079, .19), (.022, .012, .1))
-    # teeth: a long row of small ones, then the two he is proud of
-    T = m.part('teeth', h=.0122, mat='skin', col='#b3a47a', noAO=True, paint=lambda v: v.col.__imul__((.62 + .6 * nz(v, 60))[:, None])); F = Frame(T, HC, k=HK); C = spline(grin, 26)
-    for i in range(2, 23, 4):
-        for s in (1, -1): x, y, z = C[i + (s > 0)]; w = 1.05 - i * .017; F.cone((x * s * .985 + .011 * (z > .2), y + .007, z + .001), .0025, .013 * w, .0185 * w, rnd=.002, bone='head', rot=(0, 0, 6 * s)); x, y, z = C[i + 2 + (s < 0)]; F.cone((x * s * .96 + .011 * (z > .2), y - .009, z - .001), .0115 * w, .002, .015 * w, rnd=.002, bone='jaw')
-    bk = m.part('buck', h=.0102, mat='skin', col='#b5a062', bone='snout', noAO=True, paint=lambda v: (mix(v, '#6d5426', np.clip((v.y - hd(0, -.062, 0)[1]) * 26, 0, .8)), v.col.__imul__((.75 + .4 * nz(v, 50))[:, None]))); F = Frame(bk, HC, k=HK)
-    F.box((.0, -.088, .372), (.0142, .038, .0085), rnd=.006, rot=(-7, 0, 5)); F.box((.031, -.08, .37), (.0142, .031, .0085), rnd=.006, rot=(-7, 0, -8)); F.box((.045, -.115, .372), (.012, .01, .02), rot=(0, 0, 35), op='sub')
-    # eyes
-    d = dict(noAO=True)
-    def eyep(v):
-        q = (v.pos - HC) / HK; big = q[:, 0] > 0; c = np.where(big[:, None], np.array(EL), np.array(ER)); r = np.linalg.norm((q - c)[:, :2], axis=1) / np.where(big, .047, .028); mix(v, '#a8564a', np.clip((r - .55) * 1.6, 0, .75) * (.4 + .8 * nz(v, 90)))
-    e = m.part('eyes', h=.0122, mat='eye', col='#c9bd84', bone='head', paint=eyep, **d); F = Frame(e, HC, k=HK); F.sphere(EL, .047); F.sphere(ER, .0285)
-    for nm, hh, mt, c, rL, rR, out in (('iris', .0061, 'eye', '#a3b32c', .0185, .0145, 0), ('pupil', .0044, 'eye', '#0b0906', .0074, .0078, .0024)):
-        F = Frame(m.part(nm, h=hh, mat=mt, col=c, bone='head', em=.9 if nm == 'iris' else None, **d), HC, k=HK)
-        F.ellipsoid((EL[0] - .004, EL[1] - .004, EL[2] + .0445 + out), (rL, rL, .0052)); F.ellipsoid((ER[0] + .003, ER[1] - .001, ER[2] + .026 + out), (rR, rR, .0048))
-    F = Frame(m.part('glint', h=.0036, mat='glow', col='#cfd6c0', bone='head', **d), HC, k=HK); F.sphere((EL[0] + .008, EL[1] + .01, EL[2] + .0488), .0034); F.sphere((ER[0] + .008, ER[1] + .006, ER[2] + .0288), .0024)
-    for sd, c, r, cut, at, bag, bt in (('L', EL, .053, (.1, -1, .28), .024, (-.1, 1, .16), -.03), ('R', ER, .034, (-.32, -1, .12), .003, (.05, 1, .1), -.0135)):
-        ld = m.part('lid' + sd, h=.0108, mat='skin', col='#7a6a48', bone='lid.' + sd, **d); F = Frame(ld, HC, k=HK)
-        with ld.group(): F.sphere(c, r); F.plane(cut, (c[0], c[1] + at, c[2]), op='clip')
-        lb = m.part('bag' + sd, h=.0112, mat='skin', col='#705244', bone='head', **d); F = Frame(lb, HC, k=HK)
-        with lb.group(): F.sphere((c[0], c[1] - .001, c[2]), r * .985); F.plane(bag, (c[0], c[1] + bt, c[2]), op='clip')
-    br = m.part('brows', h=.0138, mat='hair', col=HAIR, disp=('strands', .004, 70), k=.006, **d); F = Frame(br, HC, k=HK)
-    F.tube([(.018, .102, .13, .009), (.055, .126, .122, .0145), (.1, .124, .09, .012), (.15, .135, .04, .003)], bone='brow.L'); F.tube([(-.008, .054, .158, .009), (-.045, .062, .152, .0145), (-.092, .064, .115, .012), (-.142, .082, .06, .003)], bone='brow.R')
-    wh = m.part('whiskers', h=.0067, mat='bone', col='#8f836a', bone='snout', **d); F = Frame(wh, HC, k=HK)
-    for s in (1, -1): [F.tube([(.014 + .05 * s, -.032 + .012 * i, .345, .0056), (.014 + .12 * s, -.022 + .035 * i, .352 + .006 * i, .0046), (.014 + (.19 - .02 * i) * s, -.07 + .07 * i, .33, .003)], n=10) for i in (0, 2)]
-    # greasy hair, side whiskers, chin tuft
-    hr = m.part('hair', h=.027, mat='hair', col=HAIR, k=.02, disp=('strands', .009, 30), paint=lambda v: mix(v, '#55492f', np.clip(nz(v, 34) * 2 - 1.1, 0, .7))); F = Frame(hr, HC, k=HK); F.ellipsoid((0, .07, -.07), (.092, .068, .088), bone='head')
-    for i, x in enumerate((-.07, -.045, -.018, .012, .04, .068)): F.tube([(x, .11, -.06, .024), (x * 1.4, .1, -.145, .021), (x * 1.8, .02 - .02 * (i % 2), -.2, .015), (x * 2.1, -.05, -.21 - .02 * (i % 3), .003)], bone='head', n=9)
-    for s in (1, -1): [F.tube([(.098 * s, -.02 - .026 * i, .035 - .008 * i, .02), (.142 * s, -.034 - .032 * i, -.012, .015), (.182 * s, -.05 - .045 * i, -.05, .003)], bone='head', n=7) for i in range(3)]
-    for i, x in enumerate((-.012, .012, .03)): F.tube([(.012 + x * .6, -.12, .27, .012), (.012 + x, -.155, .285, .009), (.018 + x * 1.5, -.2 - .012 * (i == 1), .27, .0025)], bone='jaw', n=7)
+    # ================================================================ head: the long wedge of a rat's skull, jaw muscles, a snarl
+    H = m.part('head', h=.0152, mat='fur', col=SK, bone='head', k=.032, paint=face, disp=('strands', .0032, 62)); F = Frame(H, HC, k=HK)
+    F.ellipsoid((0, .03, -.045), (.104, .092, .128)); F.ellipsoid((0, .05, .05), (.082, .046, .075)); F.ellipsoid((.076, -.03, .028), (.05, .06, .078), mirror=True, k=.04); F.ellipsoid((.07, .0, .1), (.028, .02, .048), rot=(0, 30, 0), mirror=True, k=.03)
+    F.tube([(0, .01, .06, .078), (0, -.004, .14, .06), (0, -.014, .22, .046), (0, -.018, .29, .037), (0, -.018, .34, .029)], n=14); F.capsule((0, .052, .1), (0, .021, .27), .02, .013, k=.025)
+    F.ellipsoid((EL[0] + .006, EL[1] - .002, EL[2] + .026), (.0385, .029, .032), rot=(0, 26, -16), op='sub', k=.012, mirror=True)
+    P = m.part('pads', h=.0125, mat='fur', col='#8a7663', bone='snout', k=.018, paint=face, disp=('strands', .0018, 90)); F = Frame(P, HC, k=HK); F.ellipsoid((.021, -.035, .305), (.025, .025, .046), mirror=True); F.capsule((0, -.012, .3), (0, -.012, .342), .026, .02)
+    wr_ = [(0, .046, .2), (0, .038, .232), (0, .03, .262)]
+    for x_, y_, z_ in wr_: F.tube([(.03, y_ - .034, z_ + .012, .004), (.015, y_ - .012, z_ + .006, .0085), (0, y_ - .008, z_, .009), (-.015, y_ - .012, z_ + .006, .0085), (-.03, y_ - .034, z_ + .012, .004)], n=10, bone='head', k=.012)   # the skin of the nose wrinkles
+    N = m.part('nose', h=.0098, mat='eye', col='#5d3533', bone='snout', k=.008, paint=lambda v: mix(v, '#1a0c0c', np.clip(.8 - v.ao, 0, .7))); F = Frame(N, HC, k=HK); F.ellipsoid((0, -.008, .356), (.0235, .0175, .02)); F.ellipsoid((.0145, -.012, .362), (.0125, .0125, .0145), mirror=True)
+    F.ellipsoid((.0145, -.0125, .378), (.0062, .0058, .012), op='sub', k=.004, mirror=True); F.capsule((0, -.02, .378), (0, -.045, .364), .0028, .0028, op='sub', k=.003)
+    J = m.part('jawm', h=.0165, mat='fur', col='#77665a', bone='jaw', k=.026, paint=face, disp=('strands', .003, 60)); F = Frame(J, HC, k=HK); F.tube([(0, -.085, .0, .046), (0, -.105, .1, .037), (0, -.108, .19, .027), (0, -.1, .262, .0175)], n=12); F.capsule((.064, -.066, .02), (.022, -.1, .18), .028, .018, mirror=True)
+    mo = m.part('mouth', h=.02, mat='flesh', col='#3a0f12', bone='head', k=.01); F = Frame(mo, HC, k=HK); F.tube([(0, -.055, .05, .046), (0, -.06, .16, .034), (0, -.056, .27, .02)]); Frame(m.part('tongue', h=.014, mat='flesh', col='#a04a50', bone='jaw'), HC, k=HK).tube([(0, -.088, .08, .02), (0, -.082, .17, .019), (0, -.079, .235, .012)], flat=1.7, n=8)
+    # teeth: gnawing teeth in front, a row of fangs no honest rat has
+    tooth = lambda v: (v.col.__imul__((.78 + .36 * nz(v, 60))[:, None]), mix(v, '#6d5228', np.clip(.75 - v.ao, 0, .6)))
+    T = m.part('teeth', h=.0088, mat='bone', col='#cdbd92', noAO=True, k=0, paint=tooth); F = Frame(T, HC, k=HK)
+    for sd in (1, -1):
+        for x_, y_, z_, L_ in ((.034, -.058, .262, .024), (.043, -.059, .225, .03), (.051, -.06, .188, .023), (.058, -.06, .152, .019)): F.tube([(x_ * sd, y_ + .006, z_, .0078), (x_ * sd * 1.03, y_ - L_ * .5, z_ + .002, .0056), (x_ * sd * .98, y_ - L_, z_ - .002, .0012)], bone='head', n=6)
+        for x_, y_, z_, L_ in ((.024, -.092, .235, .021), (.033, -.094, .2, .017), (.041, -.092, .165, .014)): F.tube([(x_ * sd, y_ - .004, z_, .0066), (x_ * sd * 1.02, y_ + L_ * .5, z_, .0046), (x_ * sd, y_ + L_, z_, .001)], bone='jaw', n=6)
+        F.tube([(.0098 * sd, -.044, .33, .0112), (.0098 * sd, -.075, .342, .0108), (.009 * sd, -.106, .336, .009), (.0088 * sd, -.124, .324, .0048)], flat=.72, side=(1, 0, 0), bone='snout', n=9, col='#c4ad78'); F.tube([(.0075 * sd, -.098, .262, .0088), (.0075 * sd, -.076, .282, .0078), (.007 * sd, -.056, .286, .003)], bone='jaw', n=7, col='#c4ad78')
+    for sd, e, bn in ((1, EL, 'L'), (-1, ER, 'R')):
+        c = np.array(hd(*e)); eyeball(m, c, ERR * HK, gaze=(26 * sd, -3), iris='#f0a51e', iris2='#8a2408', pupil=.34, slit=.75, white='#2b1210', glow=1.5, bone='head', name='eye' + bn, size=.8, glint=.8)
+        lid(m, 'lid' + bn, c, ERR * HK, (26 * sd, -3), 'lid.' + bn, '#43342a', cut=16, tilt=-17 * sd, paint=lambda v: v.col.__imul__((.8 + .3 * nz(v, 60))[:, None])); lid(m, 'bag' + bn, c, ERR * HK, (26 * sd, -3), 'head', '#5d4033', cut=-30, tilt=-8 * sd, low=True)
+    br = m.part('brows', h=.0125, mat='fur', col='#2e241c', disp=('strands', .0045, 60), k=.012); F = Frame(br, HC, k=HK); [F.tube([(.016 * s_, .05, .165, .009), (.04 * s_, .071, .148, .0165), (.074 * s_, .09, .112, .0155), (.108 * s_, .102, .06, .006)], bone='brow.' + n_, n=12) for s_, n_ in ((1, 'L'), (-1, 'R'))]
+    for s_ in (1, -1):
+        for i, (a_, b_) in enumerate(((-.03, .30), (-.012, .315), (.004, .325), (-.022, .285), (-.002, .295))): p0 = np.array([.036 * s_, -.034 + .006 * i, b_]); d_ = np.array([s_ * (1 - .12 * (i % 2)), a_ * 4, .22 - .14 * i]); L_ = .15 - .018 * (i % 3); whisker(m, [hd(*(p0 + d_ * L_ * u + np.array([0, -.05 * u * u, -.05 * u * u]))) for u in np.linspace(0, 1, 6)], .0034, 'snout', '#cbbfa8')
+    # a scruff: tufts off the cheeks, a dark mane down the neck, a goatee
+    hr = m.part('hair', h=.021, mat='fur', col=HAIR, k=.016, disp=('strands', .007, 36), paint=lambda v: mix(v, '#5b4a3a', np.clip(nz(v, 34) * 2 - 1.0, 0, .7))); F = Frame(hr, HC, k=HK); F.ellipsoid((0, .07, -.09), (.075, .05, .08), bone='head')
+    for i, x in enumerate((-.075, -.05, -.02, .014, .045, .072)): F.tube([(x, .1, -.08, .023), (x * 1.35, .1, -.165, .019), (x * 1.75, .035 - .02 * (i % 2), -.225, .013), (x * 2.0, -.04, -.245 - .02 * (i % 3), .002)], bone='head', n=9)
+    ck_ = m.part('cheeks', h=.0175, mat='fur', col='#7a6856', k=.014, disp=('strands', .005, 44), paint=furry); F = Frame(ck_, HC, k=HK)
+    for s in (1, -1): [F.tube([(.088 * s, .0 - .03 * i, .03 - .01 * i, .024), (.132 * s, -.012 - .037 * i, -.022, .017), (.176 * s, -.02 - .052 * i, -.072 - .012 * (i % 2), .002)], bone='head', n=8) for i in range(4)]
+    for i, x in enumerate((-.016, .0, .016)): F.tube([(x * .6, -.112, .235, .013), (x, -.146, .246, .0095), (x * 1.5, -.186 - .014 * (i == 1), .23, .002)], bone='jaw', n=7)
 
     # ================================================================ ears
     def ear(sd, s, dr, fc, torn):
-        base = np.array(hd(.092 * s, .072, -.025)); Y = unit(dr); Z = unit(np.asarray(fc, float) - Y * (np.asarray(fc, float) @ Y)); X = np.cross(Y, Z); R = np.column_stack([X, Y, Z])
+        base = np.array(hd(.088 * s, .078, -.07)); Y = unit(dr); Z = unit(np.asarray(fc, float) - Y * (np.asarray(fc, float) @ Y)); X = np.cross(Y, Z); R = np.column_stack([X, Y, Z])
         def pnt(v):
-            q = ((v.pos - base) @ R) / HK; inn = np.clip((v.nrm @ Z) * 3 - .2, 0, 1) * np.clip(q[:, 1] * 14 - .3, 0, 1); skin(v); mix(v, '#6d463d', inn * .85); a = np.arctan2(q[:, 0], q[:, 1] + .06)
-            vein = np.clip(1 - np.abs(np.sin(a * 13 + 2.2 * np.sin(q[:, 1] * 24))) / .2, 0, 1); mix(v, '#4f2426', vein * inn * .7); mix(v, '#5f5636', np.clip((np.abs(q[:, 0]) - .075) * 26, 0, .6)); mix(v, '#6e4a3c', np.clip((q[:, 1] - .3) * 7, 0, .6))
-        E = m.part('ear' + sd, h=.0264, mat='skin', col=SK, k=.03, paint=pnt); F = Frame(E, base, R, HK)
-        F.ellipsoid((0, .18, 0), (.118, .185, .04)); F.tube([(0, .27, -.004, .062), (.012 * s, .36, -.014, .034), (.045 * s, .445, -.035, .005)], n=10); F.capsule((0, -.03, -.005), (0, .08, -.004), .04, .052)
-        F.ellipsoid((0, .19, .044), (.096, .165, .047), op='sub', k=.018); F.tube([(-.028 * s, .02, .018, .016), (-.04 * s, .12, .004, .013), (-.012 * s, .22, -.006, .005)], k=.012, n=8)
-        if torn: F.extrude([(.19 * s, .36), (.19 * s, .17), (-.005 * s, .215)][::int(s)], .09, op='sub', k=0); F.sphere((-.115 * s, .29, 0), .036, op='sub', k=0); F.sphere((.02 * s, .455, -.03), .038, op='sub', k=0); F.sphere((.105 * s, .085, 0), .024, op='sub', k=0)
-        for y, bn in ((.02, 'ear.'), (.12, 'ear.'), (.3, 'earB.'), (.42, 'earB.')): guide(E, base + R @ (HK * np.array([0, y, 0])), bn + sd, k=.16)
+            q = ((v.pos - base) @ R) / HK; inn = np.clip((v.nrm @ Z) * 3 - .2, 0, 1) * np.clip(q[:, 1] * 14 - .3, 0, 1); furry(v, .5); mix(v, '#7d4a42', inn * .95); a = np.arctan2(q[:, 0], q[:, 1] + .05)
+            vein = np.clip(1 - np.abs(np.sin(a * 9 + 1.6 * np.sin(q[:, 1] * 20))) / .16, 0, 1); mix(v, '#54211f', vein * inn * .7); mix(v, '#4a2a26', inn * np.clip(.06 - q[:, 1], 0, .06) * 14); mix(v, '#3b2c22', np.clip((np.hypot(q[:, 0] / .088, (q[:, 1] - .14) / .16) - .8) * 4, 0, .85))
+        E = m.part('ear' + sd, h=.0205, mat='skin', col='#6d594a', k=.02, paint=pnt); F = Frame(E, base, R, HK)
+        F.ellipsoid((0, .135, 0), (.088, .142, .028)); F.tube([(.004 * s, .2, -.002, .056), (.012 * s, .27, -.008, .03), (.026 * s, .325, -.016, .003)], flat=.42, side=(1, 0, 0), n=9, k=.03); F.capsule((0, -.03, -.005), (0, .05, -.004), .034, .04); F.ellipsoid((.002 * s, .145, .035), (.073, .132, .038), op='sub', k=.014); F.tube([(-.03 * s, .02, .016, .013), (-.038 * s, .08, .004, .01), (-.02 * s, .15, -.004, .004)], k=.01, n=8)
+        for x_, y_, r_ in (((.092, .19, .043), (-.082, .225, .027), (.02, .33, .03), (.09, .09, .016)) if torn else ((.093, .12, .021), (-.062, .262, .019))): F.sphere((x_ * s, y_, 0), r_, op='sub', k=.004)
+        for y, bn in ((.02, 'ear.'), (.08, 'ear.'), (.2, 'earB.'), (.27, 'earB.')): guide(E, base + R @ (HK * np.array([0, y, 0])), bn + sd, k=.16)
         return lambda x, y, z: base + R @ (HK * np.array([x * s, y, z]))
-    eL = ear('L', 1, (.7, .72, -.16), (.05, .42, .9), False); eR = ear('R', -1, (-.88, .46, -.14), (.05, .5, .85), True)
-    rg = m.part('earrings', h=.0135, mat='gold', col=BRS, bone='ear.L'); [hoop(rg, eL(.108 - .004 * i, .075 + .062 * i, .0), .034 - .006 * i, .0085, M=rotm((90, 25 + 20 * i, 0)), rigid=True) for i in range(2)]
+    eL = ear('L', 1, (.9, .62, -.34), (.42, .1, .9), False); eR = ear('R', -1, (-.98, .46, -.34), (-.42, .2, .88), True)
+    rg = m.part('earrings', h=.0135, mat='gold', col=BRS, bone='ear.L'); [hoop(rg, eL(.1 + .004 * i, .1 + .05 * i, .0), .026 - .005 * i, .0068, M=rotm((90, 25 + 20 * i, 0)), rigid=True) for i in range(2)]
 
-    # ================================================================ crown: other people's teeth
-    CR = rotm((8, 0, 21)); C0 = np.array(hd(-.044, .126, -.028)); cb = m.part('crownband', h=.0215, mat='gold', col='#8a6c34', bone='crown', rigid=True, paint=lambda v: (oldgold(v), mix(v, '#3f5a3a', np.clip(nz(v, 40) * 2 - 1.1, 0, .7)))); F = Frame(cb, C0, CR, HK)
-    F.torus((0, -.004, 0), .114, .0105); F.torus((0, .024, 0), .117, .0095); F.cone((0, .01, 0), .1145, .117, .014, shell=.018)
-    ct = m.part('crownteeth', h=.0184, mat='skin', col='#b8a87c', bone='crown', k=.008, paint=lambda v: (v.col.__imul__((.66 + .55 * nz(v, 34))[:, None]), mix(v, '#5a4420', np.clip(.8 - ((v.pos - C0) @ CR)[:, 1] * 15, 0, .8)))); cg = m.part('goldtooth', h=.0155, mat='gold', col='#c79a3a', bone='crown', rigid=True)
-    kinds = [('tusk', .165, .024, '#b8ac8c'), ('peg', .07, .02, '#94804f'), ('shark', .105, .034, '#aba186'), ('fang', .12, .019, '#b8ab86'), ('molar', .1, .024, '#a08a55'), ('fang', .085, .021, '#86744a'), ('tusk', .14, .021, '#a8935c'), ('gold', .075, .021, '#c79a3a'), ('fang', .13, .02, '#b5ab8a'), ('shark', .085, .031, '#8f7d55'), ('molar', .085, .022, '#b0a482'), ('peg', .09, .018, '#a5925a')]
-    for i, (kd, hh, w, c) in enumerate(kinds):
-        a = np.radians(20 + i * 30); Q = CR @ rotm((0, np.degrees(a), 0)) @ rotm((7 + 5 * (i % 3), 0, (-9, 5, 11, -4)[i % 4])); F = Frame(cg if kd == 'gold' else ct, C0 + CR @ (HK * np.array([.116 * np.sin(a), .012, .116 * np.cos(a)])), Q, HK); o = dict(col=c)
-        if kd == 'tusk': F.tube([(0, -.02, .004, w), (0, hh * .42, .026, w * .88), (0, hh * .8, .02, w * .52), (0, hh, -.006, .003)], n=10, **o)
-        elif kd == 'fang': F.tube([(0, -.018, .003, w), (.003, hh * .5, .008, w * .74), (0, hh, -.006, .003)], n=8, **o)
-        elif kd == 'shark': F.extrude([(-w, -.012), (w, -.012), (w * .75, hh * .3), (.004, hh), (-w * .75, hh * .35)], .012, bevel=.4, **o)
-        elif kd == 'molar': F.box((0, .012, .002), (w, .03, w * .8), rnd=.011, **o); [F.tube([(s * w * .55, .03, 0, .0135), (s * w * .85, hh * .7, .004, .01), (s * w * .6, hh, 0, .003)], n=6, **o) for s in (1, -1)]
-        else: F.box((0, hh * .42, .002), (w, hh * .55, .0125), taper=(.12, .1), rnd=.009, **o)
-    F = Frame(m.part('crowngem', h=.014, mat='glow', col='#8fb83a', bone='crown', rigid=True, em=.5), C0, CR, HK); F.ellipsoid((.04, .012, .117), (.02, .024, .013), rot=(0, 19, 0)); Frame(cb, C0, CR, HK).torus((.039, .012, .114), .024, .0075, rot=(90, 19, 0))
+    # ================================================================ crown: the fangs of everything that ever tried to eat him, in a band of old gold
+    CR = rotm((-6, 0, 7)); C0 = np.array(hd(0, .118, -.05)); cb = m.part('crownband', h=.0165, mat='gold', col='#a07c36', bone='crown', rigid=True, paint=lambda v: (oldgold(v), mix(v, '#33452f', np.clip(nz(v, 40) * 2 - 1.25, 0, .6)))); F = Frame(cb, C0, CR, HK)
+    F.torus((0, -.004, 0), .1, .0095); F.torus((0, .03, 0), .104, .0085); F.cone((0, .013, 0), .1, .104, .018, shell=.014)
+    ct = m.part('crownteeth', h=.0135, mat='bone', col='#d3c6a0', bone='crown', k=.004, paint=lambda v: (v.col.__imul__((.74 + .4 * nz(v, 34))[:, None]), mix(v, '#6d4f22', np.clip(.85 - ((v.pos - C0) @ CR)[:, 1] * 11, 0, .85))))
+    for i in range(11):
+        a = np.radians(i * 360 / 11); hh = (.17, .105, .14, .1, .125, .09, .09, .125, .1, .14, .105)[i]; w = .0215 if i % 2 == 0 else .0175; F = Frame(ct, C0 + CR @ (HK * np.array([.103 * np.sin(a), .018, .103 * np.cos(a)])), CR @ rotm((0, np.degrees(a), 0)), HK)
+        F.tube([(0, -.02, .002, w), (0, hh * .38, .02, w * .86), (0, hh * .75, .02, w * .5), (0, hh, .002, .002)], n=11)
+    F = Frame(m.part('crowngem', h=.0125, mat='glow', col='#a4e02c', bone='crown', rigid=True, em=.9), C0, CR, HK); F.ellipsoid((0, .012, .108), (.017, .02, .011)); Frame(cb, C0, CR, HK).torus((0, .012, .105), .0205, .0065, rot=(90, 0, 0))
 
     # ================================================================ cloak: heavy, moth-eaten, three sizes too big
     rnd = np.random.default_rng(5); FO = [(a + rnd.uniform(-4, 4), .85 + .5 * rnd.random(), rnd.uniform(-5, 5)) for a in np.linspace(67, 293, 11)]
@@ -193,14 +179,14 @@ def make():
     kn = m.part('kneepatch', h=.03, mat='leather', col='#6b5230', bone='legL.L', paint=dirt); kn.ellipsoid((.232, .45, .165), (.062, .07, .045), rot=(-20, 0, 6))
 
     # ================================================================ wiry limbs, big hands, longer feet
-    L = m.part('limbs', h=.036, mat='skin', col=SK, mirror=True, k=.035, paint=skin); L.capsule((.39, 1.02, .04), (.4, .985, .04), .05, .05, bone='armU*'); L.capsule((.4, .985, .04), (.468, .8, .245), .05, .035, bone='armL*'); L.ellipsoid((.418, .945, .1), (.045, .07, .05), rot=(-42, 0, 0), bone='armL*'); L.capsule((.225, .36, .075), (.2, .12, -.05), .055, .038, bone='legL*'); L.ellipsoid((.216, .27, .0), (.045, .075, .05), bone='legL*')
-    wr = m.part('wraps', h=.0235, mat='cloth', col='#857a5e', mirror=True, paint=dirt); ax0, ax1 = np.array([.425, .925, .11]), np.array([.466, .805, .24]); ad = unit(ax1 - ax0); xx = unit(np.cross(ad, [0, 0, 1.])); M0 = np.column_stack([xx, ad, np.cross(xx, ad)])
-    for i, (u, r) in enumerate(((.18, .05), (.68, .044))): hoop(wr, ax0 + (ax1 - ax0) * u, r, .018, M=M0 @ rotm((12 * (-1) ** i, 0, 9)), bone='armL*')
+    veins = lambda v: (v.col.__imul__((.84 + .3 * nz(v, 30))[:, None]), mix(v, '#5d4a3c', np.clip((.02 - v.hx) * 26, 0, .85)))
+    for sd, sg in (('L', 1), ('R', -1)): h_ = Hand(m, sd, (.462 * sg, .815, .215), 1.42, haft=((G[0] * sg, G[1], G[2]), (0, 0, 1), .0262), morph={'fingers-length-incr': 1, 'old': .8, 'muscle': .3}, skin='#a56f61', claws='#241c17', long=.16, cut=.35, paint=veins); m.place('hand.' + sd, h_.wrist)
+    WR = h_.wrist * [-1, 1, 1]
+    L = m.part('limbs', h=.03, mat='fur', col=SK, mirror=True, k=.035, paint=furry, disp=('strands', .006, 34)); L.capsule((.39, 1.02, .04), (.4, .985, .04), .05, .05, bone='armU*'); L.capsule((.4, .985, .04), tuple(WR + unit(WR - [.4, .985, .04]) * .012), .05, .031, bone='armL*'); L.ellipsoid((.418, .945, .1), (.045, .07, .05), rot=(-42, 0, 0), bone='armL*'); L.capsule((.225, .36, .075), (.2, .12, -.05), .055, .038, bone='legL*'); L.ellipsoid((.216, .27, .0), (.045, .075, .05), bone='legL*')
+    wr = m.part('wraps', h=.0235, mat='cloth', col='#857a5e', mirror=True, paint=dirt); ax0, ax1 = np.array([.4, .985, .04]) * .62 + WR * .38, np.array([.4, .985, .04]) * .04 + WR * .96; ad = unit(ax1 - ax0); xx = unit(np.cross(ad, [0, 0, 1.])); M0 = np.column_stack([xx, ad, np.cross(xx, ad)])
+    for i, (u, r) in enumerate(((.1, .05), (.8, .04), (.97, .037))): hoop(wr, ax0 + (ax1 - ax0) * u, r, (.018, .014, .013)[i], M=M0 @ rotm((12 * (-1) ** i, 0, 9)), bone='armL*')
     wr.tube([(.2, .16, -.03, .05), (.203, .19, -.02, .052)], bone='legL*', n=4); wr.tube([(.23, .17, .01, .013), (.262, .13, .02, .013), (.27, .075, .005, .009)], bone='legL*', n=6)
-    ha = m.part('hands', h=.0204, mat='skin', col='#8c7355', mirror=True, bone='hand*', k=.018, paint=lambda v: (skin(v), mix(v, PINK, np.full(len(v.x), .22)))); ha.capsule((.478, .8, .255), (.496, .765, .285), .036, .046); ha.ellipsoid((.503, .74, .3), (.036, .06, .07))
-    for i in range(4): z = .357 - .037 * i; ha.tube([(.51, .712, z, .021), (.5, .676, z + .002, .0205), (.463, .665, z + .003, .0175), (.432, .69, z + .002, .0155), (.436, .722, z, .012)], n=11); ha.sphere((.508, .694, z), .0235)
-    ha.tube([(.497, .775, .33, .023), (.475, .772, .372, .02), (.443, .752, .378, .0165), (.43, .725, .372, .012)], n=9)
-    hc = m.part('claws', h=.0148, mat='horn', col='#2b2118', mirror=True); [hc.tube([(.435, .715, .357 - .037 * i, .0095), (.444, .738, .357 - .037 * i, .007), (.46, .748, .357 - .037 * i, .002)], bone='hand*', n=5) for i in range(4)]
+    hc = m.part('claws', h=.0148, mat='horn', col='#2b2118', mirror=True)
     f = m.part('feet', h=.0278, mat='skin', col='#87705a', mirror=True, bone='foot*', k=.03, paint=pinkskin); f.ellipsoid((.2, .055, -.085), (.044, .05, .06)); f.tube([(.2, .075, -.05, .047), (.208, .058, .06, .046), (.212, .046, .15, .056)], n=9)
     for dx, tx, tz in ((-.042, -.085, .27), (-.014, -.03, .315), (.016, .03, .318), (.044, .088, .275)): f.tube([(.212 + dx, .042, .15, .028), (.212 + (dx + tx) * .5, .046, .22, .0235), (.212 + tx, .026, tz, .019)], n=7); hc.tube([(.212 + tx, .032, tz + .005, .0135), (.212 + tx * 1.1, .026, tz + .04, .009), (.212 + tx * 1.16, .008, tz + .066, .002)], bone='foot*', n=6)
 
@@ -226,19 +212,17 @@ def make():
 
     # ================================================================ the cutlery
     RK = {1: rotm((0, 0, 32)) @ rotm((0, -90, 0)), -1: rotm((0, 0, -30)) @ rotm((0, -90, 0))}
-    def blade(s, edge):
-        def pnt(v):
-            q = (v.pos - G * [s, 1, 1]) @ RK[s]; x, y = q[:, 0], q[:, 1]; n, n2 = nz(v, 15, 2), nz(v, 41, 6); v.col[:] = v.col * np.array([.66, 1.0, 1.6]) * (.74 + .4 * n)[:, None]; ru = np.clip(nz(v, 9, 1) * 3.4 - 2.05 + n2 * .55, 0, .95); mix(v, '#70401f', ru); mix(v, '#3a2216', np.clip(nz(v, 13, 9) * 3.2 - 2.3, 0, .85))
-            e = np.clip((edge(x) + .05 - y) * 42, 0, 1); mix(v, '#8fa3b8', e * (.6 + .4 * n2)); g = np.clip((edge(x) + .085 - y + .05 * np.sin(x * 47) + .03 * np.sin(x * 101)) * 26, 0, 1) * np.clip(np.sin(x * 21 + 2) * 1.6 - .2, 0, 1); mix(v, '#6f8a26', g * .85); v.em[:] += g * .42
-        return pnt
-    chef = [(.095, .036), (.3, .046), (.52, .046), (.7, .026), (.84, -.012), (.93, -.06), (.86, -.095), (.74, -.132), (.58, -.162), (.4, -.178), (.22, -.18), (.115, -.17), (.1, -.13), (.095, -.03)]
-    clv = [(.095, .036), (.13, .062), (.4, .072), (.64, .078), (.675, .05), (.69, -.1), (.685, -.215), (.62, -.248), (.38, -.252), (.17, -.238), (.115, -.2), (.1, -.1)]
-    def cedge(x): return np.interp(x, [.1, .22, .4, .58, .74, .86, .93], [-.17, -.18, -.178, -.162, -.132, -.095, -.06])
-    kL = m.part('chefknife', h=.0242, mat='steel', col='#6c6a68', bone='knife.L', rigid=True, paint=blade(1, cedge)); F = Frame(kL, G, RK[1]); F.extrude(chef, .0165, bevel=.16)
-    [F.cyl((x, cedge(x) + dy, 0), r, .06, rot=(90, 0, 0), op='sub') for x, dy, r in ((.33, -.012, .03), (.62, -.008, .022), (.69, -.01, .018))]
-    kR = m.part('cleaver', h=.0252, mat='steel', col='#666462', bone='knife.R', rigid=True, paint=blade(-1, lambda x: np.interp(x, [.1, .17, .62, .69], [-.2, -.24, -.25, -.215]))); F = Frame(kR, G * [-1, 1, 1], RK[-1]); F.extrude(clv, .018, bevel=.16)
-    F.cyl((.605, .012, 0), .03, .06, rot=(90, 0, 0), op='sub'); [F.cyl((x, y, 0), r, .06, rot=(90, 0, 0), op='sub') for x, y, r in ((.3, -.262, .034), (.46, -.262, .022), (.7, -.02, .02), (.52, -.268, .03))]
-    kh = m.part('handles', h=.0235, mat='wood', col=WOOD, rigid=True)
+    chef = [(.095, .036), (.3, .046), (.52, .046), (.7, .026), (.84, -.012), (.95, -.07), (.87, -.1), (.75, -.134), (.58, -.164), (.4, -.18), (.22, -.18), (.115, -.17), (.095, -.13)]
+    clv = [(.095, .036), (.13, .062), (.4, .072), (.64, .078), (.69, .05), (.7, -.1), (.69, -.225), (.62, -.252), (.38, -.256), (.17, -.24), (.115, -.2)]
+    def used(v):                                                                   # rust near the spine, something green along the edge
+        n = .5 + .5 * np.sin(v.lx * 31 + 2.1 * np.sin(v.ly * 44)); low = np.clip((-v.ly - .1) * 9, 0, 1); mix(v, '#6a4326', np.clip(n * 1.3 - .75 - low, 0, .6)); v.em[:] += low * np.clip(np.sin(v.lx * 23 + 1.2) * .8 + .1, 0, 1) * .0
+    forged(m, 'chefknife', chef, set(range(4, 12)), .0125, .042, G, RK[1], 'knife.L', col='#737a84', edge='#c9d6da', glow=('#a6d83a', .5), paint=used)
+    forged(m, 'cleaver', clv, {6, 7, 8, 9}, .0145, .05, G * [-1, 1, 1], RK[-1], 'knife.R', col='#6d7079', edge='#c9d6da', glow=('#a6d83a', .5), paint=used)
+    vn = m.part('venom', h=.0095, mat='crystal', col='#7fb526', rigid=True, em=.12, noAO=True, k=.008)
+    for s, bn, pts in ((1, 'knife.L', ((.34, -.184, .5), (.62, -.16, 1.), (.93, -.082, .7))), (-1, 'knife.R', ((.26, -.25, .8), (.5, -.257, .5), (.69, -.226, 1.)))):
+        F = Frame(vn, G * [s, 1, 1], RK[s]); [F.tube([(x - .012, y + .012, 0, .004), (x, y + .003, 0, .0085), (x, y - .022 * q, 0, .0045), (x, y - .038 * q, 0, .0075), (x, y - .047 * q, 0, .003)], bone=bn, n=8) for x, y, q in pts]
+    rv = m.part('hole', h=.012, mat='void', col='#0d0b0a', bone='knife.R', rigid=True, noAO=True); Frame(rv, G * [-1, 1, 1], RK[-1]).cyl((.62, .02, 0), .024, .0152, rot=(90, 0, 0))
+    kh = m.part('handles', h=.0165, hidden=True, mat='wood', col=WOOD, rigid=True)
     for s, bn in ((1, 'knife.L'), (-1, 'knife.R')):
         F = Frame(kh, G * [s, 1, 1], RK[s]); F.tube([(-.175, -.012, 0, .031), (-.12, .0, 0, .026), (0, .004, 0, .026), (.085, .004, 0, .029)], n=12, bone=bn); F.box((.092, .0, 0), (.014, .042, .026), rnd=.008, bone=bn, mat='gold', col='#7d6331'); F.torus((-.19, -.014, 0), .017, .0085, rot=(90, 0, 0), bone=bn, mat='iron', col='#5a5450'); [F.sphere((x, .005, z), .0125, bone=bn, mat='gold', col=BRS) for x in (-.14, .07) for z in (.021, -.021)]
     rw = m.part('ragwrap', h=.021, mat='cloth', col='#857a5e', bone='knife.L', rigid=True, paint=dirt); F = Frame(rw, G, RK[1]); [F.torus((x, 0, 0), .025, .0115, rot=(0, 0, 90 + t)) for x, t in ((-.135, 10), (-.112, -12), (-.09, 8))]; F.tube([(-.13, -.03, .01, .012), (-.15, -.09, .02, .011), (-.19, -.15, .015, .007)], n=8)
