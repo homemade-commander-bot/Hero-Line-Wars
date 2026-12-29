@@ -35,7 +35,7 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   oathstrike: [
     ['The Whole Truth', 'The ground around the target takes the full blow, over a wider circle.', { m: { quake: 2, quakeR: 1.25 } }],
-    ['Sworn Enemy', 'The brand makes it take 45% more instead of 20%, and lasts 8 s.', { a: { mark: 0.25, markDur: 3 } }],
+    ['Sworn Enemy', 'The brand makes it take 55% more instead of 20%, and lasts 8 s.', { a: { mark: 0.35, markDur: 3 } }],
   ],
   rampart: [
     ['No Way Through', 'It hits 40% harder and knocks the weapons out of their hands for 2 s.', { a: { disarm: 2 }, m: { dmg: 1.4, lvl: 1.4, ad: 1.4 } }],
@@ -91,7 +91,7 @@ const OF: Record<string, [string, string, Change][]> = {
   // ---------------------------------------------------------------- Thrainn
   anvilfall: [
     ['Aftershock', 'The ground strikes once more half a second later, at 36% strength.', { a: { again: 0.36 } }],
-    ['Heavier Still', 'It stuns for 0.9 s longer.', { a: { stun: 0.9 } }],
+    ['Heavier Still', 'It stuns for 1.2 s longer.', { a: { stun: 1.2 } }],
   ],
   hammerwave: [
     ['Rolling Thunder', 'Three waves fan out instead of one, each a little more than half as strong.', { m: { dmg: 0.58, lvl: 0.58, ad: 0.58 }, a: { count: 3, spread: 0.5 } }],
@@ -110,8 +110,8 @@ const OF: Record<string, [string, string, Change][]> = {
     ['Deep Runes', 'The shield is more than twice as thick and lasts 3 s longer.', { m: { shield: 2.2, shieldLvl: 2.2 }, a: { dur: 3 } }],
   ],
   forgeheart: [
-    ['Bellows', 'The hammer also falls 70% faster.', { a: { asPct: 0.7 } }],
-    ['White Heat', 'It burns for 7 s longer, and 15% hotter.', { a: { dur: 7, dmgPct: 0.15 } }],
+    ['Bellows', 'The hammer also falls twice as fast.', { a: { asPct: 1 } }],
+    ['White Heat', 'It hardly ever goes out: 8 s longer, and 20% hotter.', { a: { dur: 8, dmgPct: 0.2 } }],
   ],
   anvilofages: [
     ['Answered Twice', 'A second, smaller anvil falls on the same spot.', { a: { again: 0.72 } }],
@@ -141,7 +141,7 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   stormheart: [
     ['Swallow It Whole', 'His fists also fall 75% faster and land 15% harder.', { a: { asPct: 0.75, dmgPct: 0.15 } }],
-    ['Second Helping', 'Its cooldown is half as long.', { cd: 0.5 }],
+    ['Second Helping', 'Its cooldown is two fifths shorter, and while it lasts his blows drink a fifth of what they do.', { cd: 0.6, a: { lifesteal: 0.2 } }],
   ],
   openskywrath: [
     ['The Sky Is Not Done', 'Eight more bolts.', { a: { count: 8 } }],
@@ -150,7 +150,7 @@ const OF: Record<string, [string, string, Change][]> = {
 
   // ----------------------------------------------------------------- Tarvek
   ballista: [
-    ['Twin-Strung', 'Ballistas shoot two fifths faster.', { m: { fireRate: 0.71 } }],
+    ['Twin-Strung', 'Ballistas shoot a third faster.', { m: { fireRate: 0.75 } }],
     ['Watchtowers', 'Ballistas see half again as far, hit 18% harder and stand up to 60% more.', { m: { towerRange: 1.5, towerHp: 1.6, towerDmg: 1.18 } }],
   ],
   splinter: [
@@ -170,12 +170,12 @@ const OF: Record<string, [string, string, Change][]> = {
     ['Storm Season', 'Coils strike a third faster.', { m: { fireRate: 0.75 } }],
   ],
   flamebattery: [
-    ['Pitch and Sulphur', 'The pitch burns four and a half times as hot.', { m: { dot: 4.5 } }],
+    ['Pitch and Sulphur', 'The pitch burns six times as hot.', { m: { dot: 6 } }],
     ['Bigger Barrel', 'The blast is a third wider and hits 10% harder.', { m: { splash: 1.33, towerDmg: 1.15 } }],
   ],
   citadel: [
     ['Second Gun Deck', 'The Citadel fires a quarter faster.', { m: { fireRate: 0.8 } }],
-    ['Old Foundations', 'It stands up to 60% more and reaches a third further.', { m: { towerHp: 1.6, towerRange: 1.33 } }],
+    ['Old Foundations', 'It stands up to 60% more, hits 15% harder and reaches a third further.', { m: { towerHp: 1.6, towerRange: 1.33, towerDmg: 1.15 } }],
   ],
 
   // ------------------------------------------------------------------ Sylri
@@ -211,7 +211,7 @@ const OF: Record<string, [string, string, Change][]> = {
   // ------------------------------------------------------------------ Vyrel
   zephyrslash: [
     ['Thread the Needle', 'Every kill gives back 2 s more, and the cut goes 15% deeper.', { a: { refund: 2, refundMax: 5 }, m: { dmg: 1.15, lvl: 1.15, ad: 1.15 } }],
-    ['Broad Wind', 'He cuts a path half again as wide.', { m: { width: 1.5 } }],
+    ['Broad Wind', 'He cuts a path two fifths wider.', { m: { width: 1.4 } }],
   ],
   cycloneedge: [
     ['Riptide', 'It reaches a seventh further and drags them in twice as hard.', { m: { r: 1.14, pullIn: 2 } }],
@@ -234,7 +234,7 @@ const OF: Record<string, [string, string, Change][]> = {
     ['Cut From Nowhere', 'His blades are also 25% faster.', { a: { asPct: 0.25 } }],
   ],
   tempest: [
-    ['The Fifth Wind', 'The tornado is 60% wider.', { m: { r: 1.6 } }],
+    ['The Fifth Wind', 'The tornado is three quarters wider.', { m: { r: 1.75 } }],
     ['It Will Not Settle', 'It blows for 4.5 s longer.', { a: { dur: 4.5 } }],
   ],
 
@@ -253,10 +253,10 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   chokingsmog: [
     ['Vintage Air', 'The cloud hangs 3 s longer.', { a: { dur: 3 } }],
-    ['Lung-Rot', 'It is two and a half times as poisonous.', { m: { dps: 2.5, dpsLvl: 2.5 } }],
+    ['Lung-Rot', 'It is more than twice as poisonous.', { m: { dps: 2.2, dpsLvl: 2.2 } }],
   ],
   verminskin: [
-    ['Slippery', 'He also stabs a quarter faster, and another sixth of all blows find nothing.', { a: { dodge: 0.17, asPct: 0.25 } }],
+    ['Slippery', 'He also stabs two fifths faster, and another sixth of all blows find nothing.', { a: { dodge: 0.17, asPct: 0.4 } }],
     ['Scavenger', 'He heals five times as fast while it lasts.', { m: { hot: 5, hotLvl: 5 } }],
   ],
   plaguemonger: [
@@ -275,10 +275,10 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   collapsingstar: [
     ['Heavier Star', 'It draws from a little further away, and a seventh harder.', { m: { r: 1.08, pull: 1.15 } }],
-    ['Supernova', 'It goes out 16% more violently.', { m: { dmg: 1.16, lvl: 1.16 } }],
+    ['Supernova', 'It goes out 13% more violently.', { m: { dmg: 1.13, lvl: 1.13 } }],
   ],
   nullcage: [
-    ['Room for More', 'The pocket empties over a circle a quarter wider and tugs harder.', { m: { popR: 1.26, pull: 1.8 } }],
+    ['Room for More', 'The pocket empties over a circle a fifth wider and tugs harder.', { m: { popR: 1.2, pull: 1.8 } }],
     ['What Was in the Pocket', 'It empties itself a third harder.', { m: { popDmg: 1.35, popLvl: 1.35 } }],
   ],
   gravitywell: [
@@ -325,7 +325,7 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   gardenofteeth: [
     ['Fourth Seed', 'The garden grows a fourth pair of jaws, and all of them bite an eighth harder.', { a: { count: 1 }, m: { dmg: 1.125 } }],
-    ['Overfed', 'The jaws bite 70% harder and feed her twice as well.', { m: { dmg: 1.7, feed: 2 } }],
+    ['Overfed', 'The jaws bite nearly twice as hard and feed her twice as well.', { m: { dmg: 1.9, feed: 2 } }],
   ],
 
   // -------------------------------------------------------------- Seraphine
@@ -339,7 +339,7 @@ const OF: Record<string, [string, string, Change][]> = {
   ],
   choirchains: [
     ['Sing Along', 'Whatever it holds takes 10% more damage from everything.', { a: { brand: 0.1 } }],
-    ['Every Verse', 'The hymn goes on for a second longer.', { a: { dur: 1 } }],
+    ['Every Verse', 'The hymn goes on for 0.8 s longer.', { a: { dur: 0.8 } }],
   ],
   sanctified: [
     ['Hallowed', 'It heals 30% more and covers a tenth more ground.', { m: { heal: 1.3, healLvl: 1.3, r: 1.1 } }],
