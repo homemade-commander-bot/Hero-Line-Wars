@@ -32,8 +32,8 @@ def make():
     }
     m = Model('seraphine', B, 2.5, bounds=((-1.15, -.2, -1.15), (1.15, 2.9, .75)), info={'springs': [
         {'bones': ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'censer'], 'stiff': .3, 'damp': .82, 'grav': 3, 'wind': 0}, {'bones': ['train1', 'train2'], 'stiff': .12, 'grav': 3, 'wind': .3}, {'bones': ['stole1', 'stole2'], 'stiff': .2, 'grav': 4, 'wind': .5},
-        *[{'bones': [f'braid{i}.{s}' for i in (1, 2, 3)], 'stiff': .2, 'grav': 5, 'wind': .3} for s in 'LR'], *[{'bones': [f'slv1.{s}', f'slv2.{s}'], 'stiff': .04, 'grav': 9, 'wind': .4} for s in 'LR'],
-        {'bones': ['bell'], 'stiff': .07, 'grav': 8, 'damp': .93, 'wind': .2}, {'bones': ['book'], 'stiff': .12, 'grav': 7, 'damp': .9, 'wind': .1}],
+        *[{'bones': [f'braid{i}.{s}' for i in (1, 2, 3)], 'stiff': .2, 'grav': 5, 'wind': .3} for s in 'LR'], *[{'bones': [f'slv1.{s}', f'slv2.{s}'], 'stiff': .07, 'grav': 6, 'wind': .4, 'hang': .86} for s in 'LR'],
+        {'bones': ['bell'], 'hang': .8, 'stiff': .07, 'grav': 8, 'damp': .93, 'wind': .2}, {'bones': ['book'], 'hang': .7, 'stiff': .12, 'grav': 7, 'damp': .9, 'wind': .1}],
         'tip': {'censer': [cx, cy - 5 * SEG - .26, cz]}, 'mouth': [0, 1.935, .2], 'cast': [*LH(0, -.23, .025), 'hand.L']})
 
     # ---- cloth shells and the skinning markers they share with their trims

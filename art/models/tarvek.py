@@ -183,7 +183,7 @@ def make():
         o = dict(bone=bone, rigid=True); F = Frame(m.part(n + 'Haft', h=.029 * q, mat='wood', col='#6d4425', paint=timber, hidden=True, **o), at, R); F.tube([(0, 0, -.42, .025), (0, 0, .1, .027), (0, 0, .82, .031)], n=12); F.tube([(0, 0, -.14, .034), (0, 0, .16, .034)], n=5, mat='leather', col='#43281a'); F.tube([(0, 0, .3, .033), (0, 0, .42, .033)], n=4, mat='leather', col='#43281a')
         F = Frame(m.part(n + 'Iron', h=.0285 * q, mat='iron', col=IR, paint=steel, hidden=True, **o), at, R); F.box((0, -.17, .72), (.08, .115, .08), rnd=.024); F.box((0, -.275, .72), (.095, .036, .095), rnd=.02); F.box((0, .01, .72), (.052, .09, .075), rnd=.016); F.cone((0, 0, -.455), .034, .006, .045, rot=(90, 0, 0)); F.extrude(wr, .038, at=(0, 0, .72), rot=(0, -90, 0), bevel=.22, mat='steel', col=ST)
         F = Frame(m.part(n + 'Brass', h=.025 * q, mat='gold', col=BR, paint=oldgold, hidden=True, **o), at, R); F.box((0, -.075, .72), (.089, .02, .089), rnd=.01); F.box((0, -.225, .72), (.089, .016, .089), rnd=.01); F.cyl((0, 0, .815), .047, .017, rot=(90, 0, 0)); F.cyl((0, .15, .72), .046, .047, rot=(0, 0, 90))
-    tool('tool', 'tool', (-.63, .728, .06), np.eye(3)); tool('ptool', 'toolP', (-1.0, .46, .35), rotm((-90, 0, 0)), 1.3)
+    tool('tool', 'tool', (-.63, .728, .06), np.eye(3)); tool('ptool', 'toolP', (-1.0, .46, .35), rotm((-90, 0, 0)), 1.3); m.info['haft'] = {'toolP': [-1.0, .93, .35, 0, 1, 0]}
 
     # ---- props for the building clips, hidden otherwise
     by = 1.78

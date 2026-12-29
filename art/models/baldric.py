@@ -85,9 +85,10 @@ def make():
         for i, y in enumerate((1.70, 1.38, 1.04, .70)): B[f'cape{c}{i + 1}'] = (f'cape{c}{i}' if i else 'chest', cape(a, y))
     m = Model('baldric', B, 2.4, bounds=((-1.35, -.1, -1.0), (1.75, 2.8, 1.8)), info={'springs': [
         {'bones': [f'capeA{i}' for i in (1, 2, 3, 4)], 'stiff': .14, 'grav': 6, 'wind': .8}, {'bones': [f'capeB{i}' for i in (1, 2, 3, 4)], 'stiff': .16, 'grav': 6, 'wind': .6},
-        {'bones': ['plume1', 'plume2', 'plume3'], 'stiff': .2, 'grav': 5, 'wind': .5}, {'bones': ['tab1', 'tab2'], 'stiff': .14, 'grav': 6}, {'bones': ['beard1', 'beard2'], 'stiff': .3, 'grav': 3, 'wind': .2}, {'bones': ['seal1', 'seal2'], 'stiff': .1, 'grav': 8}],
-        'tip': {'sword': [-.872, 1.025, 1.45], 'shield': [.9, 1.9, .3]}, 'mouth': [0, 1.97, .25], 'cast': [.98, 1.22, .34, 'shield']})
+        {'bones': ['plume1', 'plume2', 'plume3'], 'stiff': .2, 'grav': 5, 'wind': .5}, {'bones': ['tab1', 'tab2'], 'stiff': .14, 'grav': 6}, {'bones': ['beard1', 'beard2'], 'stiff': .3, 'grav': 3, 'wind': .2}, {'bones': ['seal1', 'seal2'], 'hang': .7, 'stiff': .1, 'grav': 5}],
+        'tip': {'sword': [-.872, 1.025, 1.45], 'shield': [.9, 1.79, .3]}, 'mouth': [0, 1.97, .25], 'cast': [.98, 1.22, .34, 'shield']})
 
+    m.info['haft'] = {'shield': [round(float(q), 4) for q in (*SH, *(SR @ (-1., 0, 0)))]}                                    # the bar his left hand closes round
     # ================================================================ mail at the joints and over the hips
     und = m.part('mail', h=.050, mat='scale', col=MAIL, k=.05)
     und.ellipsoid((0, 1.24, 0), (.27, .2, .21), bone='spine', k=.1); und.capsule((.43, 1.70, -.02), (.64, 1.40, -.02), .13, .108, bone='armU*', mirror=True); und.ellipsoid((.67, 1.36, -.005), (.1, .1, .1), bone='armL*', mirror=True)
@@ -238,7 +239,7 @@ def make():
     for y, z, b_ in ((.185, -.15, 'plume1'), (.17, -.23, 'plume1'), (.08, -.295, 'plume2'), (0, -.315, 'plume2'), (-.1, -.32, 'plume3'), (-.22, -.31, 'plume3')): guide(pm, F.w((0, y, z)), b_, .2)
 
     # ================================================================ the shield. local space: x to his left, y up, z out of the face, grip at 0
-    A, Bb, C, Z0, SY = .80, 1.40, .42, -.28, .17
+    A, Bb, C, Z0, SY, KS = .80, 1.40, .42, -.28, .17, .87
     dz = lambda x, y, o=0.: Z0 + (C + o) * np.sqrt(np.maximum(1 - (x / (A + o)) ** 2 - (y / (Bb + o)) ** 2, .02))
     def seat(x, y, dx=0, dy=1, o=0.):
         q = np.array([x, y, dz(x, y)]); n = unit((x / A ** 2, y / Bb ** 2, (q[2] - Z0) / C ** 2)); t = np.array([dx, dy, 0.]); t = unit(t - n * (t @ n)); return q + n * o, np.column_stack([np.cross(t, n), t, n])
@@ -248,54 +249,43 @@ def make():
         P = [(.53 * np.cos(a), SY + .53 * np.sin(a)) for a in np.radians(np.linspace(-36, 216, 20))] + [(-.375, -.36), (-.245, -.62), (-.09, -.86), (0, -.93), (.09, -.86), (.245, -.62), (.375, -.36)]
         return [(x * k, SY + (y - SY) * k) for x, y in P]
     q0, R0 = seat(0, SY); fz = lambda x, y: -.03 + .085 * np.sqrt(max(1 - (x * x + y * y) / .205 ** 2, 0))    # the sun disc bulges out of the dome
-    CLAWS = [((.13, .64), (.33, .40), (.475, .10)), ((.02, .58), (.23, .30), (.37, -.02)), ((-.07, .47), (.115, .215), (.26, -.10))]
-    def claws(p, S):
-        for c in CLAWS: S.tube([(x, y, dz(x, y) + max(fz(x, y - SY) + .012, 0) + .012, r) for (x, y), r in zip(spline(c, 6), (.004, .024, .031, .031, .028, .02, .004))], op='sub', n=10)
-    def scratch(v):  # 0..1 near the claw marks
-        q = (v.pos - SH) @ SR; w = np.zeros(len(q))
-        for c in CLAWS: P = np.array(spline(c, 8)); w = np.maximum(w, np.exp(-(np.min(np.hypot(q[:, None, 0] - P[None, :, 0], q[:, None, 1] - P[None, :, 1]), 1) / .034) ** 2))
-        return q, w
     def enamel(v):
-        q, w = scratch(v); back = (v.nrm @ SR)[:, 2] < -.05; chip = np.clip(nz(v, 27) * 1.2 + nz(v, 11, 3) - 1.62, 0, 1) * 4 + w * 1.5; v.col[:] = fade(v.col * (.72 + .5 * nz(v, 7, 1))[:, None], lin('#9aa8c4'), chip); v.mat[chip > .5] = _kit.MAT_ID['steel']
+        q = (v.pos - SH) @ SR / KS; back = (v.nrm @ SR)[:, 2] < -.05; edge = np.clip((np.hypot(q[:, 0], np.maximum(q[:, 1] - SY, 0)) - .3) * 3, 0, 1); v.col[:] = fade(v.col * (.8 + .36 * nz(v, 7, 1))[:, None], lin('#16264e'), edge * .55)
         v.mat[back] = _kit.MAT_ID['wood']; v.col[back] = (lin(WOOD) * (.6 + .5 * (np.floor(q[:, 0] / .125) % 2) * .5 + .3 * nz(v, 9))[:, None])[back]
-    def sungold(v): q, w = scratch(v); oldgold(v); v.col[:] = fade(v.col, lin('#e6d49a'), w * .8)
-    pl = m.part('shieldPlate', h=.046, mat='horn', col=ENAMEL, bone='shield', rigid=True, paint=enamel); S = Frame(pl, SH, SR)
+    def sungold(v): oldgold(v)
+    pl = m.part('shieldPlate', h=.046, mat='horn', col=ENAMEL, bone='shield', rigid=True, paint=enamel); S = Frame(pl, SH, SR, KS)
     with pl.group(): S.ellipsoid((0, 0, Z0), (A, Bb, C), shell=.056, disp=('dents', .008, 5)); S.extrude(outline(), 1.0, op='clip'); S.plane((0, 0, -1), (0, 0, -.12), op='clip')
-    claws(pl, S); S.extrude([(-.07, .05), (.05, .03), (.0, -.12)], .5, at=(-.545, .33, 0), rot=(0, 0, 60), op='sub')
-    ri = m.part('shieldRim', h=.0355, mat='gold', col=GOLD, bone='shield', rigid=True, paint=oldgold); S = Frame(ri, SH, SR)
+    S.extrude([(-.07, .05), (.05, .03), (.0, -.12)], .5, at=(-.545, .33, 0), rot=(0, 0, 60), op='sub')
+    ri = m.part('shieldRim', h=.0355, mat='gold', col=GOLD, bone='shield', rigid=True, paint=oldgold); S = Frame(ri, SH, SR, KS)
     O = outline(.985); S.tube([(x, y, dz(x, y) - .026, .041) for x, y in O + [O[0]]], n=40); S.extrude([(-.075, .05), (.055, .03), (.0, -.13)], .5, at=(-.545, .33, 0), rot=(0, 0, 60), op='sub')
-    for i in range(11):                                                          # a broken crown of rays round the rim
+    for i in range(11):                                                          # a crown of rays round the rim
         a = np.radians(-12 + i * 20.4); c, s = np.cos(a), np.sin(a); q, R = seat(c * .515, SY + s * .515, c, s, -.026)
-        if i == 7: continue                                                      # lost at the second siege
-        poly = [(-.062, 0), (.062, 0), (.04, .06), (.014, .035), (-.01, .065), (-.04, .045)] if i in (2, 10) else [(-.062, 0), (.062, 0), (.0, .14 if i % 2 else .175)]
+        poly = [(-.062, 0), (.062, 0), (.0, .14 if i % 2 else .175)]
         S.extrude(poly, .034, at=q, R=R, bevel=.62, **({'mat': 'iron', 'col': IRON} if i == 4 else {}))
-    ry = m.part('shieldSun', h=.0242, mat='gold', col=SUN, bone='shield', rigid=True, paint=sungold); S = Frame(ry, SH, SR)
+    ry = m.part('shieldSun', h=.0242, mat='gold', col=SUN, bone='shield', rigid=True, paint=sungold); S = Frame(ry, SH, SR, KS)
     for i in range(14):
         a = 2 * np.pi * i / 14 + np.pi / 2; c, s = np.cos(a), np.sin(a)
         if i % 2 == 0: q, R, L = chord(c * .21, SY + s * .21, c * .478, SY + s * .478, -.004); S.extrude([(-.05, 0), (.05, 0), (.038, L * .4), (0, L), (-.038, L * .4)], .04, at=q, R=R, bevel=.62)
         else: S.tube([(c * r - s * w, SY + s * r + c * w, dz(c * r - s * w, SY + s * r + c * w) + .004, t) for r, w, t in ((.215, 0, .034), (.27, .016, .032), (.33, -.014, .026), (.385, .010, .018), (.435, 0, .005))], n=9)
     for j, y in enumerate((-.425, -.585, -.725)):                                # a small crown for every kingdom it has outlived
         q, R = seat(0, y, 0, 1, -.004); k = 1.08 - .15 * j; S.extrude([(-.078 * k, 0), (.078 * k, 0), (.098 * k, .09 * k), (.045 * k, .045 * k), (0, .105 * k), (-.045 * k, .045 * k), (-.098 * k, .09 * k)], .022, at=q, R=R)
-    claws(ry, S)
     for x, y in [outline(.90)[i] for i in (1, 4, 6, 9, 12, 15, 18, 20, 21, 25, 26)]: S.sphere((x, y, dz(x, y) - .002), .024, mat='iron', col='#8a8078')
     # a sleeping face: Baldric says she has seen enough
-    def sunskin(v): sungold(v); q = ((v.pos - SH) @ SR - q0) @ R0; v.em[:] = np.clip(1 - np.abs(np.hypot(q[:, 0], q[:, 1]) - .205) / .012, 0, 1) * np.clip((.03 - q[:, 2]) * 60, 0, 1) * 1.6
-    sf = m.part('sunFace', h=.0162, mat='gold', col='#d2b660', bone='shield', rigid=True, k=.016, paint=sunskin); S = Frame(sf, SH + SR @ q0, SR @ R0)
+    def sunskin(v): sungold(v); q = ((v.pos - SH) @ SR / KS - q0) @ R0; v.em[:] = np.clip(1 - np.abs(np.hypot(q[:, 0], q[:, 1]) - .205) / .012, 0, 1) * np.clip((.03 - q[:, 2]) * 60, 0, 1) * 1.6
+    sf = m.part('sunFace', h=.0162, mat='gold', col='#d2b660', bone='shield', rigid=True, k=.016, paint=sunskin); S = Frame(sf, SH + SR @ (q0 * KS), SR @ R0, KS)
     S.ellipsoid((0, 0, -.03), (.205, .205, .085)); S.torus((0, 0, .004), .226, .021, rot=(90, 0, 0), k=0)
     S.tube([(0, .062, fz(0, .062) - .002, .015), (0, .02, fz(0, .02) + .008, .018), (0, -.028, fz(0, -.03) + .016, .027)], n=6)
     for sg in (1, -1):
         S.ellipsoid((sg * .025, -.034, fz(.024, .034) + .006), (.0155, .013, .015)); S.tube([(sg * .012, .068, fz(.01, .066), .013), (sg * .06, .092, fz(.06, .09) + .002, .015), (sg * .118, .064, fz(.118, .064), .009)], n=8); S.ellipsoid((sg * .068, .035, fz(.068, .035) - .004), (.042, .025, .021)); S.ellipsoid((sg * .092, -.05, fz(.092, .05) - .014), (.045, .042, .032), k=.03)
         S.tube([(0, -.086, fz(0, .086) + .004, .013), (sg * .03, -.082, fz(.03, .082) + .003, .012), (sg * .06, -.092, fz(.06, .092) - .001, .007)], n=5)
     S.tube([(-.034, -.114, fz(.034, .114) + .001, .009), (0, -.12, fz(0, .12) + .004, .014), (.034, -.114, fz(.034, .114) + .001, .009)], n=4); S.ellipsoid((0, -.152, fz(0, .152) - .004), (.036, .026, .022), k=.02)
-    claws(sf, Frame(sf, SH, SR)); S.plane((0, 0, -1), (0, 0, -.03), op='clip', k=0)
-    sg_ = m.part('sunGlow', h=.0105, mat='glow', col=GLOW, bone='shield', rigid=True, noAO=True); S = Frame(sg_, SH + SR @ q0, SR @ R0)
+    S.plane((0, 0, -1), (0, 0, -.03), op='clip', k=0)
+    sg_ = m.part('sunGlow', h=.0105, mat='glow', col=GLOW, bone='shield', rigid=True, noAO=True); S = Frame(sg_, SH + SR @ (q0 * KS), SR @ R0, KS)
     for s in (1, -1): S.tube([(s * .029, .030, fz(.031, .03) + .010, .005), (s * .068, .0145, fz(.068, .0145) + .0135, .0082), (s * .108, .030, fz(.106, .03) + .008, .005)], n=6)
-    # back of the shield: grip, straps, crossbars; two broken arrows nobody bothered to pull
-    sk = m.part('shieldBack', h=.033, mat='leather', col=LEA, bone='shield', rigid=True); S = Frame(sk, SH, SR)
+    # back of the shield: grip, straps, crossbars
+    sk = m.part('shieldBack', h=.033, mat='leather', col=LEA, bone='shield', rigid=True); S = Frame(sk, SH, SR, KS)
     S.capsule((-.09, 0, .0), (.09, 0, .0), .036, .036); S.capsule((-.10, 0, .0), (-.12, 0, .085), .03, .032); S.capsule((.10, 0, .0), (.12, 0, .085), .03, .032)
     for y in (.42, -.42): S.tube([(x, y, dz(x, y) - .072, .03) for x in np.linspace(-.42 if y > 0 else -.32, .42 if y > 0 else .32, 6)], mat='iron', col=DARK, flat=1.4, side=(0, 1, 0), n=5)
-    aw = m.part('arrows', h=.0145, mat='wood', col='#7a5a3a', bone='shield', rigid=True); S = Frame(aw, SH, SR)
-    for x, y, tx, ty, L in ((-.33, -.10, -.35, .25, .17), (.16, -.33, .3, .15, .12)): q = np.array((x, y, dz(x, y))); d = unit((tx, ty, 1)); S.capsule(q - d * .03, q + d * L, .0145, .0135)
 
     # ================================================================ the sword: broad, notched, still straight. local y along the blade, x across the edge
     G = np.array([-.872, 1.022, .092]); WR = np.column_stack([(0, 1., 0), (0, 0, 1.), (1., 0, 0)])

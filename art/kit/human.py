@@ -171,7 +171,8 @@ class Hand:
         if own:  # own = {'fing.L': (2, 3, 4, 5), 'fing2.L': ((2, 3, 4, 5), 2), 'thumb.L': (1,)}: fingers that clips can move, all of them or from a joint on. The bones are put where the joints are
             M = s.frames(); lead = {}
             for b, fs in own.items():
-                fs, j0 = fs if isinstance(fs[0], tuple) else (fs, 1); at = np.mean([M[f'finger{i}-{j0}.L'][0] @ s.J[HB[f'finger{i}-{j0}.L']] + M[f'finger{i}-{j0}.L'][1] for i in fs], 0); m.place(b, s.w(at)); q = sum(HW[:, HB[f'finger{i}-{j}.L']] for i in fs for j in range(j0, 4)); mine = np.isin(s.seg, fs); q = np.where(mine & (s.joint > j0), 1., q); k = (q > .02) & (mine | (q > w1))  # a trace of the finger next door is ignored
+                fs, j0 = fs if isinstance(fs[0], tuple) else (fs, 1); m.info.setdefault('hinge', {})[b] = [round(float(q), 4) for q in unit(np.cross(s.R[:, 2], s.R[:, 1]) if fs == (1,) else np.cross(s.R[:, 0], s.R[:, 2]))]  # + degrees round this line close the hand
+                at = np.mean([M[f'finger{i}-{j0}.L'][0] @ s.J[HB[f'finger{i}-{j0}.L']] + M[f'finger{i}-{j0}.L'][1] for i in fs], 0); m.place(b, s.w(at)); q = sum(HW[:, HB[f'finger{i}-{j}.L']] for i in fs for j in range(j0, 4)); mine = np.isin(s.seg, fs); q = np.where(mine & (s.joint > j0), 1., q); k = (q > .02) & (mine | (q > w1))  # a trace of the finger next door is ignored
                 b0 = np.where(k & (b1 != B[ab]) & (j0 > 1), b1, b0); w1 = np.where(k, q, w1); b1 = np.where(k, B[b], b1)
         nz_ = .5 + .5 * np.sin(s.V0[:, 0] * 190 + 2 * np.sin(s.V0[:, 1] * 160)); back = np.clip(-smooth_normals(s.V0.astype(np.float32), s.T)[:, 2] * 1.4, 0, 1)
         def flesh(v):
@@ -180,7 +181,7 @@ class Hand:
                 kn = np.exp(-(np.min([np.linalg.norm(s.V0 - (s.J[HB[f'finger{i}-{j}.L']]), axis=1) for i in (1, 2, 3, 4, 5) for j in (1, 2, 3)], 0) / .009) ** 2); v.col[:] = v.col * (1 - .3 * kn[:, None]) + v.col * np.array([1.12, .72, .66]) * .3 * kn[:, None]; v.col[:] *= (1 - .14 * (1 - back) * (s.V0[:, 0] > 0))[:, None]
             if glove: glove(v)
             if paint: paint(v)
-        if hb.startswith('hand.'): k = arm_w < .3; pc = s.w(X[k].mean(0)); m.info.setdefault('palm', {})[hb] = [round(float(q), 4) for q in (*pc, .034 * size)]
+        if hb.startswith('hand.'): k = arm_w < .3; pc = s.w(X[k].mean(0)); m.info.setdefault('palm', {})[hb] = [round(float(q), 4) for q in (*pc, .034 * size, *unit(s.R[:, 0]))]  # middle, thickness, and the way the hand points
         s.part = m.mesh(name + side, s.w(X), T if sg > 0 else T[:, [0, 2, 1]], skin, mat, (b0, b1, w1), flesh, cull=cull, extra=dict(hx=s.V0[:, 0], hy=s.V0[:, 1], hz=s.V0[:, 2], finger=s.seg, joint=s.joint, back=back, arm=arm_w))
         s.k = None
         if nails or claws: s.nails(nails or claws, bool(claws), hb, own)

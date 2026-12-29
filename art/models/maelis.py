@@ -86,7 +86,7 @@ def make():
     m = Model('maelis', B, 2.2, bounds=((-1.05, -.05, -1.0), (1.05, 2.6, 1.05)), info={'springs': [
         {'bones': ['legRobe1', 'legRobe2', 'legRobe3'], 'stiff': .10, 'grav': 1.5, 'wind': .5, 'damp': .88},
         *[{'bones': [f'legWisp{i + 1}', f'legWisp{i + 1}b'], 'stiff': .06, 'grav': .3, 'wind': 1.5, 'damp': .9} for i in range(6)],
-        *[{'bones': ['sleeveA' + s, 'sleeveB' + s], 'stiff': .09, 'grav': 5, 'wind': .5} for s in ('.L', '.R')],
+        *[{'bones': ['sleeveA' + s, 'sleeveB' + s], 'hang': .6, 'stiff': .09, 'grav': 4, 'wind': .5} for s in ('.L', '.R')],
         *[{'bones': ['ribA' + s, 'ribB' + s, 'ribC' + s], 'stiff': .07, 'grav': 2.5, 'wind': 1.4, 'damp': .9} for s in ('.L', '.R')]],
         'cast': [0, 1.3, .5, 'orb'], 'mouth': [0, 1.9, .15], 'tip': {'orb': [0, 1.3, .5]}})
     rng = np.random.default_rng(11)

@@ -49,7 +49,7 @@ class Act {
   /** h = right-hand grip x y z, haft pitch (90 = head up) yaw roll, metres from grip to hammer head. l = how much the left hand is on the haft, dl = its distance from the right; free = what it does otherwise */
   hammer(h: number[], l = 0, dl = .18, free?: Hand, right?: Hand) {
     const R = mul(mul(ry(h[4]), rx(-h[3])), rz(h[5])), f = app(R, [0, 0, 1]), g: V = [h[0], h[1], h[2]]; this.HR = R; this.H = add(g, f, h[6]);
-    this.arm('R', right ?? { g, f }); const lg = add(g, f, -dl), q = free ?? this.belt(); this.arm('L', l >= 1 ? { g: lg, f } : l <= 0 ? q : { g: mix(q.g, lg, l), f: mix(q.f, f, l), pole: q.pole });
+    this.arm('R', right ?? { g, f }); const lg = add(g, f, -dl), q = free ?? this.belt(); this.arm('L', l >= 1 ? { g: lg, f } : l <= 0 ? q : { g: mix(q.g, lg, l), f: mix(q.f, f, l), pole: q.pole }); const o = 1 - Math.max(0, Math.min(1, l)); this.p.bend('fing.L', -40 * o).bend('fing2.L', -38 * o).bend('thumb.L', -30 * o); // an empty hand is no fist
     return this.wield();
   }
   /** pins the hammer to its root-space place, whatever the right hand is doing */

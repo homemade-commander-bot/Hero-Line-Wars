@@ -6,7 +6,8 @@ type V = [number, number, number];
 type Show = Record<string, number>;
 const PROPS = ['tool', 'toolP', 'bp', 'frost', 'crankB', 'bucket', 'wire.L', 'wire.R', 'match', 'flag1'];
 const REST: Record<string, V> = { bp: [0, 1.68, 0.9], crankB: [0.4, 1, 0.92], bucket: [-0.35, 0.95, 0.92], frost: [0, 0, 0.9], toolP: [-1, 0, 0.35], mug: [-0.262, 0.76, 0.3] };
-const TOP: V = [-0.62, 1.31, 0.17];                                            // his hand on the head of the planted tool
+const TOP: V = [-0.62, 0.98, 0.2];                                             // where his hand is when it holds the planted tool
+const onTool = (p: Pose, w: number) => { if (w > 0.001) p.hold('hand.R', 'toolP', -1, 0.93, 0.35, w); };   // and holds it, below the head
 
 /** clip that keeps the candle, crane and hidden props in order. fn returns the props on show (default: tool in hand) */
 const mk = (dur: number, fn: (p: Pose, t: number, c: ClipCtx) => Show | void, o: Partial<Clip> = {}) => clip(dur, (p, t, c) => {
@@ -35,7 +36,7 @@ const own: Clips = {
     const b = path(t, [0.07, -0.3, 1.5, -0.1], [0.125, 0, 1.13, 0.53], [0.36, 0, 1.13, 0.53], [0.41, 0.16, 1.02, 0.5], [0.54, 0.14, 1.04, 0.5], [0.61, 0.32, 1.2, 0.1]); put(p, 'bp', b[0], b[1], b[2] - 0.07 * lean, -16 + 10 * th, 0, flip + 7 * th); const sw = Math.sin(Math.PI * kf(t, [0.262, 0], [0.33, 1])) * 0.14;
     const m = path(t, [0.64, -0.262, 0.76, 0.3], [0.68, -0.2, 1.1, 0.5], [0.72, 0, 1.415, 0.36], [0.81, 0, 1.415, 0.36], [0.85, -0.2, 1.1, 0.5], [0.89, -0.262, 0.76, 0.3]); put(p, 'mug', m[0], m[1], m[2], -40 * tip, 24 * sip, 0);
     if (t > 0.64 && t < 0.89) p.hold('hand.R', 'mug', -0.345, 0.7, 0.33);
-    else { const q = path(t, [0, ...TOP], [0.035, ...TOP], [0.075, -0.33, 1.5, -0.12], [0.125, -0.25, 1.13, 0.5], [0.37, -0.25, 1.13, 0.5], [0.415, -0.13, 1.4, 0.56, 'out'], [0.5, -0.1, 1.41, 0.56], [0.56, -0.3, 0.95, 0.42], [0.64, -0.345, 0.7, 0.33], [0.89, -0.345, 0.7, 0.33], [0.95, ...TOP], [1, ...TOP]); reach(p, 'R', [q[0], q[1] - sw, q[2]]); }
+    else { const q = path(t, [0, ...TOP], [0.035, ...TOP], [0.075, -0.33, 1.5, -0.12], [0.125, -0.25, 1.13, 0.5], [0.37, -0.25, 1.13, 0.5], [0.415, -0.13, 1.4, 0.56, 'out'], [0.5, -0.1, 1.41, 0.56], [0.56, -0.3, 0.95, 0.42], [0.64, -0.345, 0.7, 0.33], [0.89, -0.345, 0.7, 0.33], [0.95, ...TOP], [1, ...TOP]); reach(p, 'R', [q[0], q[1] - sw, q[2]]); onTool(p, kf(t, [0, 1], [0.03, 1], [0.06, 0], [0.92, 0], [0.955, 1])); }
     if (t > 0.125 && t < 0.6) reach(p, 'L', [b[0] + 0.25, b[1] + sw, b[2] - 0.03]); else reach(p, 'L', path(t, [0, 0.4, 0.84, 0.2], [0.07, 0.4, 0.84, 0.2], [0.125, 0.25, 1.13, 0.5], [0.6, 0.55, 1.2, 0.07], [0.67, 0.4, 0.84, 0.2], [1, 0.4, 0.84, 0.2]));
     p.rot('thumb.R', -80 * th, 0, 0); p.rot('chest', 7 * read + 7 * lean - 6 * th - 5 * tip, 0, 0); p.rot('neck', 8 * lean, 0, 0);
     p.rot('head', 17 * read + 6 * lean - 4 * th + 13 * nod - 13 * tip, -6 * th + kf(t, [0.88, 0], [0.92, -16], [0.96, -16], [1, 0]), kf(t, [0.2, 0], [0.25, 24], [0.285, 22], [0.33, 0]) - 9 * th);
@@ -49,17 +50,17 @@ const own: Clips = {
     p.rot('armU.R', 4, 0, -8); p.rot('tool', -6 + 5 * sin(t * 2), 8, 0); p.rot('pack', 3 * sin(t * 2, 0.1), 0, 3.5 * sin(t)); p.rot('helm', 3 * sin(t * 2, 0.2), 0, 0); p.pos('helm', 0, 0.012 * Math.max(0, sin(t * 2, 0.1)), 0); p.rot('armL.L', -40, 0, 0); p.rot('armU.L', -30, 0, 40); p.hold('hand.L', 'helm', 0.3, 1.66, 0.09); p.both('mous', 0, 0, 9 * sin(t * 2, 0.3)); eyes(p, 0.05); brow(p, 0.5);
   }, { loop: true, stride: 2.05 }),
 
-  attack1: mk(0.85, (p, t) => { // two-handed swat over the shoulder, eyes firmly shut, one peek afterwards
+  attack1: mk(0.85, (p, t) => { // a swat over the shoulder, the free arm out for balance, eyes firmly shut, one peek afterwards
     const w = kf(t, [0, 0], [0.33, 1, 'out'], [0.45, 0, 'in3']), h = kf(t, [0.33, 0], [0.45, 1, 'in3'], [0.5, 0.9, 'out'], [0.56, 1], [0.74, 0.92], [1, 0]), k = 1 - Math.max(w, h);
     feet(p, 0, 0, 0.27 * h, 0, 0.05 * w, -0.1 * h - 0.05 * w); p.pos('hips', 0, -0.03 * w - 0.11 * h, 0.15 * h - 0.08 * w); p.rot('hips', 6 * h - 5 * w, 12 * h - 16 * w, 0); p.rot('spine', 15 * h - 11 * w, 12 * h - 14 * w, 0); p.rot('chest', 17 * h - 14 * w, 12 * h - 14 * w, 0); p.rot('head', 12 * w - 14 * h, 24 * w - 30 * h, 10 * h);
-    carry(p, k); p.rot('clav.R', 0, 0, -14 * w); p.rot('armU.R', -136 * w - 64 * h, 0, -18 * w + 26 * h); p.rot('armL.R', -66 * w - 12 * h, 0, 0); p.rot('tool', -34 * w + 68 * h, 0, 0); p.rot('armL.L', -40, 0, 0); p.rot('armU.L', -40, 0, 0); p.hold('hand.L', 'tool', -0.6, 0.64, -0.17);
+    carry(p, k); p.rot('clav.R', 0, 0, -14 * w); p.rot('armU.R', -136 * w - 64 * h, 0, -18 * w + 26 * h); p.rot('armL.R', -66 * w - 12 * h, 0, 0); p.rot('tool', -34 * w + 68 * h, 0, 0); p.rot('armU.L', -62 * w + 34 * h, 0, 26 * w + 30 * h); p.rot('armL.L', -58 * w - 46 * h - 40 * k, 0, 0); p.rot('fing.L', 0, 0, 34 * (w + h));
     eyes(p, kf(t, [0.14, 0], [0.3, 1], [0.62, 1], [0.74, 0.8], [0.9, 0]), kf(t, [0.14, 0], [0.3, 1], [0.6, 1], [0.66, 0])); brow(p, 0.6 * w, 0.8 * h); p.rot('pack', -8 * w + 10 * h, 0, 0); p.rot('helm', 9 * h, 0, 0); p.pos('helm', 0, 0.05 * kf(t, [0.45, 0], [0.5, 1, 'out'], [0.6, 0, 'in']), 0); p.both('mous', 0, 0, 14 * h - 8 * w);
   }, { hit: 0.45 }),
 
   attack2: mk(0.85, (p, t) => { // spanner side: a flat round swing that nearly takes him with it
     const w = kf(t, [0, 0], [0.32, 1, 'out'], [0.45, 0, 'in3']), h = kf(t, [0.32, 0], [0.45, 0.8, 'in3'], [0.6, 1.12, 'out'], [1, 0]), k = Math.max(0, 1 - w - h);
     feet(p, 0.02 * h, 0, -0.16 * h, -0.02, 0.07 * kf(t, [0.42, 0], [0.55, 1], [0.7, 0]), 0.26 * h); p.pos('hips', 0.05 * h, -0.08 * w - 0.06 * h, 0.09 * h); p.rot('hips', 3, -26 * w + 30 * h, 0); p.rot('spine', 6, -24 * w + 24 * h, 5 * h); p.rot('chest', 5, -22 * w + 24 * h, 7 * h); p.rot('head', -4, 44 * w - 44 * h, -8 * h);
-    carry(p, k); p.rot('armU.R', -66 * (w + h), 0, -40 * w + 42 * h); p.rot('armL.R', -36 * w - 14 * h, 0, 0); p.rot('tool', 60 * (w + h), -34 * w + 26 * h, 0); p.rot('armU.L', -44, 0, 0); p.rot('armL.L', -44, 0, 0); p.hold('hand.L', 'tool', -0.6, 0.64, -0.17);
+    carry(p, k); p.rot('armU.R', -66 * (w + h), 0, -40 * w + 42 * h); p.rot('armL.R', -36 * w - 14 * h, 0, 0); p.rot('tool', 60 * (w + h), -34 * w + 26 * h, 0); p.rot('armU.L', -48 * w + 22 * h, 0, 14 * w + 50 * h); p.rot('armL.L', -62 * w - 38 * h - 40 * k, 0, 0); p.rot('fing.L', 0, 0, 34 * (w + h));
     eyes(p, kf(t, [0.14, 0], [0.3, 1], [0.7, 1], [0.8, 0])); brow(p, 0.4, 0.8 * w); p.rot('pack', 0, -10 * w + 14 * h, 8 * h); p.rot('helm', 0, 18 * h, -7 * h); p.both('mous', 0, 0, 10 * h);
   }, { hit: 0.45 }),
 
@@ -67,7 +68,7 @@ const own: Clips = {
   ballista: mk(1.35, (p, t) => {
     const b = kf(t, [0, 0], [0.1, 1, 'out'], [0.19, 0, 'in3'], [0.23, 0.08], [0.33, 0.9, 'out'], [0.42, 0, 'in3'], [0.46, 0.08], [0.55, 0.9, 'out'], [0.64, 0, 'in3'], [0.7, 0]), e = kf(t, [0, 0], [0.09, 1, 'out'], [0.84, 1], [1, 0]), d = e * (1 - b), nut = kf(t, [0.68, 0], [0.75, 1, 'out'], [0.84, 1], [0.95, 0]);
     feet(p, 0.05 * e, 0, 0.16 * e, -0.05 * e, 0, -0.08 * e); p.pos('hips', 0, -0.13 * e + 0.06 * b * e, 0.05 * e); p.rot('hips', 6 * e, 0, 0); p.rot('spine', 14 * d - 5 * b, 8 * e, 0); p.rot('chest', 16 * d - 8 * b, 6 * e, 0); p.rot('head', -8 * d + 10 * b, -8 * e, 12 * nut);
-    carry(p, 1 - e); p.rot('armU.R', e * (-52 - 62 * b), 0, e * (24 - 14 * b)); p.rot('armL.R', e * (-22 - 58 * b), 0, 0); p.rot('tool', e * (70 - 72 * b), 0, 24 * nut); p.rot('armU.L', -44, 0, 0); p.rot('armL.L', -46, 0, 0); p.hold('hand.L', 'tool', -0.6, 0.64, 0.3);
+    carry(p, 1 - e); p.rot('armU.R', e * (-52 - 62 * b), 0, e * (24 - 14 * b)); p.rot('armL.R', e * (-22 - 58 * b), 0, 0); p.rot('tool', e * (70 - 72 * b), 0, 24 * nut); p.rot('armU.L', -34 * e, 0, 12 * e); p.rot('armL.L', -40 - 14 * e, 0, 0); p.rot('fing.L', 0, 0, 30 * e); /* the other hand steadies the frame */
     const j = kf(t, [0.19, 0], [0.22, 1, 'out'], [0.29, 0], [0.42, 0], [0.45, 1, 'out'], [0.52, 0], [0.64, 0], [0.67, 1, 'out'], [0.76, 0]); eyes(p, kf(t, [0.05, 0], [0.12, 1], [0.24, 1], [0.27, 0.5], [0.33, 1], [0.46, 1], [0.5, 0.5], [0.56, 1], [0.7, 1], [0.76, 0]), kf(t, [0.05, 0], [0.12, 1], [0.7, 1], [0.76, 0])); brow(p, nut, 1 - nut);
     p.pos('helm', 0, 0.045 * j, 0); p.rot('pack', 6 * j, 0, 0); p.rot('crane2', 0, 0, 7 * j); p.both('mous', 0, 0, 12 * j);
   }, { hit: 0.19 }),
@@ -120,7 +121,7 @@ const own: Clips = {
     const w = kf(t, [0, 0], [0.24, 1, 'out'], [0.3, 1.06], [0.38, 0, 'in3']), h = kf(t, [0.3, 0], [0.38, 1, 'in3'], [0.48, 1], [0.58, 0]), u = kf(t, [0.5, 0], [0.64, 1, 'back'], [0.88, 1], [1, 0]), sw = kf(t, [0.42, 0], [0.62, 1, 'back'], [0.88, 1], [1, 0]), k = Math.max(0, 1 - Math.max(w, h, u)), q = kf(t, [0.38, 0], [0.4, 1], [0.54, 0]), f = Math.max(w, h);
     feet(p, 0.06 * (h + u), 0, 0.26 * h + 0.05 * u, -0.06 * (h + u), 0.1 * kf(t, [0.1, 0], [0.2, 1], [0.3, 0]), -0.16 * h); p.pos('hips', shake(c, 0.008 * q), 0.03 * w - 0.24 * h + 0.03 * u, 0.13 * h - 0.09 * w); p.rot('hips', 10 * h - 6 * w, 0, 0); p.rot('spine', 20 * h - 14 * w - 9 * u, 0, 0); p.rot('chest', 20 * h - 18 * w - 13 * u, 0, 4 * sin(t * 3) * u); p.rot('head', 16 * w - 20 * h - 16 * u, 0, -6 * u);
     carry(p, k); p.rot('clav.R', 0, 0, -16 * w); p.rot('armU.R', -156 * w - 60 * h - 158 * u, 0, -6 * w + 26 * h - 20 * u); p.rot('armL.R', -54 * w - 8 * h - 10 * u, 0, 0); p.rot('tool', -44 * w + 76 * h + 74 * u, 0, 0);
-    if (t < 0.49) { p.rot('armU.L', -60 * f, 0, 0); p.rot('armL.L', -44, 0, 0); p.hold('hand.L', 'tool', -0.6, 0.64, -0.17); } else { p.rot('armU.L', -44 * h - 160 * u, 0, 20 * u); p.rot('armL.L', -36 * h - 12 * u - 30 * k, 0, 0); p.rot('fing.L', 0, 0, 40 * u); }
+    p.rot('armU.L', -118 * w + 24 * h - 160 * u, 0, 34 * w + 34 * h + 20 * u); p.rot('armL.L', -34 * w - 44 * h - 12 * u - 30 * k, 0, 0); p.rot('fing.L', 0, 0, 36 * Math.max(f, u));
     eyes(p, kf(t, [0.1, 0], [0.22, 1], [0.46, 1], [0.54, 0])); brow(p, 1.5 * u, 0.8 * f); p.rot('jaw', 14 * u, 0, 0); p.both('mous', 0, 0, 15 * u - 8 * w); p.pos('helm', 0, 0.09 * kf(t, [0.38, 0], [0.42, 1, 'out'], [0.5, 0, 'in']), 0); p.rot('pack', -7 * w + 12 * h - 4 * u, 0, 0);
     p.rot('crane1', 0, -34 * sw, -20 * sw); p.rot('crane2', 0, -16 * sw, 34 * sw - 10 * w);
   }, { hit: 0.38 }),

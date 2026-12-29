@@ -25,7 +25,7 @@ def make():
     m = Model('korrigan', B, 1.8, bounds=((-1.0, -.06, -1.95), (1.0, 2.1, 1.35)), info={'springs': [
         {'bones': ['cape1', 'cape2', 'cape3'], 'stiff': .1, 'grav': 5, 'wind': .5}, {'bones': ['capeS1.L', 'capeS2.L', 'capeS3.L'], 'stiff': .12, 'grav': 5, 'wind': .5}, {'bones': ['capeS2.R', 'capeS3.R'], 'stiff': .12, 'grav': 5, 'wind': .5},
         {'bones': ['tail3', 'tail4', 'tail5', 'tail6', 'tail7'], 'stiff': .15, 'grav': 1.2, 'wind': .15}, {'bones': ['ear.L', 'earB.L'], 'stiff': .32, 'grav': 1, 'wind': .1}, {'bones': ['ear.R', 'earB.R'], 'stiff': .28, 'grav': 1, 'wind': .1},
-        {'bones': ['watch'], 'stiff': .1, 'grav': 7, 'wind': .1}, {'bones': ['keys'], 'stiff': .1, 'grav': 7, 'wind': .1}, {'bones': ['shoe'], 'stiff': .1, 'grav': 7, 'wind': .1}],
+        {'bones': ['watch'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['keys'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['shoe'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}],
         'tip': {'knife.L': [.52, .66, 1.12], 'knife.R': [-.55, .6, .95]}, 'mouth': list(hd(.015, -.07, .36))})
     mix = lambda v, c, w: v.col.__setitem__(slice(None), fade(v.col, lin(c), w))
 

@@ -3,7 +3,7 @@ import type { ModelData } from './model';
 import { Pose, Rig } from './rig';
 import type { Clip, Clips, ClipCtx } from '../anim/lib';
 
-export interface SpringDef { bones: string[]; stiff?: number; damp?: number; grav?: number; wind?: number; collide?: number }
+export interface SpringDef { bones: string[]; stiff?: number; damp?: number; grav?: number; wind?: number; collide?: number; /** 0..1: how much it simply hangs down, whatever the arm or the hip it is sewn to does */ hang?: number }
 /** what one link of a chain needs while it is worked out, for every picture anew: its turn, the turn of the links before it, a product, and the bone as it was */
 const R = new Float64Array(9), D = new Float64Array(9), M3 = new Float64Array(9), was = new Float64Array(12);
 const turnBone = (G: Float32Array, o: number, T: Float64Array) => { for (let i = 0; i < 12; i++) was[i] = G[o + i]; for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) G[o + r * 4 + c] = T[r * 3] * was[c] + T[r * 3 + 1] * was[4 + c] + T[r * 3 + 2] * was[8 + c]; };
@@ -14,13 +14,14 @@ class Chain {
     this.ids.forEach((b, i) => { const a = m.bones[b].pos, c = i + 1 < n ? m.bones[this.ids[i + 1]].pos : null, p = i > 0 ? m.bones[this.ids[i - 1]].pos : [a[0], a[1] + 0.3, a[2]]; const v = c ? [c[0] - a[0], c[1] - a[1], c[2] - a[2]] : [a[0] - p[0], a[1] - p[1], a[2] - p[2]]; this.rest.push(v); this.len.push(Math.hypot(v[0], v[1], v[2]) || 0.1); });
   }
   step(rig: Rig, dt: number, time: number, X: number, Y: number, Z: number, yaw: number, sc: number) {
-    const G = rig.G, cy = Math.cos(yaw), sy = Math.sin(yaw), st = this.d.stiff ?? 0.12, dm = this.d.damp ?? 0.86, gr = this.d.grav ?? 5, wd = this.d.wind ?? 0.6, n = this.ids.length, k60 = dt * 60;
+    const G = rig.G, cy = Math.cos(yaw), sy = Math.sin(yaw), st = this.d.stiff ?? 0.12, dm = this.d.damp ?? 0.86, gr = this.d.grav ?? 5, wd = this.d.wind ?? 0.6, hg = this.d.hang ?? 0, n = this.ids.length, k60 = dt * 60;
     let px = 0, py = 0, pz = 0;
     for (let i = 0; i < n; i++) {
       const o = this.ids[i] * 12, u = i * 3;
       if (i) { turnBone(G, o, D); G[o + 3] = px; G[o + 7] = py; G[o + 11] = pz; }
       const jx = G[o + 3], jy = G[o + 7], jz = G[o + 11], v = this.rest[i], dx = G[o] * v[0] + G[o + 1] * v[1] + G[o + 2] * v[2], dy = G[o + 4] * v[0] + G[o + 5] * v[1] + G[o + 6] * v[2], dz = G[o + 8] * v[0] + G[o + 9] * v[1] + G[o + 10] * v[2];
-      const tx = jx + dx, tz = jz + dz, ax = (tx * cy + tz * sy) * sc + X, ay = (jy + dy) * sc + Y, az = (-tx * sy + tz * cy) * sc + Z, jwx = (jx * cy + jz * sy) * sc + X, jwy = jy * sc + Y, jwz = (-jx * sy + jz * cy) * sc + Z, L = Math.hypot(dx, dy, dz) * sc;
+      let ex = dx, ey = dy, ez = dz; if (hg > 0) { const l0 = Math.hypot(dx, dy, dz); ex = dx * (1 - hg); ey = dy * (1 - hg) - l0 * hg; ez = dz * (1 - hg); const k = l0 / (Math.hypot(ex, ey, ez) || 1); ex *= k; ey *= k; ez *= k; } // where it wants to be: as sewn on, or straight down
+      const tx = jx + ex, tz = jz + ez, ax = (tx * cy + tz * sy) * sc + X, ay = (jy + ey) * sc + Y, az = (-tx * sy + tz * cy) * sc + Z, jwx = (jx * cy + jz * sy) * sc + X, jwy = jy * sc + Y, jwz = (-jx * sy + jz * cy) * sc + Z, L = Math.hypot(dx, dy, dz) * sc;
       const T = this.tip, P = this.prev; if (!this.init || Math.hypot(T[u] - ax, T[u + 1] - ay, T[u + 2] - az) > 3 * sc) { T[u] = P[u] = ax; T[u + 1] = P[u + 1] = ay; T[u + 2] = P[u + 2] = az; }
       const dd = Math.pow(dm, k60), vx = (T[u] - P[u]) * dd, vy = (T[u + 1] - P[u + 1]) * dd, vz = (T[u + 2] - P[u + 2]) * dd, w = Math.sin(time * 2.1 + i * 0.9 + X) * 0.6 + Math.sin(time * 5.3 + i * 1.7) * 0.4; P[u] = T[u]; P[u + 1] = T[u + 1]; P[u + 2] = T[u + 2];
       let x = T[u] + vx + wd * w * dt * dt * 9 * sc, y = T[u + 1] + vy - gr * dt * dt * sc, z = T[u + 2] + vz + wd * (0.5 + w * 0.5) * dt * dt * 14 * sc; const s = 1 - Math.pow(1 - st, k60); x += (ax - x) * s; y += (ay - y) * s; z += (az - z) * s;

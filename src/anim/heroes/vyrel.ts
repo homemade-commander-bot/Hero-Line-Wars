@@ -30,7 +30,7 @@ const devil = (p: Pose, c: ClipCtx, o: { x?: number; y?: number; z?: number; s?:
 /** spin a crescent flat round the finger (its plane leans 37 degrees at rest) */
 const twirl = (p: Pose, s: 'L' | 'R', deg: number) => {
   const sg = s === 'L' ? 1 : -1, x = 0.797, y = 0.605 * sg, a = deg * sg * D, C = Math.cos(a), S = Math.sin(a), k = 1 - C;
-  p.rot('blade.' + s, Math.atan2(x * S, C) / D, Math.asin(Math.max(-1, Math.min(1, y * S))) / D, Math.atan2(-x * y * k, C + x * x * k) / D);
+  p.rot('blade.' + s, Math.atan2(x * S, C) / D, Math.asin(Math.max(-1, Math.min(1, y * S))) / D, Math.atan2(-x * y * k, C + x * x * k) / D); const r = Math.abs((((deg % 360) + 540) % 360) - 180); p.twirl('blade.' + s, Math.min(1, Math.max(0, r / 40 - 0.2)));
 };
 
 export const clips: Clips = {

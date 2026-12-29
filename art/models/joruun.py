@@ -61,7 +61,7 @@ def make():
     }
     m = Model('joruun', B, 2.75, bounds=((-1.7, -.25, -1.1), (1.7, 3.1, 1.4)), info={'springs': [
         {'bones': ['beard2', 'beard3', 'beard4'], 'stiff': .16, 'grav': 2.5, 'wind': .5}, {'bones': ['hair2', 'hair3', 'hair4'], 'stiff': .11, 'grav': 2, 'wind': .9},
-        {'bones': ['kiltF', 'kiltF2'], 'stiff': .16, 'grav': 6}, {'bones': ['kiltB', 'kiltB2'], 'stiff': .16, 'grav': 6}, {'bones': ['dice1', 'dice2'], 'stiff': .05, 'grav': 9, 'wind': .3}, {'bones': ['tass1', 'tass2'], 'stiff': .05, 'grav': 8, 'wind': .8}],
+        {'bones': ['kiltF', 'kiltF2'], 'stiff': .16, 'grav': 6}, {'bones': ['kiltB', 'kiltB2'], 'stiff': .16, 'grav': 6}, {'bones': ['dice1', 'dice2'], 'stiff': .07, 'grav': 6, 'wind': .3, 'hang': .85}, {'bones': ['tass1', 'tass2'], 'stiff': .07, 'grav': 6, 'wind': .8, 'hang': .8}],
         'tip': {'hand.L': [1.1, .47, .17], 'hand.R': [-1.1, .47, .17]}, 'mouth': [0, 2.2, .4, 'jaw'], 'cast': [-1.09, .55, .15, 'hand.R']})
     rng = np.random.default_rng(11)
 

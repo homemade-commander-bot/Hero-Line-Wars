@@ -22,9 +22,9 @@ def make():
     B = {
         'root': (None, (0, 0, 0)), 'hips': ('root', (0, .54, 0)), 'spine': ('hips', (0, .68, 0)), 'chest': ('spine', (0, .86, -.02)), 'neck': ('chest', (0, 1.10, .04)), 'head': ('neck', (0, 1.18, .08)), 'jaw': ('head', (0, 1.235, .15)),
         'clav*': ('chest', (.15, 1.06, 0)), 'armU*': ('clav*', (.385, 1.04, -.02)), 'armL*': ('armU*', (.60, .83, -.03)), 'hand*': ('armL*', (.745, .59, .06)),
-        'fing*': ('hand*', (.842, .525, .066)), 'index*': ('hand*', (.842, .525, .142)), 'thumb*': ('hand*', (.785, .585, .13)), 'hammer': ('hand.R', (-.775, .52, .10)),
+        'fing*': ('hand*', (.842, .525, .066)), 'fing2*': ('fing*', (.842, .5, .1)), 'thumb*': ('hand*', (.785, .585, .13)), 'hammer': ('hand.R', (-.775, .52, .10)),
         'legU*': ('hips', (.175, .52, 0)), 'legL*': ('legU*', (.225, .30, .035)), 'foot*': ('legL*', (.245, .11, -.02)),
-        'lid*': ('head', (.051, 1.3055, .255)), 'brow*': ('head', (.055, 1.364, .27)), 'loupe': ('head', (.115, 1.36, .2)),
+        'lid*': ('head', (.051, 1.3055, .255)), 'brow*': ('head', (.055, 1.364, .27)),
         'braidA*': ('jaw', (.12, .97, .305)), 'braidB*': ('braidA*', (.155, .82, .345)), 'braidC*': ('braidB*', (.185, .65, .355)),
         'cup': ('hips', (-.225, .50, -.285)), 'pour': ('hips', (-.213, .63, -.285)),
     }
@@ -54,7 +54,7 @@ def make():
     s = m.part('skin', h=.027, mat='skin', col=SKIN, k=.04, paint=flesh)
     s.capsule((0, 1.06, .0), (0, 1.2, .09), .135, .125, bone='neck'); s.capsule((.585, .85, -.03), (.738, .605, .052), .1, .074, bone='armL*', mirror=True); s.ellipsoid((.645, .765, -.002), (.106, .15, .108), rot=(-12, 0, 31), bone='armL.L')
     def soot(v): v.col[:] = fade(v.col, lin('#2a201c'), np.clip(nz(v, 13, 3) * 2 - 1.0, 0, .6) + .35 * np.clip((v.hx - .11) * 14, 0, 1))
-    Hand(m, 'L', (.745, .59, .06), 1.68, haft=((.775, .52, .10), (0, 0, 1), .038), morph={'fingers-diameter-incr': 1, 'old': .4}, skin='#a86c4d', nails='#8a6a54', paint=soot, cut=.6)
+    Hand(m, 'L', (.745, .59, .06), 1.68, haft=((.775, .52, .10), (0, 0, 1), .038), morph={'fingers-diameter-incr': 1, 'old': .4}, skin='#a86c4d', nails='#8a6a54', paint=soot, cut=.6, own={'fing.L': (2, 3, 4, 5), 'fing2.L': ((2, 3, 4, 5), 2), 'thumb.L': (1,)})
 
     # ---- linen shirt, sleeves rolled; wool breeches
     dU = np.array([.215, -.21, -.01])
