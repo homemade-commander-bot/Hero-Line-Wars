@@ -7,7 +7,7 @@ interface Entry { file: string; start: number; dur: number; gain: number; var?: 
 interface Layer { file: string; start: number; end: number; gain: number; lo?: number; hi?: number }
 interface Track { layers: Layer[]; bpm: number; once?: 1; from?: number }
 interface Manifest { sync: number; sounds: Record<string, Entry>; music: Record<string, Track> }
-export interface PlayOpts { x?: number; y?: number; gain?: number; rate?: number; delay?: number; bus?: string; stops?: string; push?: number }
+export interface PlayOpts { x?: number; y?: number; gain?: number; rate?: number; delay?: number; bus?: string; stops?: string; push?: number; /** never quieter than this share, however far away it is */ least?: number }
 export interface Handle { stop(fade?: number): void }
 export interface LoopHandle extends Handle { set(o: { x?: number; y?: number; gain?: number; rate?: number }): void }
 export type MusicState = 'menu' | 'battle' | 'clash' | 'siege' | 'victory' | 'defeat';
@@ -66,7 +66,7 @@ export class AudioBank {
   play(name: string, o: PlayOpts = {}): Handle {
     try {
       const c = this.ctx; if (!c || !this.man) return NOP; if (o.stops) for (const v of this.live) if (v.name === o.stops) this.kill(v, 0.08); const R = this.resolve(name); if (!R) return NOP; const [key, e, ar, ag] = R, F = this.buf.get(e.file); if (!F) return NOP;
-      const now = c.currentTime, pr = e.pr ?? 3, [fall, pan, distant] = this.place(o.x, o.y); let gain = e.gain * ag * (o.gain ?? 1) * fall; if (fall < 0.05 || gain < 0.0015) return NOP; const when = now + Math.max(0, o.delay ?? 0);
+      const now = c.currentTime, pr = e.pr ?? 3, [fell, pan, distant] = this.place(o.x, o.y), fall = Math.max(o.least ?? 0, fell); let gain = e.gain * ag * (o.gain ?? 1) * fall; if (fall < 0.05 || gain < 0.0015) return NOP; const when = now + Math.max(0, o.delay ?? 0);
       if (when - (this.last.get(key) ?? -9) < (e.cd ?? 0.05)) { this.dropped++; return NOP; } if (pr <= 3) { this.tokens = Math.min(9, this.tokens + (now - this.tokT) * 20); this.tokT = now; if (this.tokens < 1) { this.dropped++; return NOP; } this.tokens--; }
       this.live = this.live.filter(v => v.end > now); let same = 0, old: Live | null = null; for (const v of this.live) if (v.name === key) { same++; if (!old || v.t0 < old.t0) old = v; } if (same >= (e.max ?? 3)) { if (pr >= 5 && old) this.kill(old, 0.03); else { this.dropped++; return NOP; } }
       if (this.live.length >= MAXV) { const w = this.live.reduce((a, b) => (b.pr < a.pr || (b.pr === a.pr && b.end < a.end) ? b : a)); if (w.pr > pr) { this.dropped++; return NOP; } this.kill(w, 0.02); }

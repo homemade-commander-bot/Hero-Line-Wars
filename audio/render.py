@@ -18,10 +18,10 @@ from kit import HERE, SR, WORK, limit, loud
 from scipy.signal import resample_poly
 
 OUT = os.path.join(os.path.dirname(HERE), 'assets', 'audio'); CACHE = os.path.join(WORK, 'cache')
-SHELVES = ['sfx_hits', 'sfx_ui', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call']
+SHELVES = ['sfx_hits', 'sfx_ui', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call', 'sfx_sign']
 SYNC = .05          # seconds: every file starts with a click here, so the runtime can measure any decoder's delay
 GAP = .042          # silence between sprites
-RATE = {"sfx_hits": ("112k", 44100), "sfx": ("40k", 24000), "sfx_units": ("32k", 24000), "sfx_call": ("32k", 24000)}     # blows need their edge up to 16 kHz; nothing else in here has 1% of its energy above 11
+RATE = {"sfx_hits": ("112k", 44100), "sfx_sign": ("96k", 44100), "sfx": ("40k", 24000), "sfx_units": ("32k", 24000), "sfx_call": ("32k", 24000)}     # blows need their edge up to 16 kHz; nothing else in here has 1% of its energy above 11
 
 
 def recipes():
