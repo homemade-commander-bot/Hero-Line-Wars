@@ -324,8 +324,8 @@ const OF: Record<string, [string, string, Change][]> = {
     ['Rising Sap', 'Her spells bite another 25% deeper while it lasts.', { a: { spellAmp: 0.25 } }],
   ],
   gardenofteeth: [
-    ['Fourth Seed', 'The garden grows a fourth pair of jaws, and all of them bite an eighth harder.', { a: { count: 1 }, m: { dmg: 1.125 } }],
-    ['Overfed', 'The jaws bite nearly twice as hard and feed her twice as well.', { m: { dmg: 1.9, feed: 2 } }],
+    ['Fourth Seed', 'The garden grows a fourth pair of jaws, and all of them bite a little harder.', { a: { count: 1 }, m: { dmg: 1.125 } }],
+    ['Overfed', 'The jaws bite about half again as hard and feed her twice as well.', { m: { dmg: 1.9, feed: 2 } }],
   ],
 
   // -------------------------------------------------------------- Seraphine
