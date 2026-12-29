@@ -1,12 +1,12 @@
 # Changelog
 
-## [1.4.0] - 2026-12-28
+## [1.4.0] - 2026-12-29
 
 **Faces, hands and a fair fight**: all eleven champions are resculpted where people look first, abilities grow with the champion's own attribute and the game shows you how, and team battles are a battle from the first minutes.
 
 ### Champions
 - **New heads, eyes and hands for all eleven.** The old ones were assembled from simple shapes. The new ones have real anatomy: lids that close over the eye, cheekbones, ears, knuckles, nails, and faces with an age and a temper.
-- **Weapons are held, not carried along.** Fingers close round the grip, the hand turns with the haft and rolls round it, and it lets go when a move throws or catches the weapon. Checked in every move of every champion: no hand passes through a weapon, a body or the other arm any more.
+- **Weapons are held, not carried along.** Fingers close round the grip, the hand turns with the haft and rolls round it, and it lets go when a move throws or catches the weapon. Measured in every move of every champion: hands used to sink up to 20 cm into a body or an arm, now 4 at the most, and the haft always lies in the palm.
 - **Cloth, hair and chains know which way is down.** Sleeves hang from a raised arm, cloaks no longer turn inside out, and beards and plumes swing instead of standing up like horns.
 - **Korrigan is a real rat king now**, with a skull, fangs, amber eyes and two forged knives. Baldric's shield is smaller and clean, so you see the knight behind it. Maelis has long jointed hands for his orb, Seraphine a bell and a book that hang on her.
 - **The horde comes from the same workshop now.** Goblin, skeleton, wolf, imp, ogre, grave priest, banner wraith, frost revenant, harpy and golem are resculpted: eyes under a brow, single teeth, fingers closed round the haft, gear with edges. Their cards show the full sculpt; in battle they have no more triangles than before.
