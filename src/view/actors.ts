@@ -115,6 +115,7 @@ export class ActorSet {
     if (o.shadow !== false) { // the shadow is thrown by a much simpler twin that shares everything but the triangles. Only the sun's camera sees its layer
       const c = this.caster = new THREE.InstancedBufferGeometry(); for (const n in g.attributes) if (n !== 'aNrm' && n !== 'normal' && n !== 'aCol' && n !== 'iTint') c.setAttribute(n, g.attributes[n]); c.setIndex(this.cuts[this.cuts.length - 1]); c.instanceCount = 0; const s = this.cast = new THREE.Mesh(c, PLAIN); s.customDepthMaterial = dm; s.castShadow = true; s.frustumCulled = false; s.layers.set(LIVE); this.mesh.add(s); }
   }
+  /** the full sculpt, for a face that fills its picture */ finest() { this.geo.setIndex(this.cuts[0]); }
   /** as many triangles as the eye can tell apart. px = how tall the figure stands on the screen, fine = 1 for the full picture, less for a lighter one */
   detail(px: number, fine: number, last = px > 90 ? 1 : 0) { const want = 0.14 * px * px * fine, n = this.cuts.length - last; /* the simplest one is made for shadows: only for small figures far away */ let k = ActorSet.full || this.cuts.length < 2 ? 0 : 1; while (k + 1 < n && this.cuts[k + 1].count / 3 >= want) k++; if (this.geo.index !== this.cuts[k]) this.geo.setIndex(this.cuts[k]); }
   begin() { this.count = 0; }

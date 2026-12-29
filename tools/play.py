@@ -5,7 +5,7 @@
 from card import card
 import argparse, base64, fcntl, os, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright
-R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ap = argparse.ArgumentParser(); ap.add_argument('--size', default='1280x720'); ap.add_argument('--build', action='store_true'); ap.add_argument('--touch', action='store_true'); ap.add_argument('--port', type=int, default=4180); ap.add_argument('--hash', default=''); ap.add_argument('--low', action='store_true'); ap.add_argument('steps', nargs='+'); a = ap.parse_args(); W, H = map(int, a.size.split('x'))
+R = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); ap = argparse.ArgumentParser(); ap.add_argument('--size', default='1280x720'); ap.add_argument('--build', action='store_true'); ap.add_argument('--touch', action='store_true'); ap.add_argument('--quality'); ap.add_argument('--port', type=int, default=4180); ap.add_argument('--hash', default=''); ap.add_argument('--low', action='store_true'); ap.add_argument('steps', nargs='+'); a = ap.parse_args(); W, H = map(int, a.size.split('x'))
 if a.build:
     for c in (['node', 'tools/gen.mjs'], ['node', 'tools/pack-assets.mjs'], ['npx', 'vite', 'build', '--logLevel', 'error']): subprocess.check_call(c, cwd=R)
 try: urllib.request.urlopen(f'http://127.0.0.1:{a.port}/', timeout=2)
@@ -22,7 +22,7 @@ with sync_playwright() as p:
     b = p.chromium.connect_over_cdp('http://127.0.0.1:9333', timeout=60000); cx = b.contexts[0]; pg = card(cx.new_page()); log = []; pg.set_viewport_size({'width': W, 'height': H}); pg.set_default_timeout(240000)
     pg.on('console', lambda m: log.append(m.text) if m.type in ('error', 'warning') and 'GPU stall' not in m.text and 'AudioContext' not in m.text else None); pg.on('pageerror', lambda e: log.append('PAGEERROR ' + str(e) + ' ' + str(e.stack or '')[:400]))
     pg.add_init_script("window.__now=1000;window.__q=[];window.requestAnimationFrame=f=>{window.__q.push(f);return window.__q.length};window.__step=(n,dt)=>{for(let i=0;i<n;i++){window.__now+=dt;const q=window.__q;window.__q=[];for(const f of q)f(window.__now)}}")
-    if a.low: pg.add_init_script("try{localStorage.setItem('hlw1',JSON.stringify({quality:'low'}))}catch(e){}")
+    if a.low or a.quality: pg.add_init_script("try{localStorage.setItem('hlw1',JSON.stringify({quality:'%s'}))}catch(e){}" % (a.quality or 'low'))
     t0 = time.time()
     try:
         pg.goto(f'http://127.0.0.1:{a.port}/{a.hash}')
