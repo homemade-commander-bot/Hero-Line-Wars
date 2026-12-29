@@ -17,15 +17,16 @@ import { Beat, GpuTimer, Pace } from './view/pace';
 import { cardName, drawnBySoftware, lookAgain, modest } from './view/soft';
 import { PAUSABLE, type Host, type MatchOpts, type Settings, type Ui } from './ui/host';
 import { AudioBank } from './audio/bank';
-import { blowSounds, soundsFor } from './audio/map';
+import { blowSounds, heard, soundsFor } from './audio/map';
 import { blowsOf } from './feel';
 import { Lesson, LESSON_FOE } from './lesson';
 import { frame as shell } from './shell';
+import { SKY_IDS, type SkyId } from './data/skies';
 import { darkHtml } from './ui/wake';
 import { version } from '../package.json';
 import { BARKS } from './data/barks/registry.gen';
 
-const DEF: Settings = { quality: 'auto', controls: 'moba', master: 0.8, music: 0.55, sfx: 0.85, shake: 1, numbers: true, speed: 1, barks: true, camera: 'follow', pan: 0.5, zoom: 32, fps: 60 };
+const DEF: Settings = { quality: 'auto', controls: 'moba', master: 0.8, music: 0.55, sfx: 0.85, shake: 1, numbers: true, speed: 1, barks: true, camera: 'follow', pan: 0.5, zoom: 32, fps: 60, sky: 'any' };
 const settings: Settings = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem('hlw1') ?? '{}') }; } catch { return { ...DEF }; } })();
 const $ = (id: string) => document.getElementById(id)!;
 const canvas = $('gl') as HTMLCanvasElement, over = $('over') as HTMLCanvasElement;
@@ -34,7 +35,7 @@ type Phase = 'boot' | 'menu' | 'select' | 'match' | 'over';
 let pack: Pack, view: GameView, ui: Ui, audio: AudioBank, input: Input, voice: Voice, portrait: Portrait, thumbs: Thumbs, icons: { img: ImageBitmap | HTMLImageElement; map: Record<string, number>; n: number; s: number } | null = null;
 let g: GameState | null = null, me = -1, phase: Phase = 'boot', paused = false, acc = 0, last = 0, opts: MatchOpts | null = null, speed = 1, overAt = 0, watchId = -1; const rnd = Math.random;
 let lesson: Lesson | null = null; // the first battle, while it is on
-let show: { h: HeroV; id: string; load: string[]; idle: number } | null = null, slow = 1;
+let show: { h: HeroV; id: string; load: string[]; idle: number } | null = null, slow = 1, sky: SkyId = 'gold';
 const human = (): PlayerState | null => (g && me >= 0 ? E.allPlayers(g).find(p => p.id === me) ?? null : null);
 
 // ------------------------------------------------------------------ the picture: built once, and rebuilt from the running match if the browser ever loses it
@@ -47,6 +48,7 @@ const gpu = cardName;
 function raise(cv: HTMLCanvasElement) {
   const v = new GameView(cv, over, models, tier); cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (view === v) relight('the browser dropped the graphics context'); });
   for (const n in models) if (!HERO_BY_ID[n]) v.bank.crowd(n); portrait = new Portrait(v.stage); if (thumbs) thumbs.move(v.stage); else thumbs = new Thumbs(v.stage, models); v.numbers = settings.numbers; v.onSfx = (n, at, gain) => { if (phase !== 'menu') audio.play(n, at ? { x: at[0] * 26 + 800, y: at[2] * 26 + 640, gain } : { gain }); };
+  v.world.setSky(sky); v.world.onThunder = (delay, gain) => { if (phase === 'match' || phase === 'over') audio.play('sky.thunder', { delay, gain }); };
   if (auto.kind !== ladder()) auto.reset(ladder()); view = v; card = new GpuTimer(v.stage.r.getContext() as WebGL2RenderingContext); tune(v); lit = false; asked = 0; if (voice) voice.view = v; if (input) input.c.view = v; rw = 0; resize(); v.stage.warm();
 }
 /** put the running game back on a fresh picture */
@@ -72,8 +74,11 @@ function watch(dt: number) {
 const face = (id: string) => { portrait.hero(id, view.bank.data[id] ?? view.bank.data.gorvana, HERO_BY_ID[id].palette.glow); portrait.dead = false; };
 
 // ------------------------------------------------------------------ matches
+/** another sky for the next battle: the one you chose, or any but the last. The very first battle has the golden evening */
+function roll() { let was = ''; try { was = localStorage.getItem('hlw1.sky') ?? ''; } catch { /* private mode */ } const pool = SKY_IDS.filter(s => s !== was); hang(settings.sky !== 'any' && SKY_IDS.includes(settings.sky) ? settings.sky : was ? pool[Math.floor(rnd() * pool.length)] : 'gold'); try { localStorage.setItem('hlw1.sky', sky); } catch { /* private mode */ } }
+function hang(id: SkyId) { sky = heard.sky = id; view.world.setSky(id); }
 function newMatch(o: MatchOpts) {
-  opts = o; let ids = E.randomHeroes(rnd, o.teamSize * 2); if (o.heroId) { ids = ids.filter(i => i !== o.heroId); ids.unshift(o.heroId); ids.length = o.teamSize * 2; } const first = o.mode === 'lesson'; if (first) ids[1] = LESSON_FOE; const loads = ids.map((id, i) => (first ? HERO_BY_ID[id].slots.map(s => s[0].id) : i === 0 && o.heroId && o.loadout.length ? o.loadout : E.randomLoadout(id, rnd)));
+  if (o.mode === 'lesson') hang('gold'); opts = o; let ids = E.randomHeroes(rnd, o.teamSize * 2); if (o.heroId) { ids = ids.filter(i => i !== o.heroId); ids.unshift(o.heroId); ids.length = o.teamSize * 2; } const first = o.mode === 'lesson'; if (first) ids[1] = LESSON_FOE; const loads = ids.map((id, i) => (first ? HERO_BY_ID[id].slots.map(s => s[0].id) : i === 0 && o.heroId && o.loadout.length ? o.loadout : E.randomLoadout(id, rnd)));
   show = null; ActorSet.full = false; view.extra = []; const spec = o.mode === 'spectate'; g = E.newGame({ teamSize: o.teamSize, heroIds: ids, loadouts: loads, humanPlayer: spec ? -1 : 0, difficulty: spec ? [o.difficulty, o.difficulty] : o.difficulty }); me = spec ? -1 : 0; watchId = -1; view.start(g, me, 0); view.cam.want = settings.zoom; view.cam.pitch = 56 * Math.PI / 180; view.cam.yaw = 0; view.bars = view.numbers = true; view.numbers = settings.numbers; phase = 'match'; loose = wasDead = false; view.face = me >= 0 ? thumbs.get(ids[0], 'bust') : null; view.hint = 'Space'; if (settings.camera === 'free') view.home(false, 1.5); paused = false; acc = 0; overAt = 0; speed = first ? 1 : settings.speed; lesson = first ? new Lesson(g, E.allPlayers(g)[0], { panel: () => ui.panel(), peeking: () => view.cam.mode === 'peek' }) : null; ui.hud(g, me); if (me >= 0) { face(ids[0]); voice.on = settings.barks && !first; if (!first) voice.opening(g, me); } view.stage.warm(); audio.setMusic('battle', 0.15);
 }
 function attract() { // a live AI battle behind the menu
@@ -154,7 +159,7 @@ const host: Host = {
   frame: shell,
   graphics: () => ({ soft, line: `${soft ? 'Light' : ['Low', 'Medium', 'High'][tier]}, ${view.stage.w} x ${view.stage.h}, ${soft ? 'your processor (no graphics card at work)' : gpu().replace(/^ANGLE \(|\)$/g, '').replace(/ (Direct3D|vs_|\().*/, '')}`, report: [`Hero Line Wars ${version}${shell.app ? ' for Windows' : ''}, picture ${settings.quality}/${tier}, ${view.stage.w}x${view.stage.h} of ${innerWidth}x${innerHeight} at ${devicePixelRatio}`, `${auto.ms.toFixed(1)} ms from frame to frame, page ${auto.work.toFixed(1)}, card ${card.ms < 0 ? 'unknown' : card.ms.toFixed(1)}, sharpness ${Math.round(view.renderScale * 100)}%, ${view.stage.samples || 'no'} samples`, gpu(), navigator.userAgent, ...gfxLog].join('\n'), faults: gfxLog.length }),
   lesson: () => lesson?.task ?? null, skip() { if (g && phase === 'match' && lesson?.skip()) { g.over = true; g.winner = 0; handle([{ t: 'win', team: 0 }]); } },
-  start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; lesson = null; paused = false; audio.duck(false); phase = 'menu'; attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); newMatch(opts); } },
+  start(o) { view.end(); if (auto.heavy > 1 && tier > 0 && settings.quality === 'auto') { simpler(); newMatch(o); relight(''); return; } newMatch(o); }, quitToMenu() { view.end(); show = null; lesson = null; paused = false; audio.duck(false); phase = 'menu'; roll(); attract(); }, concede() { if (g && phase === 'match') { g.over = true; g.winner = 1; handle([{ t: 'win', team: 1 }]); } }, rematch() { if (opts) { view.end(); roll(); newMatch(opts); } }, sky() { roll(); },
   pause(on) { paused = on && host.canPause(); audio.duck(paused); if (!paused && nap) { clearTimeout(nap); again(); } }, isPaused: () => paused, canPause: () => phase === 'match' && !!opts && PAUSABLE[opts.mode],
   send: (id, n) => orders(p => { for (let i = 0; i < n; i++) if (!E.trySend(g!, p, id)) break; }, undefined), buyItem: id => orders(p => E.tryBuyItem(g!, p, id), false), sellItem: s => orders(p => E.trySellItem(g!, p, s), false), useItem: s => orders(p => { p.input.useItem[s] = true; }, undefined), council: k => orders(p => (E as any).tryCouncil(g!, p, k), false), upgradeKeep: () => orders(p => E.tryUpgradeKeep(g!, p), false), repair: () => orders(p => E.tryRepair(g!, p), false), rankUp: s => orders(p => E.allocSkill(g!, p, s), false), takeBoon: i => orders(p => E.takeBoon(g!, p, i), false), cast: s => orders(p => { p.input.cast[s] = true; }, undefined), recall: () => orders(p => { p.input.recall = true; }, undefined),
   peek(on) { if (phase === 'match' && me >= 0) view.peek(on); }, watch(p) { watchId = p; loose = false; },
@@ -177,7 +182,7 @@ async function boot() {
   ui.loading(0.84, 'Waking the champions'); await new Promise(r => setTimeout(r, 30)); const files: Record<string, ArrayBuffer> = {}; for (const k in pack) if (k.startsWith('models/')) files[k.slice(7)] = pack[k]; const data = await Bank.decode(files); models = data; soft = drawnBySoftware(); try { const k = JSON.parse(localStorage.getItem('hlw1.card') ?? 'null'); if (k?.v === FIT && k.gpu === cardName()) known = k; } catch { /* private mode */ } tier = tierOf(settings.quality); raise(canvas);
   voice = new Voice(view, s => { portrait.talk = Math.min(3, 0.4 + s.length * 0.05); }); voice.on = settings.barks;
   input = new Input(document.body, { view, ui, settings, player: human, game: () => g, send: host.send, useActive: () => { const p = human(); if (!p) return; const i = p.hero.items.findIndex(it => it && (E as any).itemHasActive?.(it.defId)); if (i >= 0) p.input.useItem[i] = true; }, togglePeek: on => host.peek(on), lock: () => host.camera(), roam: on => { if (me < 0 && (!on || watchId < 0)) loose = on; }, zoomed: () => { clearTimeout(zoomT); zoomT = window.setTimeout(() => host.saveSettings(), 400); }, active: () => phase === 'match' && !paused }); const wake = () => audio.init(async p => pack['audio/' + p]).then(() => audio.volumes(settings)).catch(() => {}); addEventListener('pointerdown', wake, { once: true }); addEventListener('keydown', wake, { once: true });
-  ui.loading(0.93, 'Lighting the braziers'); await new Promise(r => setTimeout(r, 30)); phase = 'menu'; attract(); fit(); ui.loading(1, 'To battle'); await ui.ready(); running = true; last = performance.now(); requestAnimationFrame(frame); /* not before: nobody sees a battle behind the loading screen, and a slow PC has its hands full */
+  ui.loading(0.93, 'Lighting the braziers'); await new Promise(r => setTimeout(r, 30)); phase = 'menu'; roll(); attract(); fit(); ui.loading(1, 'To battle'); await ui.ready(); running = true; last = performance.now(); requestAnimationFrame(frame); /* not before: nobody sees a battle behind the loading screen, and a slow PC has its hands full */
 }
 boot().catch(e => { console.error(e); const d = $('fatal'); d.style.display = 'grid'; if (/webgl/i.test(String(e))) d.innerHTML = darkHtml(shell.app); else d.textContent = 'The gates would not open: ' + e; });
 void BARKS; void HEROES;

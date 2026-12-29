@@ -10,7 +10,7 @@ export interface Cue { name: string; x?: number; y?: number; gain?: number; rate
 export interface Ctx { player: number; team: TeamId; game?: GameState | null }
 
 /** the match being heard: set by soundsFor, read by the scene watcher and the footsteps */
-export const heard: { game: GameState | null; player: number; team: TeamId; hero: string } = { game: null, player: -1, team: 0, hero: '' };
+export const heard: { game: GameState | null; player: number; team: TeamId; hero: string; sky: string } = { game: null, player: -1, team: 0, hero: '', sky: 'gold' };
 
 // seconds from the start of a swing sound to the blow. The air is loudest a moment earlier: that small gap is what makes the blow stand out. Ranged champions make their sound at the release
 const LEAD: Record<string, number> = { baldric: 0.2, gorvana: 0.22, thrainn: 0.26, joruun: 0.22, tarvek: 0.19, vyrel: 0.11, korrigan: 0.09, morrigan: 0.1 };
@@ -104,5 +104,6 @@ export const ALL_SOUNDS: string[] = [
   ...'imp.fuse ogre.smash ogre.smash.hit priest.heal banner.rally necro.raise siege.ram siege.ram.hit wyvern.spit wyvern.spit.hit avatar.slam avatar.slam.hit avatar.roar titan.slam titan.slam.hit titan.roar titan.charge titan.charge.hit titan.bite grub.squeak grub.coins grub.die'.split(' ').map(a => 'u.' + a),
   ...['ballista', 'splinter', 'tempest', 'flame', 'citadel'].map(k => 'tower.' + k), 'tower.ballista.hit', 'tower.splinter.hit', 'tower.citadel.hit', 'tower.burst', 'tower.fall', ...new Set(Object.values(PROC).map(p => 'proc.' + p)), ...['flesh', 'bone', 'armour', 'stone', 'wood', 'ghost'].map(m => 'mat.' + m), 'crit', 'kill.s', 'kill.m', 'kill.l', 'boom', 'let', 'let.go', 'step.light', 'step.medium', 'step.heavy',
   ...'drum drum.tick horn.ours horn.theirs horde.march gate castle.hit castle.crit castle.shot castle.repair keep.up volley telegraph telegraph.hit clash.call clash.start clash.ko clash.win clash.lose siege.warn siege.slain siege.breach twilight underdog respawn herodeath mastery relic.spawn relic.bounty relic.haste relic.power recall.start recall.done recall.cancel multi.1 multi.2 multi.3'.split(' '),
+  'sky.rain', 'sky.wind', 'sky.night', 'sky.thunder',
   ...'hover click tab open close deny buy sell send council forge masterwork skill level gold income ready'.split(' ').map(n => 'ui.' + n),
 ];

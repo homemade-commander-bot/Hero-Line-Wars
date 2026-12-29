@@ -6,6 +6,9 @@ import type { AudioBank, LoopHandle } from './bank';
 interface Want { key: string; name: string; x: number; y: number; gain: number; rate: number; end?: string }
 const AURA = new Set(['emberhide', 'lifebloom', 'chargedhide', 'colossus']), END = new Set(['wyrmfire', 'tempest', 'thousandteeth', 'twinfang', 'colossus']), HEAVY = new Set(['ogre', 'golem', 'siege', 'avatar']), FLY = new Set(['harpy', 'wyvern', 'wisp', 'titan']);
 
+/** the weather, wherever you stand */
+const SKY: Record<string, [string, number][]> = { storm: [['sky.rain', 1], ['sky.wind', 0.55]], snow: [['sky.wind', 1]], moon: [['sky.night', 1]] };
+
 export class Scene {
   private on = new Map<string, { h: LoopHandle | null; w: Want }>(); private shots = new Map<number, number>(); private lastT = -1; private still = 0;
   constructor(private bank: AudioBank) {}
@@ -18,6 +21,7 @@ export class Scene {
     for (const t of g.teams) for (const p of t.players) { const h = p.hero; if (h.dead) continue; for (const b of h.buffs) if (AURA.has(b.id)) add('b' + p.id + b.id, b.id === 'colossus' ? '' : b.id + '.loop', h.pos.x, h.pos.y, 1, 1, END.has(b.id) ? b.id + '.end' : undefined); }
     for (const q of g.projectiles) if (q.ab === 'twinfang') { add('p' + q.player, 'twinfang.loop', q.pos.x, q.pos.y, 1, 1, 'twinfang.end'); break; }
     for (const w of g.towers) { if (w.kind === 'frost' || w.kind === 'tar') { if (d(w.pos.x, w.pos.y) < 520) add('t' + w.id, `tower.${w.kind}.loop`, w.pos.x, w.pos.y); } else if (w.shotAt !== undefined) { const p = this.shots.get(w.id); if (p !== undefined && w.shotAt > p && g.t - w.shotAt < 0.4 && w.kind !== 'tempest') this.bank.play('tower.' + w.kind, { x: w.pos.x, y: w.pos.y }); this.shots.set(w.id, w.shotAt); } }
+    for (const [n, k] of SKY[heard.sky] ?? []) add(n, n, lx, ly, k);
     this.horde(g, d, add); const me = g.teams.flatMap(t => t.players).find(p => p.id === heard.player)?.hero;
     if (me && !me.dead && !g.over && me.hp > 0 && me.hp < (me.d?.maxHp ?? 1) * 0.27) { const f = 1 - me.hp / (me.d.maxHp * 0.27); add('heart', 'heart', lx, ly, 0.55 + 0.6 * f, 1 + 0.3 * f); }
     W.sort((a, b) => d(a.x, a.y) - d(b.x, b.y)); const keep = new Set<string>(); for (const w of W.slice(0, 14)) { keep.add(w.key); const o = this.on.get(w.key); if (o) { o.w = w; o.h?.set(w); } else this.on.set(w.key, { h: w.name ? this.bank.loop(w.name, w) : null, w }); }
