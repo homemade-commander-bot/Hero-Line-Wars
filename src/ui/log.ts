@@ -12,7 +12,7 @@ export class Chronicle {
     for (const e of evs) switch (e.t) {
       case 'drum': this.sample(g); break;
       case 'multikill': if (e.count > this.horde.n) this.horde = { n: e.count, p: e.player, t: g.t }; break;
-      case 'march': { const v = worth(e.ids); if (v > this.band.v) this.band = { v, ids: e.ids, team: (1 - e.lane) as TeamId, t: g.t }; this.flush(e.lane); this.wave[e.lane] = { dmg: 0, n: e.ids.length, t: g.t }; break; }
+      case 'march': { if (e.levy) break; const v = worth(e.ids); if (v > this.band.v) this.band = { v, ids: e.ids, team: (1 - e.lane) as TeamId, t: g.t }; this.flush(e.lane); this.wave[e.lane] = { dmg: 0, n: e.ids.length, t: g.t }; break; }
       case 'castleHit': this.wave[e.team].dmg += e.amount; break;
       case 'clashEnd': if (e.winner >= 0) this.clash[e.winner as TeamId]++; break;
       case 'bossSlain': this.slain.push({ team: e.team, t: g.t }); break;

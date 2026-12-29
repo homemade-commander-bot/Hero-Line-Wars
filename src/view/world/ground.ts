@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { drawnBySoftware } from '../soft';
 import { passMat, runPass, target } from './bake';
-import { env, plain, surface } from './env';
+import { env, plain, SNOW, surface } from './env';
 import { LANE_CX, LANE_W, LANE_Z0, LANE_Z1, type LaneTex } from './lanebake';
 
 export class Ground {
@@ -11,11 +11,12 @@ export class Ground {
     const cx = LANE_CX[lane]; this.u = { uG0: { value: tex.albedo }, uG1: { value: tex.normal }, uLM: { value: light }, uOrg: { value: new THREE.Vector4(cx - LANE_W / 2, LANE_Z0, 1 / LANE_W, 1 / (LANE_Z1 - LANE_Z0)) }, uDetail: env.uDetail, uCharge: { value: new THREE.Vector4(0, 0, 0, 0) }, uGateCol: { value: new THREE.Color(1, 0.2, 0.1) } };
     const w = 9.45, g = new THREE.PlaneGeometry(w * 2, LANE_Z1 - LANE_Z0 - 0.4, 1, 1); g.rotateX(-Math.PI / 2); g.translate(cx, 0, (LANE_Z0 + LANE_Z1) / 2);
     this.mesh = new THREE.Mesh(g, surface('ground' + (water ? 'W' : ''), this.u, {
-      fragHead: /* glsl */`uniform sampler2D uG0,uG1,uLM; uniform vec4 uOrg,uCharge; uniform vec3 uGateCol; uniform highp sampler2DArray uDetail; vec4 g1; vec4 lm; vec4 dt; float wat;`,
-      color: /* glsl */`vec2 guv=(vW.xz-uOrg.xy)*uOrg.zw; vec4 g0=texture2D(uG0,guv); g1=texture2D(uG1,guv); lm=texture2D(uLM,guv); dt=texture(uDetail,vec3(vW.xz*.62,7.)); vec4 d2=texture(uDetail,vec3(vW.zx*1.9+.3,0.)); wat=smoothstep(.72,.96,g1.a);
-        vec3 base=g0.rgb*g0.rgb; base*=mix(1.,.80+dt.r*.22+d2.r*.18,1.-wat); diffuseColor.rgb=base*(.30+.70*lm.a);`,
-      rough: 'float roughnessFactor=clamp(g1.b+(.5-dt.r)*.12*(1.-wat),.04,1.);',
-      normal: /* glsl */`{ vec2 n=(g1.rg*2.-1.); n+=((dt.gb*2.-1.)*.16+(d2.gb*2.-1.)*.14)*(1.-wat);${water ? ' if(wat>.01){ vec2 q=vW.xz*.35; vec2 rp=texture2D(uNoise,q+uTime*vec2(.013,.02)).rg+texture2D(uNoise,q*1.7-uTime*vec2(.02,.011)).gr-1.; n=mix(n,rp*.10,wat); }' : ''} vec3 wn=normalize(vec3(n.x,1.,n.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`,
+      fragHead: /* glsl */`uniform sampler2D uG0,uG1,uLM; uniform vec4 uOrg,uCharge; uniform vec3 uGateCol; uniform highp sampler2DArray uDetail; vec4 g1; vec4 lm; vec4 dt; float wat; float sn;`,
+      color: /* glsl */`vec2 guv=(vW.xz-uOrg.xy)*uOrg.zw; vec4 g0=texture2D(uG0,guv); g1=texture2D(uG1,guv); lm=texture2D(uLM,guv); dt=texture(uDetail,vec3(vW.xz*.62,7.)); vec4 d2=texture(uDetail,vec3(vW.zx*1.9+.3,0.)); wat=smoothstep(.72-.2*uWet,.96-.24*uWet,g1.a); sn=0.;
+        vec3 base=g0.rgb*g0.rgb; base*=mix(1.,.80+dt.r*.22+d2.r*.18,1.-wat); base*=1.-.34*uWet*(1.-wat);
+        if(uSnow>.01){ float e=abs(guv.x-.5)*2.,n=texture2D(uNoise,vW.xz*.052).r*.6+texture2D(uNoise,vW.xz*.27+.4).g*.4; sn=uSnow*smoothstep(.66-.40*e,.74-.34*e,n+(g1.a-.5)*.10)*(1.-wat)*(1.-clamp(lm.r*1.9+lm.g+lm.b,0.,1.)); base=mix(base,${SNOW}*(.80+.34*dt.r),sn); } /* trodden bare in the middle, deep along the walls, thawed where the torches stand */ diffuseColor.rgb=base*(.30+.70*lm.a);`,
+      rough: 'float roughnessFactor=clamp(mix(g1.b+(.5-dt.r)*.12*(1.-wat),.82,sn)*(1.-.5*uWet*(1.-sn)),.04,1.);',
+      normal: /* glsl */`{ vec2 n=(g1.rg*2.-1.); n+=((dt.gb*2.-1.)*.16+(d2.gb*2.-1.)*.14)*(1.-wat);${water ? ' if(wat>.01){ vec2 q=vW.xz*.35; vec2 rp=texture2D(uNoise,q+uTime*vec2(.013,.02)).rg+texture2D(uNoise,q*1.7-uTime*vec2(.02,.011)).gr-1.; n=mix(n,rp*.10,wat); }' : ''} n*=1.-.66*sn; vec3 wn=normalize(vec3(n.x,1.,n.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`,
       ao: /* glsl */`{ float ao=g0.a*lm.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=mix(ao*ao,1.,wat*.8); reflectedLight.directDiffuse*=mix(.55,1.,smoothstep(.1,.8,g0.a)); reflectedLight.directSpecular*=mix(.5,1.,wat);
         vec3 fire=vec3(1.,.46,.14)*lm.r*2.6*uFlick.x*uTorch + vec3(.16,.75,.80)*lm.g*1.5*uFlick.y + uGateCol*lm.b*(1.1+uCharge.x*2.2+uCharge.y*9.);
         float lx=max(abs(vW.x)-8.8,0.); fire+=uLavaCol*exp(-lx*.62)*.55*uLavaI*(.8+.2*uFlick.z); reflectedLight.indirectDiffuse+=base*fire*mix(.5,1.,g0.a); }`,
@@ -31,7 +32,7 @@ export class PlainGround {
     const cx = LANE_CX[lane], w = 9.45, L = LANE_Z1 - LANE_Z0 - 0.4, nx = 24, nz = 80, g = new THREE.PlaneGeometry(w * 2, L, nx, nz); g.rotateX(-Math.PI / 2); g.translate(cx, 0, (LANE_Z0 + LANE_Z1) / 2); const P = g.attributes.position, F = new Float32Array(P.count * 3), t: [number, number, number] = [0, 0, 0]; for (let i = 0; i < P.count; i++) { light.at(P.getX(i), P.getZ(i), t); F.set(t, i * 3); } g.setAttribute('aF', new THREE.BufferAttribute(F, 3));
     this.mesh = new THREE.Mesh(g, plain('ground', { ...this.u, uOrg: { value: new THREE.Vector4(cx - LANE_W / 2, LANE_Z0, 1 / LANE_W, 1 / (LANE_Z1 - LANE_Z0)) } }, /* glsl */`attribute vec3 aF; uniform vec4 uOrg,uCharge; uniform vec3 uGateCol; varying vec2 v; varying vec3 f;
       void main(){ v=(position.xz-uOrg.xy)*uOrg.zw; f=vec3(1.,.46,.14)*aF.r*2.6*uFlick.x*uTorch+vec3(.16,.75,.80)*aF.g*1.5*uFlick.y+uGateCol*aF.b*(1.1+uCharge.x*2.2+uCharge.y*9.)+uLavaCol*exp(-max(abs(position.x)-8.8,0.)*.62)*.5*uLavaI+uSkyC*1.05+lampAt(position,vec3(0.,1.,0.)); gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`,
-      'uniform sampler2D uG; uniform vec3 uSunC; varying vec2 v; varying vec3 f; void main(){ vec4 g=texture2D(uG,v); gl_FragColor=vec4(g.rgb*g.rgb*(uSunC*(g.a*1.68)+f),1.); }')); this.mesh.matrixAutoUpdate = false; this.mesh.name = 'lane' + lane;
+      `uniform sampler2D uG,uNoise; uniform vec3 uSunC; uniform float uSnow,uWet; varying vec2 v; varying vec3 f; void main(){ vec4 g=texture2D(uG,v); vec3 b=g.rgb*g.rgb*(1.-.3*uWet); if(uSnow>.01){ float e=abs(v.x-.5)*2.,n=texture2D(uNoise,v*vec2(1.05,2.3)).r*.6+texture2D(uNoise,v*vec2(5.4,11.9)+.4).g*.4; b=mix(b,${SNOW}*.66,uSnow*smoothstep(.66-.40*e,.76-.34*e,n)*(1.-clamp((f.r-f.b)*.55,0.,1.))); } gl_FragColor=vec4(b*(uSunC*(g.a*1.68)+f),1.); }`)); this.mesh.matrixAutoUpdate = false; this.mesh.name = 'lane' + lane;
   }
   /** once everything stands: the scenery is laid flat along the rays of this lane's sun, and whatever it covers lies in shadow */
   settle(r: THREE.WebGLRenderer, casters: THREE.Mesh[], leaf: THREE.Texture | null, d: THREE.Vector3) {

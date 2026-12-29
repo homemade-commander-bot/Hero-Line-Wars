@@ -11,14 +11,17 @@ export const env = {
   uLavaCol: { value: new THREE.Color(1.0, 0.33, 0.07) }, uLavaI: { value: 1 },
   uTorch: { value: 1 }, uFlick: { value: new THREE.Vector4(1, 1, 1, 1) },
   uClash: { value: 0 }, uNight: { value: 0 },
+  uSnow: { value: 0 }, uWet: { value: 0 }, uFair: { value: 1 },       // what the weather leaves on the ground, and whether petals fly at all
 };
+/** fresh snow in shade and sun, linear */
+export const SNOW = 'vec3(.47,.53,.63)';
 export type U = Record<string, { value: any }>;
 /** 0 = light picture, 1 = medium, 2 = full. Set before the world is built */
 export const grade = { q: 2 as 0 | 1 | 2 };
 
 /** cloud shadows and mist used by every world surface */
 export const ENV_FRAG = /* glsl */`
-uniform sampler2D uNoise; uniform float uTime,uLavaI,uClash,uNight,uTorch; uniform vec4 uCloud,uFlick; uniform vec3 uMist[2]; uniform vec3 uLavaCol; uniform vec3 uRim; ${LAMP_PARS}
+uniform sampler2D uNoise; uniform float uTime,uLavaI,uClash,uNight,uTorch,uSnow,uWet; uniform vec4 uCloud,uFlick; uniform vec3 uMist[2]; uniform vec3 uLavaCol; uniform vec3 uRim; ${LAMP_PARS}
 float cloudAt(vec3 w){ vec2 q=(w.xz+w.y*vec2(.4,-.4))*uCloud.w+uCloud.xy; float c=texture2D(uNoise,q).r*.7+texture2D(uNoise,q*2.3+.37).r*.3; return 1.-uCloud.z*smoothstep(.46,.66,c); }
 vec3 mistCol(float x){ return mix(uMist[0],uMist[1],smoothstep(-7.,7.,x)); }
 // everything below the lanes sinks into mist; over the chasm it glows instead
@@ -28,9 +31,9 @@ vec3 deep(vec3 c,vec3 w){ float d=max(-w.y-.6,0.); float ch=1.-smoothstep(9.5,13
 export const LIGHTS = THREE.ShaderChunk.lights_fragment_begin.replace(/(vDirectionalShadowCoord\[ i \] \) : 1\.0;\s*#endif)/, '$1\n directLight.color*=hCloud;') + LAMP_LOOP;
 if (!LIGHTS.includes('hCloud')) console.warn('world: cloud shadow patch did not apply');
 
-const FRAME = () => ({ uTime: env.uTime, uNoise: env.uNoise, uCloud: env.uCloud, uMist: env.uMist, uLavaCol: env.uLavaCol, uLavaI: env.uLavaI, uTorch: env.uTorch, uFlick: env.uFlick, uClash: env.uClash, uNight: env.uNight, uRim: shared.uRim });
+const FRAME = () => ({ uTime: env.uTime, uNoise: env.uNoise, uCloud: env.uCloud, uMist: env.uMist, uLavaCol: env.uLavaCol, uLavaI: env.uLavaI, uTorch: env.uTorch, uFlick: env.uFlick, uClash: env.uClash, uNight: env.uNight, uSnow: env.uSnow, uWet: env.uWet, uRim: shared.uRim });
 /** mist below the lanes, worked out per corner */
-export const DEEP = /* glsl */`uniform vec3 uMist[2]; uniform vec3 uLavaCol; uniform float uTime,uLavaI,uTorch,uClash; uniform vec4 uFlick;
+export const DEEP = /* glsl */`uniform vec3 uMist[2]; uniform vec3 uLavaCol; uniform float uTime,uLavaI,uTorch,uClash,uSnow,uWet; uniform vec4 uFlick;
 vec3 deep(vec3 c,vec3 w){ float d=max(-w.y-.6,0.); float ch=1.-smoothstep(9.5,13.,abs(w.x)); float k=1.-exp(-pow(d*mix(.135,.05,ch),1.5)); return mix(c,mix(mix(uMist[0],uMist[1],smoothstep(-7.,7.,w.x)),uLavaCol*.16*uLavaI,ch),k); }`;
 /** a surface of the light picture: vert ends with the finished colour, frag only has to put it down */
 export function plain(key: string, u: U, vert: string, frag: string, o: THREE.ShaderMaterialParameters = {}) { const m = new THREE.ShaderMaterial({ uniforms: { ...u, ...FRAME(), ...day }, vertexShader: DAY + '\n' + DEEP + '\n' + vert, fragmentShader: frag, ...o }); m.name = 'plain-' + key; return m; }

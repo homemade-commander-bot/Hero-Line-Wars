@@ -19,7 +19,7 @@ export interface Host {
   pause(on: boolean): void; isPaused(): boolean; canPause(): boolean; lesson(): Task | null; skip(): void;   // canPause = this match is yours alone, see PAUSABLE
   // orders for the human player (all return true on success; denials arrive as 'deny' events)
   send(defId: string, n: number): void; buyItem(id: string): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
-  council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; cast(slot: number): void; recall(): void;
+  council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; takeBoon(i: number): boolean; cast(slot: number): void; recall(): void;
   peek(on: boolean): void;                                   // look at the enemy lane
   watch(player: number): void;                               // spectator: follow a commander, -1 = free camera
   // pictures
