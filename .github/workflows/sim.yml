@@ -1,0 +1,42 @@
+name: Balance
+
+# Thousands of simulated matches on many machines at once. Push a branch called sim-<anything>; the matches are listed in tools/sim-jobs.json,
+# one entry per machine: arguments for `npm run sim`. Every machine plays its entry four times with different seeds and prints one JSON line per run.
+on:
+  push:
+    branches: ['sim-*']
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      jobs: ${{ steps.read.outputs.jobs }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: read
+        run: echo "jobs=$(jq -c 'keys' tools/sim-jobs.json)" >> "$GITHUB_OUTPUT"
+  play:
+    needs: list
+    strategy:
+      fail-fast: false
+      matrix:
+        job: ${{ fromJson(needs.list.outputs.jobs) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm rebuild esbuild
+      - env:
+          JOB: ${{ matrix.job }}
+        run: |
+          args=$(jq -r --arg k "$JOB" '.[$k]' tools/sim-jobs.json)
+          for i in 1 2 3 4; do npx tsx src/sim.ts $args seed=$(( (RANDOM * 32768 + RANDOM) % 900000000 )) json=1 > out$i.txt & done; wait
+          for i in 1 2 3 4; do echo "RESULT $JOB $(grep '^JSON ' out$i.txt | cut -c6-)"; grep -h '^sides\|^length' out$i.txt | sed "s/^/INFO $JOB /"; done

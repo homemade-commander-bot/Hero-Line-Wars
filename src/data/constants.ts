@@ -158,7 +158,7 @@ export const C = {
   ULT_LEVEL: 6,
   THICK: { tank: [0.04, 0.6], bruiser: [0.03, 0.45] } as Record<string, [number, number]>, // in the thick of it: bonus damage per monster near a front-liner, and its cap
   THICK_R: 230,
-  LEAD: 0.15, // behind the line: in 3 against 3 this much more damage to monsters for whoever fights near a front-liner of the own side...
+  LEAD: 0.1, // behind the line: in 3 against 3 this much more damage to monsters for whoever fights near a front-liner of the own side...
   LEAD_R: 340, // ...within this distance
   HORIZON_GRIP: 14, // Event Horizon holds this many monsters at full strength; beyond that its pull is shared out
   // 3 against 3: three champions on one road undo far more than three times as much. Measured: monsters used to die within 2 or 3 seconds at their own gate there, both keeps stood at 97% after ten
@@ -167,7 +167,7 @@ export const C = {
   TEAM_HP_PER_MIN: 0.5, // ...what is added every minute...
   TEAM_HP_MAX: 5, // ...and where it stops
   // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
-  TRIO: { baldric: 1.1, gorvana: 1.08, thrainn: 1, joruun: 1.08, tarvek: 1.16, sylri: 1.24, vyrel: 1.14, korrigan: 1.18, maelis: 0.62, morrigan: 0.88, seraphine: 0.64 } as Record<string, number>,
+  TRIO: { baldric: 0.8, gorvana: 0.84, thrainn: 0.68, joruun: 1.04, tarvek: 0.78, sylri: 1.2, vyrel: 1.46, korrigan: 1.36, maelis: 1, morrigan: 1.1, seraphine: 1.2 } as Record<string, number>,
   SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
   SWEEP_AGI: 0.35, // ...agility champions for this
   SWEEP_ARC: 2.5, // radians

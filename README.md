@@ -75,7 +75,7 @@ Eleven champions. Each picks one of two abilities for Assault, Control and Arcan
 | Seraphine Dawnvoice | Intelligence, support | *Judgement Choir*: pillars of dawn |
 | Tarvek the Wallwright | Intelligence, engineer | *Citadel of Ages*: the tower that ends arguments |
 
-Tanks and bruisers hit harder the more monsters surround them, and draw monsters from further away; in 3 against 3 they also make allies near them hit 15% harder. Melee swings also catch whatever stands in front.
+Tanks and bruisers hit harder the more monsters surround them, and draw monsters from further away; in 3 against 3 they also make allies near them hit 10% harder. Melee swings also catch whatever stands in front.
 
 **What makes an ability strong.** Its rank, the champion's level, and the champion's own attribute: every point of Strength, Agility or Intelligence is half a point of spell power (+0.5% ability damage). For champions who fight with a weapon, every four points of attack damage from items and training are one more. Heals and shields grow at two fifths of that. Hover over any ability to see what its number is made of, and over any item in the Forge to see what it would change.
 
