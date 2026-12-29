@@ -188,12 +188,12 @@ const vyrel: HeroDef = {
         14, 30, 0.22, { dmg: 14.5, lvl: 1.8, ad: 0.08, r: 180, air: 1.0 }, { c1: '#dffcf7', c2: '#7df3df' }),
       ab('vyrel', 1, 'Control', 'wall', 'windwall', 'Wind Wall',
         'Raise a howling wall across the lane. Monsters claw through it at a crawl, flayed by the gale.',
-        15, 30, 0.3, { len: 270, dur: 4.2, slow: 0.5, dps: 8, dpsLvl: 1, reach: 360 }, { c1: '#aef3e7', c2: '#dffcf7' }),
+        15, 30, 0.3, { len: 270, dur: 4.2, slow: 0.5, dps: 9, dpsLvl: 1.1, reach: 360 }, { c1: '#aef3e7', c2: '#dffcf7' }),
     ],
     [
       ab('vyrel', 2, 'Arcana', 'buffSelf', 'tailwind', 'Tailwind',
         'The third wind carries him for 5 s: faster strikes, faster steps, and a quarter of all blows miss entirely.',
-        12, 26, 0.05, { dur: 5, asPct: 0.35, msPct: 0.32, dodge: 0.27 }, { c1: '#7df3df', c2: '#ffffff' }),
+        12, 26, 0.05, { dur: 5, asPct: 0.4, msPct: 0.32, dodge: 0.27 }, { c1: '#7df3df', c2: '#ffffff' }),
       ab('vyrel', 2, 'Arcana', 'buffSelf', 'slipstream', 'Slipstream',
         'For 6 s distance forgets him: every attack blinks Vyrel to a target up to 11 m away, and his blades strike 25% harder.',
         14, 30, 0.05, { dur: 6, dmgPct: 0.25, blinkStrike: 1, blinkR: 290 }, { c1: '#dffcf7', c2: '#1f6f6b' }),
@@ -447,7 +447,7 @@ const joruun: HeroDef = {
     [
       ab('joruun', 0, 'Assault', 'targetStun', 'thunderfist', 'Thunderfist',
         'One punch, with the sky behind it. The biggest thing in reach is stunned for 1 s, and the lightning jumps to three of its neighbours for half.',
-        9, 26, 0.28, { dmg: 67, lvl: 7.6, ad: 0.55, stun: 1.0, range: 230, strongest: 1, arcs: 3, arcPct: 0.5, arcR: 190 }, { c1: '#ffec8a', c2: '#2d3a52' }),
+        9, 26, 0.28, { dmg: 72, lvl: 8.1, ad: 0.59, stun: 1.0, range: 230, strongest: 1, arcs: 3, arcPct: 0.5, arcR: 190 }, { c1: '#ffec8a', c2: '#2d3a52' }),
       ab('joruun', 0, 'Assault', 'projectile', 'stormhurl', 'Stormhurl',
         'Tear a boulder from the road, wrap it in lightning, and hurl it. The first body it meets is the centre of a very loud explosion.',
         8, 28, 0.38, { dmg: 49, lvl: 6.4, ad: 0.41, speed: 560, r: 28, pierce: 0, explodeR: 130, explodeDmg: 53, explodeLvl: 6.4, knock: 50, maxDist: 560 }, { c1: '#ffe9a0', c2: '#5a6a8a' }),
