@@ -1,0 +1,21 @@
+HERO LINE WARS for Windows, version {version}
+
+START     Double-click "Hero Line Wars.exe". Nothing to install, no internet needed.
+          Keep this folder together: the program needs the files beside it.
+          Windows may say once that it does not know the program (it is not signed):
+          choose "More info", then "Run anyway".
+
+FIRST     Main menu > Tutorial is a short real battle that shows one thing at a time.
+SCREEN    It fills the screen. F11, or Settings > Full screen, puts it in a window.
+PAUSE     P, or the button beside the map. Esc opens the menu.
+QUIT      Main menu > Quit, or Esc > Quit the game, or Alt+F4.
+HUD       [ makes it smaller, ] larger. The mouse wheel zooms the camera.
+
+SPEED     Settings > Picture is on Auto and suits itself to your graphics card. On a slow
+          PC choose Low, and 30 or 60 at Frame rate.
+          On a laptop with two graphics chips the game asks for the strong one, and
+          Settings says which one is drawing. If it is the wrong one: Windows
+          Settings > System > Display > Graphics, add "Hero Line Wars.exe" and
+          choose High performance.
+
+Settings are kept on this computer, apart from those of the browser version.

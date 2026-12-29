@@ -210,8 +210,7 @@ export class Hud {
       case 'forge': { const p = e.player !== undefined ? player(g, e.player) : null, d = ITEM_BY_ID[e.itemId]; if (!p || !d) break; if (p.id === me && d.tier === 'masterwork') this.announce(d.name, 'a masterwork is yours', 'good', 3); else if (p.id !== me && d.tier !== 'basic') this.feed(`${nm(p)} forged <b>${d.name}</b>`, `<i class="pic" style="background-image:${pic(H, 'icon', d.id)}"></i>`); break; }
       case 'forgeMastery': if (e.complete) this.announce("The Forgemaster's Favour", `${TEAM[e.team]} has forged every recipe it needed`, e.team === my ? 'good' : 'bad', 3); break;
       case 'clashKO': { const by = player(g, e.player), v = player(g, e.victim); if (v) this.feed(by ? `${nm(by)} felled ${nm(v)}` : `${nm(v)} has fallen`, face((by ?? v).hero.defId)); break; }
-      case 'castStart': { if (!e.ult || e.player === me) break; const p = player(g, e.player), d = p && HERO_BY_ID[p.hero.defId]; if (d) this.feed(`${nm(p!)} calls <b>${d.ult.name}</b>`, `<i class="pic" style="background-image:${pic(H, 'icon', d.ult.id)}"></i>`); break; }
-      case 'tower': { const p = player(g, e.player); if (p && p.id !== me && e.kind === 'citadel') this.feed(`${nm(p)} raised a Citadel`, face(p.hero.defId)); break; }
+      case 'cast': { if (!e.ult || e.player === me) break; const p = player(g, e.player), d = p && HERO_BY_ID[p.hero.defId]; if (d) this.feed(`${nm(p!)} calls <b>${d.ult.name}</b>`, `<i class="pic" style="background-image:${pic(H, 'icon', d.ult.id)}"></i>`); break; }
       case 'levelup': if (e.player === me && e.level === C.ULT_LEVEL) this.announce('Your ultimate awaits', `learn it with ${this.c.keys().learn[3]}`, 'good', 2); break;
       case 'grub': if (e.lane === my || me < 0) this.map.ping(e.pos.x, e.pos.y, '#ffd04a'); break;
       case 'runeGet': { const p = player(g, e.player); if (p && p.id === me) this.feed(`You took a relic of <b>${e.kind === 'bounty' ? 'gold' : e.kind}</b>`, ic('star')); break; }

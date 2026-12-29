@@ -16,4 +16,5 @@ const [out] = await packager({ dir: stage, out: join(here, 'out'), name: me.prod
 rmSync(stage, { recursive: true, force: true }); for (const f of readdirSync(join(out, 'locales'))) if (f !== 'en-US.pak') rmSync(join(out, 'locales', f)); // the game speaks one language
 // it is a game and nothing else: it cannot be started as a bare Node interpreter, and it runs only the code packed with it
 await flipFuses(join(out, me.productName + (platform === 'win32' ? '.exe' : '')), { version: FuseVersion.V1, [FuseV1Options.RunAsNode]: false, [FuseV1Options.EnableNodeOptionsEnvironmentVariable]: false, [FuseV1Options.EnableNodeCliInspectArguments]: false, [FuseV1Options.OnlyLoadAppFromAsar]: true, [FuseV1Options.GrantFileProtocolExtraPrivileges]: false });
+writeFileSync(join(out, 'READ ME.txt'), readFileSync(join(here, 'read-me.txt'), 'utf8').replace('{version}', me.version).replace(/\r?\n/g, '\r\n'));
 const size = d => readdirSync(d, { withFileTypes: true }).reduce((s, f) => s + (f.isDirectory() ? size(join(d, f.name)) : statSync(join(d, f.name)).size), 0); console.log(`${out}  ${(size(out) / 1e6).toFixed(0)} MB`);

@@ -1145,10 +1145,10 @@ function beginCast(g: GameState, pl: PlayerState, slot: number): 0 | 1 | 2 {
 export function castAbility(g: GameState, pl: PlayerState, slot: number): boolean { return beginCast(g, pl, slot) === 1; }
 
 /** knocked out of a wind-up: the spell is lost, but not the mana, and the cooldown is short */
-function breakCast(g: GameState, pl: PlayerState) {
+function breakCast(g: GameState, pl: PlayerState, horn = false) {
   const h = pl.hero, c = h.cast;
   if (!c) return;
-  if (!c.fired) { h.mana = min(h.d.maxMana, h.mana + (c.mana ?? 0)); pl.gold += c.gold ?? 0; h.cds[c.slot] = g.t + 1.2; }
+  if (!c.fired) { h.mana = min(h.d.maxMana, h.mana + (c.mana ?? 0)); pl.gold += c.gold ?? 0; h.cds[c.slot] = g.t + 1.2; emit(g, { t: 'castBroken', team: pl.team, player: pl.id, abId: c.ab, pos: at(h.pos), ult: c.slot === 3, horn }); }
   h.cast = null;
 }
 
@@ -2652,7 +2652,7 @@ function startClash(g: GameState) {
     const h = p.hero, side = T.id === 0 ? -1 : 1, n = T.players.length;
     if (h.motion && h.motion.kind !== 'knock') h.pos = at(h.motion.to);
     h.home = h.dead ? null : at(h.pos); // everyone returns to where they stood
-    breakCast(g, p); // a spell the horn cut short is given back
+    breakCast(g, p, true); // a spell the horn cut short is given back
     h.dead = false; h.respawnAt = 0; h.channel = null; h.cast = null; h.dash = undefined; h.echoes!.length = 0; h.recallAt = 0;
     h.buffs = h.buffs.filter(b => !b.stun && !b.fear && !b.root && !b.dot && b.id !== 'slow' && b.id !== 'disarm' && b.id !== 'blind');
     computeDerived(h); h.hp = h.d.maxHp; h.mana = h.d.maxMana;
@@ -2671,7 +2671,7 @@ function endClash(g: GameState) {
   g.zones = g.zones.filter(z => !z.arena); g.summons = g.summons.filter(s => !s.arena); g.towers = g.towers.filter(w => !w.arena); g.projectiles = g.projectiles.filter(p => !p.arena);
   for (const T of g.teams) for (const p of T.players) {
     const h = p.hero, fp = fountainPos(T.id);
-    breakCast(g, p);
+    breakCast(g, p, true);
     h.dead = false; h.respawnAt = 0; h.channel = null; h.cast = null; h.echoes!.length = 0; h.acc = 0;
     h.buffs = h.buffs.filter(b => b.id !== 'clashguard' && !b.stun && !b.fear && !b.root && !b.dot && b.id !== 'slow' && b.id !== 'disarm' && b.id !== 'blind');
     computeDerived(h); h.hp = h.d.maxHp; h.mana = h.d.maxMana;

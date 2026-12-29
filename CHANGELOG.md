@@ -29,6 +29,7 @@
 
 ### Sound
 - **A signature for every ultimate**, on real instruments and heard across the field, so you know who called what without looking: a horn call and a bell for Baldric, a wing beat and a dragon's roar for Gorvana, three strikes on an anvil for Thrainn, a timpani roll and thunder for Joruun, a ratchet and a steam whistle for Tarvek, a harp for Sylri, a zither for Vyrel, rattling teeth for Korrigan, a gong played backwards for Maelis, log drums for Morrigan, a church organ for Seraphine. The music steps back for a moment, and the feed names champion and ultimate.
+- **An ultimate that is knocked out of its wind-up falls silent** and says *Interrupted*, instead of ringing on as if it had come. The news names an ultimate when it really happens, so a second attempt is no longer announced twice.
 - No voices, as before.
 
 ### Also

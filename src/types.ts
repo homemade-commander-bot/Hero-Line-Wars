@@ -459,6 +459,7 @@ export type GameEvent =
   | { t: 'death'; pos: Vec; defId: string; tier: number; lane: TeamId; id: number; ang: number; launched?: Vec; by?: string; player?: number } // launched: velocity px/s for a flung body
   | { t: 'castStart'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; hitIn: number; ult: boolean } // wind-up begins
   | { t: 'cast'; team: TeamId; player: number; abId: string; pos: Vec; aim: Vec; ult: boolean } // effect fires
+  | { t: 'castBroken'; team: TeamId; player: number; abId: string; pos: Vec; ult: boolean; horn: boolean } // knocked out of the wind-up, nothing fires. horn: the Clash began or ended
   | { t: 'swing'; player: number; n: number; hitIn: number } | { t: 'hit'; player: number; id: number; pos: Vec; ranged: boolean; crit?: boolean } // hero basic attack
   | { t: 'uswing'; id: number; hitIn: number } | { t: 'uact'; id: number; kind: string; hitIn: number; end: number }
   | { t: 'land'; player: number; pos: Vec; ab?: string }
