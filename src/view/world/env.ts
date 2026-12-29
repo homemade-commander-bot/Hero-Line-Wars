@@ -23,6 +23,8 @@ export const grade = { q: 2 as 0 | 1 | 2 };
 export const ENV_FRAG = /* glsl */`
 uniform sampler2D uNoise; uniform float uTime,uLavaI,uClash,uNight,uTorch,uSnow,uWet; uniform vec4 uCloud,uFlick; uniform vec3 uMist[2]; uniform vec3 uLavaCol; uniform vec3 uRim; ${LAMP_PARS}
 float cloudAt(vec3 w){ vec2 q=(w.xz+w.y*vec2(.4,-.4))*uCloud.w+uCloud.xy; float c=texture2D(uNoise,q).r*.7+texture2D(uNoise,q*2.3+.37).r*.3; return 1.-uCloud.z*smoothstep(.46,.66,c); }
+/* above 0 lies snow: trodden bare in the middle of a lane, whole along the walls */
+float snowAt(vec2 p){ return texture2D(uNoise,p*.052).r*.6+texture2D(uNoise,p*.27+.4).g*.4-.66+.47*min(abs(abs(p.x)-18.04)/9.8,1.); }
 vec3 mistCol(float x){ return mix(uMist[0],uMist[1],smoothstep(-7.,7.,x)); }
 // everything below the lanes sinks into mist; over the chasm it glows instead
 vec3 deep(vec3 c,vec3 w){ float d=max(-w.y-.6,0.); float ch=1.-smoothstep(9.5,13.,abs(w.x)); float n=texture2D(uNoise,w.xz*.018+uTime*vec2(.004,.002)).r; float k=1.-exp(-pow(d*mix(.135,.05,ch)*(.6+.8*n),1.5)); vec3 m=mix(mistCol(w.x)*(.75+.5*n),uLavaCol*.16*uLavaI,ch); return mix(c,m,k); }

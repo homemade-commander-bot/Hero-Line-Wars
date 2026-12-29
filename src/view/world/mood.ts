@@ -3,11 +3,11 @@ import * as THREE from 'three';
 import { LOOKS, type Look, type Stage } from '../stage';
 import { shared } from '../actors';
 import { env } from './env';
+import type { SkyId } from '../../data/skies';
 
 const C = (l: Look) => ({ l, sun: new THREE.Color(l.sun), sky: new THREE.Color(l.sky), gr: new THREE.Color(l.ground), fog: new THREE.Color(l.fog), rim: new THREE.Color(l.rim), dir: new THREE.Vector3(...l.sunDir).normalize() });
 type Mix = ReturnType<typeof C>;
 /** which sky hangs over the Vale. night: lanterns, stars and fireflies; snow, wet: what lies on the ground; fair: petals and shafts of sun; cloud: strength of the shadows clouds draw */
-export type SkyId = 'gold' | 'moon' | 'storm' | 'snow';
 export const SKIES: Record<SkyId, { a: string; b: string; night: number; snow: number; wet: number; fair: number; cloud: number; mist: number[][] }> = {
   gold: { a: 'valeDawn', b: 'valeDusk', night: 0, snow: 0, wet: 0, fair: 1, cloud: 0.55, mist: [[0.10, 0.125, 0.19], [0.085, 0.065, 0.115]] },
   moon: { a: 'moonDawn', b: 'moonDusk', night: 0.78, snow: 0, wet: 0, fair: 0.5, cloud: 0.45, mist: [[0.045, 0.06, 0.135], [0.055, 0.04, 0.11]] },

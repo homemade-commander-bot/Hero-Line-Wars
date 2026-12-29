@@ -269,7 +269,7 @@ export function computeDerived(h: HeroState, applyHpDelta = true): HeroDerived {
   }
   const primary = def.attr === 'str' ? str : def.attr === 'agi' ? agi : int, sp = primary * C.SP_PER_ATTR + iSp + (def.attr === 'int' ? 0 : (iDmg + k.dmg) * C.SP_PER_DMG);
   const d = h.d ?? ({} as HeroDerived), oldMax = h.d ? h.d.maxHp : 0;
-  let quick = 0; if (h.boons.length) { if (h.boons.includes('giantblood')) scale = max(scale, 1) * 1.07; if (h.boons.includes('quickhands')) quick = 0.09; if (h.boons.includes('longroad')) bMs += 0.13; if (h.boons.includes('deepwell')) bAmp += 0.06; }
+  let quick = 0; if (h.boons.length) { if (h.boons.includes('giantblood')) scale = max(scale, 1) * 1.07; if (h.boons.includes('quickhands')) quick = 0.09; if (h.boons.includes('longroad')) bMs += 0.13; if (h.boons.includes('deepwell')) bAmp += 0.09; }
   d.str = str; d.agi = agi; d.int = int;
   d.maxHp = (C.HP_BASE + str * C.HP_PER_STR + iHp + (k.hp ?? 0)) * (h.boons.includes('giantblood') ? 1.22 : 1);
   d.maxMana = (C.MANA_BASE + int * C.MANA_PER_INT) * (h.boons.includes('deepwell') ? 1.3 : 1);
@@ -372,7 +372,7 @@ function gifted(g: GameState, u: UnitState, h: HeroState): number {
   for (const b of h.boons) {
     if (b === 'headsman') { if (u.hp < u.maxHp / 3) m += 0.3; }
     else if (b === 'bully') { if (hindered(u, g.t)) m += 0.16; }
-    else if (b === 'firstcut' && u.hp > u.maxHp - 0.5) m += 0.34;
+    else if (b === 'firstcut' && u.hp > u.maxHp - 0.5) m += 0.38;
   }
   return m;
 }
@@ -481,7 +481,7 @@ function killUnit(g: GameState, u: UnitState, by: string, player: number, flags:
     if (proc(h, 'reaver')) healHero(g, h, h.d.maxHp * 0.03);
     if (proc(h, 'manaleech') || proc(h, 'echo')) h.mana = min(h.d.maxMana, h.mana + 5);
     if (h.boons.length) {
-      if (h.boons.includes('redharvest')) { healHero(g, h, h.d.maxHp * 0.02); h.mana = min(h.d.maxMana, h.mana + 2); }
+      if (h.boons.includes('redharvest')) { healHero(g, h, h.d.maxHp * 0.025); h.mana = min(h.d.maxMana, h.mana + 2); }
       const q = h.tricks?.[by];
       if (q?.p.killCd) { const won = (h.back ??= [0, 0, 0, 0]), n = min(q.p.killCd, q.cd * 0.45 - won[q.slot]); if (n > 0) { won[q.slot] += n; h.cds[q.slot] -= n; } }
       if (h.tricks) for (const b of h.buffs) { const a = h.tricks[b.id]; if (a?.p.killDur && (b.ext ?? 0) < a.p.killMax) { b.ext = (b.ext ?? 0) + a.p.killDur; b.until += a.p.killDur; } }
@@ -886,7 +886,7 @@ function beatDrum(g: GameState) {
     const amt = incomeBreakdown(g, pl).total;
     pl.gold += amt; pl.stats.goldEarned += amt; pl.nextSpawnAt = g.drumAt;
     emit(g, { t: 'income', team: pl.team, amount: amt, player: pl.id });
-    const h = pl.hero; if (!h.dead && h.boons.includes('drumheart')) { addBuff(h, { id: 'drumheart', until: g.t + 10, shield: h.d.maxHp * 0.24, theme: 'drumheart' }); h.mana = min(h.d.maxMana, h.mana + h.d.maxMana * 0.25); }
+    const h = pl.hero; if (!h.dead && h.boons.includes('drumheart')) { addBuff(h, { id: 'drumheart', until: g.t + 10, shield: h.d.maxHp * 0.3, theme: 'drumheart' }); h.mana = min(h.d.maxMana, h.mana + h.d.maxMana * 0.3); }
   }
   emit(g, { t: 'drum', n: g.drumNum });
   for (const lane of [0, 1] as TeamId[]) {
