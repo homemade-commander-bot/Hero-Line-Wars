@@ -128,6 +128,8 @@ npm run sim -- 40 knight C.XP_GROW=50    # try a number without editing anything
 npm run sim -- 160 knight planA=horde    # side A never buys an item (also horde:4 = not before 4:00, forge:6 = items first until 6:00)
 ```
 
+Thousands of matches at once: write them into `tools/sim-jobs.json` and push a branch called `sim-<anything>`. GitHub plays every entry four times on a machine of its own (`.github/workflows/sim.yml`) and prints one `RESULT` line per run.
+
 In 3 against 3, `C.TEAM_HP` makes everything that marches tougher, because three champions on one road undo far more than three times as much, and `C.TRIO` trims or raises each champion's damage to monsters there, because bigger hordes reward wide spells.
 
 ## Checks

@@ -1,14 +1,31 @@
 """Harpy Skyrender - half eagle, half grudge. Keeps a souvenir of her two best kills tied to her ankles."""
 from sculpt import *
+from extra import nz, unit
+from human import lid
+from goblin import ball, spike
+from ogre import slim, mill, lathe, horn, put, facing, tint
+from skeleton import sheet
 
-VIO, DEEP, LILAC, CREAM, DARK, SKIN, SHANK, HORN = '#6d4a94', '#38204f', '#8e72b0', '#d6b685', '#25122f', '#b193b8', '#4a3a3a', '#d3b25c'
+VIO, DEEP, LILAC, CREAM, DARK, SKIN, SHANK, HORN = '#6d4a94', '#38204f', '#8e72b0', '#d6b685', '#25122f', '#a583b0', '#5a4644', '#e0a93c'
+heading = lambda a, dy=0.: unit((np.sin(np.radians(a)), dy, np.cos(np.radians(a))))            # 0 = ahead, 90 = out along the left wing, 180 = back
 
 
-def tint(v, w, c):
-    w = np.clip(w, 0, 1)[:, None]; v.col[:] = v.col * (1 - w) + lin(c) * w
-
-
-def quill(L, w): return [(-w * .55, -.03), (w * .55, -.03), (w * .95, L * .3), (w, L * .62), (w * .5, L * .9), (0, L), (-w * .62, L * .88), (-w, L * .55), (-w * .9, L * .25)]
+class Plumage:
+    """feathers, one by one: a quill with a vane on either side, roofed on top and hollow below. All of them end up in one mesh"""
+    U = {5: (0, .24, .55, .84), 4: (0, .34, .76), 3: (0, .5)}
+    def __init__(s, m, name): s.m, s.name, s.q, s.n = m, name, [], 0
+    def add(s, base, d, up, L, w, cols, bone, bend=.0, lead=.5, n=5, cup=.2, t=.007, sweep=0., b2=None, w2=0., mirror=True):
+        """w = half width, lead = share of the width that lies on the leading side, cols = colours from the root to the tip, bend = how far the tip drops, b2/w2 = second bone (a number, or a function of 0..1 along the quill)"""
+        base, d, up = np.asarray(base, float), unit(d), np.asarray(up, float); up = unit(up - (up @ d) * d); sd = np.cross(d, up); us = s.U[n]; V, C, A = [], [], []; K = [lin(c) for c in cols]; col = lambda u: np.array([np.interp(u, np.linspace(0, 1, len(K)), [k[i] for k in K]) for i in range(3)])
+        at = lambda u: base + d * L * u - up * bend * L * u * u + sd * sweep * L * u * u
+        for u in us: p, r, c = at(u), w * np.interp(u, [0, .13, .55, .84, 1], [.34, .8, 1, .7, 0]), col(u); V += [p - sd * r * 2 * lead - up * cup * r, p + up * t, p + sd * r * 2 * (1 - lead) - up * cup * r, p - up * t]; C += [c * .8, c * 1.18, c * .8, c * .72]; A += [u] * 4
+        V.append(at(1.) - up * cup * w * .2); C.append(col(1.)); A.append(1.); k = len(us); T = [(0, 1, 2), (0, 2, 3)]
+        for i in range(k - 1):
+            for a in range(4): b = (a + 1) % 4; o, e = i * 4, i * 4 + 4; T += [(o + a, e + a, e + b), (o + a, e + b, o + b)]
+        T += [((k - 1) * 4 + a, k * 4, (k - 1) * 4 + (a + 1) % 4) for a in range(4)]; V, T, C, A = np.array(V), np.array(T), np.array(C), np.array(A); a, b, c = V[T[:, 0]], V[T[:, 1]], V[T[:, 2]]; T = T if ((a - V.mean(0)) * np.cross(b - a, c - a)).sum() > 0 else T[:, [0, 2, 1]]; W = np.array([w2(u) for u in A]) if callable(w2) else np.full(len(V), float(w2))
+        for sg in ((1, -1) if mirror else (1,)): f = lambda b_: s.m.bi[b_.replace('*', '.L' if sg > 0 else '.R')]; s.q.append((V * [sg, 1, 1], (T if sg > 0 else T[:, [0, 2, 1]]) + s.n, C, np.full(len(V), f(bone)), np.full(len(V), f(b2 or bone)), W)); s.n += len(V)
+    def done(s):
+        V, T, C, a, b, w = (np.concatenate([q[i] for q in s.q]) for i in range(6)); return s.m.mesh(s.name, V, T, C, 'feather', (a, b, w), lambda v: (v.col.__imul__((.84 + .3 * nz(v, 13))[:, None]), tint(v, np.clip(.45 - v.ao, 0, .45) * 1.2, '#1a0d24'), v.ao.__setitem__(slice(None), np.maximum(v.ao, .4))), cull=None)
 
 
 def make():
@@ -18,58 +35,94 @@ def make():
         'legU*': ('hips', (.12, .92, 0)), 'legL*': ('legU*', (.17, .58, .1)), 'foot*': ('legL*', (.19, .22, -.04)), 'toes*': ('foot*', (.19, .13, .03)), 'charm*': ('legL*', (.19, .27, -.03)),
         'tail1': ('hips', (0, .92, -.14)), 'sash1': ('hips', (0, 1.0, -.16)), 'sash2': ('sash1', (0, .93, -.55)), 'sash3': ('sash2', (0, .86, -.95)),
     }
-    m = Model('harpy', B, 1.95, bounds=((-2.0, -.1, -1.6), (2.0, 2.3, .8)), info={'mouth': [0, 1.58, .3]})
+    m = Model('harpy', B, 1.95, bounds=((-2.0, -.1, -1.6), (2.0, 2.3, .8)), info={'mouth': [0, 1.58, .3]}); M = dict(mirror=True); UP = (0, 1., 0)
 
-    # wings: one leaf per flight feather, violet at the shoulder, cream where they cut the air, dark where they have been dipped
-    def flight(v):
-        x = np.abs(v.x); d = np.clip((-v.z - .16) * 1.7 + np.clip(x - 1.0, 0, 1) * .85, 0, 1.4); tint(v, np.clip(d * 1.7 - .25, 0, 1), CREAM); tint(v, np.clip((d - .78) * 3.2, 0, 1), DARK); tint(v, (np.sin(-v.z * 34 + x * 8) > .72) * np.clip(d * 2 - .5, 0, .45), VIO); tint(v, (v.nrm[:, 1] < -.2) * .35, LILAC)
-    w = m.part('wings', h=.07, mat='feather', col=VIO, mirror=True, paint=flight, k=0)
-    w.tube([(.1, 1.36, -.04, .085), (.36, 1.41, .02, .085), (.62, 1.41, .0, .075)], bone='wing*', n=8); w.tube([(.62, 1.41, .0, .075), (.88, 1.42, .04, .068), (1.12, 1.41, -.01, .06)], bone='wingB*', n=8); w.tube([(1.12, 1.41, -.01, .06), (1.36, 1.41, -.07, .05)], bone='wingC*', n=5)
-    for bn, x, z, a, L, hw in (('wing*', .22, -.02, 180, .5, .12), ('wing*', .4, .0, 176, .56, .12), ('wing*', .57, .0, 172, .6, .115), ('wingB*', .74, .02, 168, .64, .11), ('wingB*', .91, .03, 163, .68, .105), ('wingB*', 1.06, .01, 156, .72, .1),
-                               ('wingC*', 1.16, -.02, 146, .76, .095), ('wingC*', 1.22, -.04, 133, .78, .09), ('wingC*', 1.27, -.05, 120, .76, .085), ('wingC*', 1.31, -.06, 107, .7, .08), ('wingC*', 1.32, -.06, 95, .56, .07)):
-        w.extrude(quill(L, hw), .04, at=(x, 1.4 - .012 * (x > 1.1), z), rot=(90, a, 0), bone=bn, bevel=.5)  # local +Y -> heading `a` in the ground plane (0 = ahead, 90 = out along the wing)
-    cv = m.part('coverts', h=.078, mat='feather', col=DEEP, mirror=True, k=.02, paint=lambda v: (tint(v, np.clip((-v.z - .08) * 5, 0, 1), LILAC), tint(v, np.clip((-v.z - .2) * 9, 0, 1), VIO)))
-    for bn, x, a, L in (('wing*', .26, 180, .3), ('wing*', .45, 178, .32), ('wingB*', .66, 174, .33), ('wingB*', .86, 168, .32), ('wingC*', 1.08, 156, .3), ('wingC*', 1.22, 130, .28)): cv.extrude(quill(L, .125), .04, at=(x, 1.455, .02), rot=(86, a, 0), bone=bn, bevel=.45)
+    # ---------------------------------------------------------------- wings: an arm, eighteen flight feathers on each, and three rows of coverts lying over their roots like tiles
+    W = Plumage(m, 'wings'); joint = lambda x: ('wing*', 'wingB*', np.clip((x - .52) / .18, 0, 1)) if x < .87 else ('wingB*', 'wingC*', np.clip((x - 1.03) / .16, 0, 1))
+    for i in range(9): x = .19 + .108 * i; a, b, w = joint(x); W.add((x, 1.392 + .010 * (8 - i) / 8, -.03 + .03 * np.sin(x * 2.4)), heading(181 - 2.9 * i, -.05), (.16, 1, 0), np.interp(i, [0, 3, 8], [.46, .60, .74]), .088, (VIO, VIO, CREAM, '#b8915f', DARK), a, .07, .42, b2=b, w2=w)
+    for i in range(8): W.add((1.135 + .029 * i, 1.396 - .004 * i, -.02 - .006 * i), heading(150 - 7.6 * i, -.04), (.14 - .02 * i, 1, .06 * i / 7), (.75, .78, .80, .80, .78, .74, .67, .56)[i], .066 - .002 * i, (VIO, LILAC, CREAM, DARK, DARK), 'wingC*', .05 + .012 * i, .36, sweep=-.10)
+    for i in range(12): x = .17 + .098 * i; a, b, w = joint(x); W.add((x, 1.432 + .008 * (11 - i) / 11, .012), heading(181 - np.interp(i, [0, 7, 11], [0, 14, 48]), -.10), (.2, 1, 0), .30 - .004 * i, .068, (DEEP, VIO, '#a58cc4'), a, .08, .45, 4, b2=b, w2=w)
+    for i in range(10): x = .20 + .108 * i; a, b, w = joint(x); W.add((x, 1.462 + .006 * (9 - i) / 9, .035), heading(180 - np.interp(i, [0, 6, 9], [0, 12, 40]), -.16), (.2, 1, 0), .185, .060, (DEEP, '#4b2d69', VIO), a, .1, .5, 3, b2=b, w2=w)
+    for i in range(9): x = .20 + .118 * i; a, b, w = joint(x); W.add((x, 1.362, .010), heading(180 - np.interp(i, [0, 5, 8], [0, 12, 42]), .10), (.1, -1, 0), .31, .070, (LILAC, '#c0a3b4', CREAM), a, .06, .5, 4, b2=b, w2=w)
+    spar = lambda x: np.array([x, np.interp(x, [.06, .2, .4, .62, .88, 1.12, 1.38], [1.34, 1.395, 1.42, 1.41, 1.425, 1.41, 1.40]), np.interp(x, [.06, .2, .4, .62, .88, 1.12, 1.38], [-.03, 0, .025, .01, .045, 0, -.08])]); thick_ = lambda x: np.interp(x, [.06, .2, .4, .62, .88, 1.12, 1.26, 1.38], [.115, .095, .078, .072, .060, .056, .044, .018])
+    for row, (up_, rnd, n_, x0) in enumerate((((0, .86, .5), (0, .5, -.86), 11, .20), ((0, .12, 1), (0, .3, 0), 12, .13), ((0, -.62, .78), (0, -.78, -.62), 11, .18))):
+        for i in range(n_): x = x0 + .102 * i; a, b, w = joint(x); u_ = unit(up_); W.add(spar(x) + u_ * thick_(x) * .98, np.array([1., 0, 0]) + np.array(rnd) * (.42 if row != 1 else .2) + u_ * .10, u_, .175, .050, ((DEEP, '#55347a', '#8a66b4') if (i + row) % 2 else (DEEP, '#4a2c69', '#7a56a2')), a, .02, .5, 3, cup=.34, b2=b, w2=w)
+    def arm(v): v.col[:] *= (.78 + .4 * nz(v, 10))[:, None]; tint(v, np.clip(v.nrm[:, 2] * 1.4 - .3, 0, 1) * .5, VIO); tint(v, np.clip(-v.nrm[:, 1], 0, 1) * .6, LILAC)
+    wa = m.part('arms', h=.018, mat='feather', col=DEEP, k=.03, paint=arm, disp=('strands', .004, 14), **M)
+    wa.tube([(.06, 1.34, -.03, .115), (.2, 1.395, .0, .095), (.40, 1.42, .025, .078), (.62, 1.41, .01, .072)], bone='wing*', n=10); wa.tube([(.62, 1.41, .01, .072), (.88, 1.425, .045, .060), (1.12, 1.41, .0, .056)], bone='wingB*', n=8); wa.tube([(1.12, 1.41, .0, .056), (1.26, 1.408, -.04, .044), (1.38, 1.40, -.08, .018)], bone='wingC*', n=6)
+    for s in (1, -1): m.mesh('thumbs', *horn([(s * 1.10, 1.42, .03), (s * 1.115, 1.435, .095), (s * 1.135, 1.42, .15), (s * 1.145, 1.375, .175)], [.022, .021, .014, .001], 6), '#c8c3cf', 'iron', 'wingB.L' if s > 0 else 'wingB.R', None, cull=None)
 
-    # body: lean, barrel-chested, feathered down to the knee
-    def down(v): f = np.clip(v.nrm[:, 2] * 1.5 - .1, 0, 1) * np.clip((1.5 - v.y) * 6, 0, 1); tint(v, f, CREAM); tint(v, np.clip(-v.nrm[:, 2] - .2, 0, 1) * .6, DEEP); tint(v, np.clip(.74 - v.y, 0, 1) * 3, DEEP)
-    b = m.part('body', h=.058, mat='feather', col=VIO, k=.07, paint=down, disp=('strands', .014, 10))
-    b.ellipsoid((0, .97, -.01), (.16, .14, .14), bone='hips'); b.capsule((0, 1.0, 0), (0, 1.16, .01), .13, .15, bone='spine'); b.ellipsoid((0, 1.28, .02), (.2, .18, .185), bone='chest'); b.ellipsoid((.085, 1.27, .14), (.095, .1, .08), bone='chest', mirror=True, k=.04); b.capsule((0, 1.38, .02), (0, 1.54, .07), .1, .08, bone='neck')
-    b.capsule((.115, .9, .0), (.165, .62, .09), .13, .075, bone='legU*', mirror=True)
-    rf = m.part('ruff', h=.058, mat='feather', col='#e2cfa6', bone='neck', k=.02, paint=lambda v: tint(v, np.clip((1.45 - v.y) * 9, 0, 1), '#b48f5c')); rf.ring((0, 1.475, .035), .115, 9, lambda q, a: rf.capsule(q, (q[0] * 2.0, q[1] - .1, .035 + (q[2] - .035) * 2.0), .066, .03))
+    # ---------------------------------------------------------------- body: lean, barrel-chested, feathered down to the knee
+    def down(v): f = np.clip(v.nrm[:, 2] * 1.5 - .1, 0, 1) * np.clip((1.5 - v.y) * 6, 0, 1); v.col[:] *= (.8 + .36 * nz(v, 9))[:, None]; tint(v, f, CREAM); tint(v, f * (np.sin(v.y * 74 + 5 * np.abs(np.sin(v.x * 21))) > .55) * .4, '#9a6f45'); tint(v, np.clip(-v.nrm[:, 2] - .2, 0, 1) * .6, DEEP); tint(v, np.clip(.74 - v.y, 0, 1) * 3, DEEP); tint(v, np.clip(.55 - v.ao, 0, .5) * 1.2, '#1a0d24')
+    b = m.part('body', h=.0165, mat='feather', col=VIO, k=.06, paint=down, disp=('strands', .009, 13))
+    b.ellipsoid((0, .97, -.015), (.155, .135, .14), bone='hips'); b.capsule((0, 1.0, 0), (0, 1.16, .005), .115, .125, bone='spine'); b.ellipsoid((0, 1.28, .015), (.19, .18, .18), bone='chest'); b.ellipsoid((.078, 1.275, .125), (.092, .11, .082), rot=(0, 18, -8), bone='chest', k=.035, **M); b.capsule((0, 1.38, .02), (0, 1.58, .06), .10, .082, bone='neck')
+    b.ellipsoid((.115, .87, .0), (.115, .14, .135), rot=(8, 0, 8), bone='legU*', **M); b.capsule((.13, .8, .03), (.166, .615, .095), .10, .055, bone='legU*', **M)
+    R = Plumage(m, 'plumes')
+    for a in (22, 82, 142, 202, 262, 322): d = heading(a); R.add((.166 + .040 * d[0], .655, .092 + .040 * d[2]), (d[0] * .22, -1, d[2] * .22), d, .125, .034, ('#4b2d69', DEEP, DARK), 'legU*', -.05, n=3)
+    for rowy, r0, L, w, cs, off, by in ((1.505, .098, .145, .039, ('#b48f5c', '#e2cfa6', '#efe0bd'), 0, 'neck'), (1.455, .128, .170, .045, ('#8a6a45', CREAM, '#e2cfa6'), 14, 'chest')):                 # the ruff
+        for a in np.arange(-150, 171, 29) + off: d = heading(a); q = np.clip(1 - abs(a) / 150, .0, 1); R.add((r0 * d[0], rowy - .012 * (1 - q), .035 + r0 * d[2]), (d[0] * .8, -.75, d[2] * .8), (d[0] * .7, .8, d[2] * .7), L * (.8 + .35 * q), w, cs if abs(a) < 110 else (DEEP, VIO, LILAC), by, .14, n=4, mirror=False)
 
-    # face: somebody's proud sister, then a beak
-    def face(v): x = np.abs(v.x); tint(v, np.exp(-(((x - .062) / .05) ** 2 + ((v.y - 1.675) / .036) ** 2)) * (v.z > .1) * 1.2, DARK); tint(v, np.clip((v.y - 1.73) * 14, 0, 1) + np.clip((.06 - v.z) * 14, 0, 1), DEEP); tint(v, np.exp(-((v.x / .05) ** 2 + ((v.y - 1.575) / .02) ** 2)) * (v.z > .15), '#3a0f1c')
-    H = m.part('head', h=.035, mat='skin', col=SKIN, k=.03, bone='head', paint=face); H.ellipsoid((0, 1.67, .085), (.128, .135, .14)); H.ellipsoid((.07, 1.625, .16), (.045, .035, .04), mirror=True); H.ellipsoid((.062, 1.68, .205), (.038, .028, .035), mirror=True, op='sub', k=.015)
-    j = m.part('jaw', h=.034, mat='skin', col=SKIN, k=.03, bone='jaw'); j.ellipsoid((0, 1.545, .15), (.07, .035, .07)); j.capsule((0, 1.54, .19), (0, 1.515, .225), .035, .024)
-    bk = m.part('beak', h=.03, mat='horn', col='#e0a93c', bone='head', k=.015, paint=lambda v: tint(v, (v.z - .27) * 14, '#2a1a1c')); bk.tube([(0, 1.715, .18, .03), (0, 1.67, .245, .044), (0, 1.625, .31, .036), (0, 1.555, .33, .017)], n=10)
-    tt = m.part('fangs', h=.024, mat='bone', col='#efe2c4', bone='head', noAO=True); tt.cone((.045, 1.575, .215), .004, .017, .034, mirror=True)
-    e = m.part('eyes', h=.015, mat='glow', col='#ffb01f', bone='head', noAO=True); e.ellipsoid((.062, 1.678, .19), (.026, .017, .016), mirror=True, rot=(0, 16, 16))
-    br = m.part('brows', h=.042, mat='feather', col=DEEP, bone='head', mirror=True); br.tube([(.02, 1.7, .215, .026), (.09, 1.735, .19, .034), (.17, 1.79, .1, .026), (.22, 1.83, .02, .012)], n=8)
-    cr = m.part('crest', h=.058, mat='feather', col=DEEP, k=0, paint=lambda v: (tint(v, np.clip((-v.z - .1) * 3, 0, 1), '#a83a62'), tint(v, np.clip((-v.z - .34) * 8, 0, 1), CREAM)))
-    for x, y1, y2, z2 in ((0, 1.93, 1.96, -.5), (.09, 1.88, 1.87, -.46), (-.09, 1.88, 1.87, -.46), (.16, 1.79, 1.74, -.36), (-.16, 1.79, 1.74, -.36)): cr.tube([(x * .4, 1.75, .1, .045), (x * .8, y1, -.08, .055), (x * 1.3, (y1 + y2) / 2, -.28, .05)], bone='crest1', n=7, flat=1.3, side=(1, 0, 0)); cr.tube([(x * 1.3, (y1 + y2) / 2, -.28, .05), (x * 1.8, y2, z2, .014)], bone='crest2', n=4, flat=1.3, side=(1, 0, 0))
+    # ---------------------------------------------------------------- face: a mask of bare skin, a brow like a drawn bow, and the beak she does the talking with
+    EY, ER = np.array([.0565, 1.6885, .1625]), .0315
+    def face(v):
+        x = np.abs(v.x); g = lambda cx, cy, rx, ry: np.exp(-(((x - cx) / rx) ** 2 + ((v.y - cy) / ry) ** 2)) * (v.z > .09); v.col[:] *= (.86 + .26 * nz(v, 24))[:, None]
+        tint(v, 1.1 * g(.058, 1.690, .042, .030), '#1c0c22'); tint(v, .55 * g(.075, 1.632, .04, .022), '#c9748c'); tint(v, .8 * np.clip((.055 - x) / .02, 0, 1) * np.clip((v.z - .165) / .03, 0, 1) * (v.y < 1.72), '#c98a3a'); q = np.clip((v.y - 1.690 - .30 * x) * 110, 0, 1) * (v.z > .0) * np.clip((x + (.20 - v.z) * 2 - .012) * 60, 0, 1); tint(v, q, '#3f2459'); tint(v, q * np.clip(v.nrm[:, 1] - .35, 0, 1) * 1.1, VIO); v.mat[q > .5] = MAT_ID['feather']; tint(v, np.clip(.6 - v.ao, 0, .6) * 1.1, '#2a1230'); tint(v, np.clip(v.cur * 1.5, 0, .4), '#d9bfe0')
+    H = m.part('head', h=.0085, mat='skin', col=SKIN, k=.025, bone='head', paint=face)
+    H.ellipsoid((0, 1.684, .068), (.110, .116, .124)); H.ellipsoid((0, 1.648, .165), (.056, .052, .066), k=.035); H.ellipsoid((.070, 1.632, .146), (.037, .024, .046), rot=(0, 32, -16), k=.016, **M); H.ellipsoid((0, 1.588, .118), (.056, .040, .070), bone='jaw')
+    H.tube([(.004, 1.708, .196, .022), (.038, 1.716, .204, .027), (.080, 1.744, .172, .029), (.112, 1.768, .108, .018), (.128, 1.785, .05, .006)], k=.012, n=12, flat=1.12, side=(.3, 1, 0), **M); H.ellipsoid((.0585, 1.6865, .198), (.036, .0235, .038), rot=(0, 24, 17), op='sub', k=.009, **M); H.tube([(.100, 1.664, .150, .003), (.066, 1.652, .188, .006), (.036, 1.656, .204, .003)], op='sub', k=.008, n=7, **M)
+    for s in (1, -1):
+        c = EY * [s, 1, 1]; gz = (13 * s, -5); ball(m, c, ER, gz, '#ffb01f', '#40223c', 'head', pupil=.36, size=.80, glow=2.2, rim='#5a1c08'); slim(lid(m, 'lids', c, ER, gz, 'head', '#4a2a5c', cut=9, tilt=-25 * s, thick=.18), 90); slim(lid(m, 'lids', c, ER, gz, 'head', '#7a5488', cut=-24, tilt=-10 * s, low=True, thick=.13), 60)
+    def beak(v): v.col[:] *= (.84 + .26 * nz(v, 30))[:, None]; tint(v, (v.z - .245) * 17 * (v.y < 1.70), '#2a1620'); tint(v, np.clip((1.672 - v.y) * 20, 0, .6) * (v.z < .28), '#b5762a'); tint(v, np.clip(.6 - v.ao, 0, .6) * 1.4, '#3a1414'); tint(v, np.clip(v.cur * 1.5 - .1, 0, .5), '#ffe0a0')
+    bk = m.part('beak', h=.0072, mat='bone', col=HORN, bone='head', k=.010, paint=beak)
+    bk.tube([(0, 1.700, .165, .027), (0, 1.697, .212, .0305), (0, 1.680, .256, .0275), (0, 1.644, .289, .0195), (0, 1.592, .296, .003)], n=16, flat=.84, side=(1, 0, 0)); bk.tube([(0, 1.726, .180, .007), (0, 1.727, .220, .010), (0, 1.706, .267, .010), (0, 1.662, .303, .006)], n=12, k=.012); bk.tube([(.034, 1.676, .155, .010), (.030, 1.666, .208, .0135), (.0175, 1.647, .252, .0115), (.004, 1.622, .280, .006)], n=10, k=.018, **M)
+    bk.ellipsoid((0, 1.632, .203), (.0165, .020, .050), op='sub', k=.006); bk.ellipsoid((.0255, 1.690, .222), (.0115, .005, .012), rot=(0, 30, 24), op='sub', k=.003, **M); bk.tube([(0, 1.602, .130, .034), (0, 1.597, .185, .0265), (0, 1.594, .230, .0165), (0, 1.604, .254, .004)], n=12, flat=1.2, side=(1, 0, 0), bone='jaw', k=0); bk.ellipsoid((0, 1.619, .190), (.022, .011, .052), op='sub', k=.004, bone='jaw')
+    tg = m.part('tongue', h=.010, mat='flesh', col='#8c2438', bone='jaw', k=.01); tg.tube([(0, 1.606, .13, .018), (0, 1.612, .185, .0155), (0, 1.621, .228, .006)], n=8, flat=1.2, side=(1, 0, 0))
+    for s in (1, -1):
+        for z, y, L in ((.185, 1.652, .016), (.213, 1.647, .020), (.240, 1.639, .018)): x = np.interp(z, [.18, .245], [.0335, .0235]); spike(m, 'teeth', [(s * x, y + .004, z, .007), (s * x * .97, y - L * .5, z + .001, .005), (s * x * .92, y - L, z - .004, .0008)], 'head', '#efe2c4')
+    sc = m.part('scalp', h=.0125, mat='feather', col=DEEP, bone='head', k=.02, disp=('strands', .005, 24), paint=lambda v: (v.col.__imul__((.8 + .36 * nz(v, 15))[:, None]), tint(v, np.clip(v.nrm[:, 1] * .8 - .2, 0, .5), VIO), tint(v, np.clip(.5 - v.ao, 0, .5), '#150a1e')))
+    with sc.group(): sc.ellipsoid((0, 1.692, .038), (.126, .125, .130)); sc.ellipsoid((0, 1.655, .200), (.108, .108, .125), op='sub', k=.012)
+    C_ = Plumage(m, 'crest'); FIRE = (DEEP, '#5b2752', '#a83a62', '#c8795f', CREAM); lag = lambda u: np.clip((u - .3) / .4, 0, 1)
+    for x, y, z, tx, ty, tz, L, w in ((0, 1.795, .125, 0, .80, -.62, .50, .050), (.036, 1.792, .10, .16, .74, -.66, .49, .046), (.066, 1.775, .07, .34, .62, -.72, .46, .044), (.092, 1.748, .035, .50, .42, -.78, .42, .040), (0, 1.812, .02, 0, .55, -.84, .50, .050), (.05, 1.795, -.01, .22, .42, -.88, .46, .046)): C_.add((x, y - .02, z), (tx, ty, tz), (tx * .4, .62, .78), L, w, FIRE, 'crest1', .30, b2='crest2', w2=lag, mirror=x > 0)
+    for x, y, z, tx, ty, tz, L, w in ((.094, 1.772, .125, .62, .52, -.60, .20, .026), (.108, 1.762, .095, .74, .34, -.62, .185, .028), (.112, 1.735, .075, .82, .10, -.60, .165, .030), (.106, 1.688, .085, .80, -.16, -.62, .150, .032), (.098, 1.645, .095, .72, -.42, -.58, .140, .032), (.078, 1.602, .095, .55, -.70, -.45, .125, .030)): C_.add((x, y, z), (tx, ty, tz), (.7, .1, .75), L, w, (DEEP, '#5a3a80', LILAC) if y > 1.70 else (VIO, LILAC, '#cdb4c8'), 'head', .10, n=4)
+    for q in (W, R, C_): q.done()
 
-    # tail fan
-    tl = m.part('tail', h=.074, mat='feather', col=VIO, bone='tail1', paint=lambda v: (tint(v, np.clip((-v.z - .4) * 4, 0, 1), CREAM), tint(v, np.clip((-v.z - .66) * 8, 0, 1), DARK)))
-    for a in (-34, -17, 0, 17, 34): tl.extrude(quill(.72 - abs(a) * .004, .085), .04, at=(0, .93 - abs(a) * .001, -.1), rot=(82, 180 + a, 0), bevel=.45)
+    # ---------------------------------------------------------------- tail fan: seven feathers and the coverts over their roots
+    tl = Plumage(m, 'tail')
+    for a in (0, 14, 28, 41): tl.add((.016 * a / 14, .945 - .006 * a / 14, -.10), heading(180 - a, -.12), (.12 * (a > 0), 1, 0), .72 - a * .004, .082, (VIO, VIO, CREAM, DARK, DARK), 'tail1', .03, .5 if a == 0 else .42, mirror=a > 0)
+    for a in (0, 20, 38): tl.add((.02 * a / 14, .975, -.09), heading(180 - a, -.10), (.1, 1, 0), .34, .072, (DEEP, VIO, LILAC), 'tail1', .06, n=4, mirror=a > 0)
+    tl.done()
 
-    # shanks and meat hooks
-    s = m.part('shanks', h=.053, mat='scale', col=SHANK, k=.03, mirror=True); s.capsule((.165, .64, .09), (.19, .24, -.03), .056, .044, bone='legL*'); s.capsule((.19, .25, -.035), (.19, .14, .02), .05, .055, bone='foot*'); s.ellipsoid((.19, .125, .045), (.07, .05, .07), bone='toes*')
-    for dx, dz in ((-.07, .13), (0, .17), (.07, .13)): s.capsule((.19 + dx * .4, .12, .06), (.19 + dx * 1.2, .13, .05 + dz), .044, .038, bone='toes*')
-    s.capsule((.19, .13, .0), (.19, .15, -.12), .042, .036, bone='foot*')
-    k = m.part('hooks', h=.049, mat='iron', col='#c8c3cf', mirror=True, rigid=True)
-    for dx, dz in ((-.09, .18), (0, .225), (.09, .18)): k.tube([(.19 + dx, .13, dz, .036), (.19 + dx * 1.3, .15, dz + .1, .036), (.19 + dx * 1.45, .07, dz + .19, .029), (.19 + dx * 1.45, -.03, dz + .16, .018)], bone='toes*', n=8)
-    k.tube([(.19, .15, -.12, .036), (.19, .14, -.23, .032), (.19, .04, -.27, .018)], bone='foot*', n=6)
+    # ---------------------------------------------------------------- shanks in scales, toes with knuckles, and hooks at the end of them
+    def scaly(v): v.col[:] *= (.76 + .4 * nz(v, 26))[:, None]; tint(v, np.clip(v.cur * 1.6, 0, .55), '#a88a72'); tint(v, np.clip(.62 - v.ao, 0, .6) * 1.3, '#1d1214'); tint(v, np.clip(v.nrm[:, 2] * .8, 0, .5) * (np.sin(v.y * 150) > .2) * (v.y > .2), '#8a6c5c')
+    s_ = m.part('shanks', h=.0095, mat='scale', col=SHANK, k=.014, paint=scaly, **M); s_.capsule((.166, .63, .092), (.19, .25, -.03), .047, .034, bone='legL*'); s_.ellipsoid((.1905, .235, -.045), (.043, .046, .044), bone='legL*'); s_.capsule((.19, .24, -.035), (.19, .145, .02), .038, .044, bone='foot*'); s_.ellipsoid((.19, .125, .04), (.058, .040, .056), bone='toes*')
+    for dx, dz in ((-.078, .155), (0, .20), (.078, .155)):
+        p_ = lambda k, y, r: (.19 + dx * k, y, .055 + dz * k, r); s_.tube([p_(.10, .125, .034), p_(.34, .150, .025), p_(.50, .158, .034), p_(.68, .146, .024), p_(.84, .138, .031), p_(1.05, .118, .021)], bone='toes*', n=20, k=.008)
+        for sg in (1, -1): f = lambda k, y, q: (sg * (.19 + dx * k), y, .055 + dz + q); m.mesh('hooks', *horn([f(.98, .122, -.012), f(1.08, .150, .048), f(1.14, .128, .110), f(1.16, .064, .150), f(1.15, -.030, .150)], [.021, .027, .024, .016, .001], 6, .8, (1, 0, 0)), '#c8c3cf', 'iron', 'toes.L' if sg > 0 else 'toes.R', None, cull=None)
+    s_.tube([(.19, .14, .0, .034), (.19, .155, -.05, .024), (.19, .158, -.085, .033), (.19, .145, -.135, .021)], bone='foot*', n=12, k=.008)
+    for sg in (1, -1): m.mesh('hooks', *horn([(sg * .19, .148, -.118), (sg * .19, .168, -.175), (sg * .19, .135, -.235), (sg * .19, .068, -.268), (sg * .19, .0, -.262)], [.021, .026, .023, .014, .001], 6, .8, (1, 0, 0)), '#c8c3cf', 'iron', 'foot.L' if sg > 0 else 'foot.R', None, cull=None)
 
-    # souvenirs
-    c = m.part('charms', h=.036, mat='bone', col='#dccba0', rigid=True, paint=lambda v: tint(v, np.exp(-(((np.abs(v.x - .3) - .03) / .02) ** 2 + ((v.y - .235) / .02) ** 2)) * (v.z > .0), '#1c1214')); c.ellipsoid((.3, .235, -.01), (.062, .062, .066), bone='charm.L'); c.box((.3, .175, .02), (.036, .03, .036), bone='charm.L')
-    ci = m.part('charmIron', h=.046, mat='gold', col='#d8a943', rigid=True); ci.torus((.185, .29, -.02), .062, .024, bone='legL.L'); ci.torus((-.185, .29, -.02), .062, .024, bone='legL.R'); ci.cyl((-.3, .21, -.01), .085, .022, rot=(0, 0, 90), bone='charm.R'); ci.torus((-.24, .3, -.01), .045, .02, rot=(90, 0, 0), bone='charm.R')
+    # ---------------------------------------------------------------- souvenirs: what is left of a marksman, and the boss of somebody's shield
+    old = lambda v: (v.col.__imul__((.8 + .3 * nz(v, 32))[:, None]), tint(v, np.clip(.62 - v.ao, 0, .6) * 1.6, '#1c1214'), tint(v, np.exp(-(((np.abs(v.x - .3) - .027) / .017) ** 2 + ((v.y - .232) / .017) ** 2)) * (v.z > .02) * 1.2, '#1c1214'))
+    c = m.part('charms', h=.0085, mat='bone', col='#dccba0', k=.012, bone='charm.L', paint=old); c.ellipsoid((.3, .243, -.012), (.056, .055, .062)); c.box((.3, .182, .018), (.032, .024, .030), rnd=.01); c.ellipsoid((.327, .234, .046), (.017, .016, .02), op='sub', k=.004); c.ellipsoid((.273, .234, .046), (.017, .016, .02), op='sub', k=.004); c.ellipsoid((.3, .205, .052), (.007, .011, .012), op='sub', k=.002); [c.box((.3 + x, .165, .05), (.0035, .016, .01), rnd=.002, op='sub', k=0) for x in (-.016, 0, .016)]
+    ring = lathe([(.040, -.016), (.052, -.016), (.058, 0, 1), (.052, .016), (.040, .016)], 12)
+    for sg in (1, -1): put(m, 'charmIron', ring, (sg * .185, .292, -.012), rotm((-14, 0, 4 * sg)), 'legL.L' if sg > 0 else 'legL.R', '#d8a943', 'gold')
+    for sg, y in ((1, .305), (-1, .30)): a = np.linspace(0, 2 * np.pi, 9); m.mesh('charmIron', *horn(np.column_stack([sg * (.262 + .036 * np.cos(a)), y + .030 * np.sin(a), -.012 + 0 * a]), np.full(9, .0085), 4), '#d8a943', 'gold', 'charm.L' if sg > 0 else 'charm.R', None, cull=None)
+    put(m, 'charmIron', lathe([(0, -.012), (.082, -.012), (.086, .0), (.082, .014), (.066, .016), (.062, .008), (.040, .010), (.030, .028, 1), (0, .036)], 14), (-.305, .205, -.012), facing((-.9, .1, .35)), 'charm.R', '#d8a943', 'gold', None, .2)
 
-    # sash: knotted at the hip, most of it left in the wind
-    def rag(v): tint(v, np.abs(np.sin(-v.z * 9)) < .3, '#ffffff'); v.col[:] *= (.72 + .28 * np.clip(1 + v.z * .6, 0, 1))[:, None]
-    q = m.part('sash', h=.083, mat='team', col='#a8a8a8', k=.03, paint=rag); q.cone((0, 1.02, 0), .185, .165, .07, rot=(0, 0, 7), bone='hips'); q.tube([(.17, 1.02, .08, .06), (.05, 1.2, .2, .055), (-.12, 1.38, .13, .055), (-.15, 1.42, -.06, .055), (0, 1.26, -.19, .055), (.14, 1.05, -.13, .06)], bone='chest', flat=1.7, side=(.5, .6, 0), n=18)
-    q.ellipsoid((0, 1.02, -.18), (.085, .07, .06), bone='sash1')
-    for sx, y0 in ((.1, 1.02), (-.1, .97)):
-        for bn, z0, z1, x0, x1, hw in (('sash1', -.16, -.6, .3, 1, .1), ('sash2', -.55, -1.0, 1, 1.5, .115)): q.box((sx * (x0 + x1) / 2, y0 - .09 * (-(z0 + z1) / 2), (z0 + z1) / 2), (hw, .045, (z0 - z1) / 2), rot=(-5, np.degrees(np.arctan2(-sx * (x1 - x0), z0 - z1)), 0), bone=bn)
-        q.extrude([(-.11, 0), (.11, 0), (.13, .3), (.07, .22), (.03, .46), (-.03, .26), (-.09, .4), (-.13, .2)], .045, at=(sx * 1.5, y0 - .085, -.96), rot=(-95, np.degrees(np.arctan2(-sx * .4, .45)), 0), bone='sash3')
+    # ---------------------------------------------------------------- sash in the owner's colour: round the waist, over the shoulder, and most of it left in the wind
+    def rag(v): v.col[:] *= (.76 + .36 * nz(v, 9))[:, None]; tint(v, np.clip(-v.cur * 1.6, 0, .6) + np.clip(.6 - v.ao, 0, .5), '#4a4a4a'); tint(v, np.clip(v.cur * 1.3, 0, .5), '#ececec')
+    q = m.part('sash', h=.0135, mat='team', col='#a8a8a8', k=.018, paint=rag, bone='hips')
+    for y, r, tw in ((1.045, .158, 5), (1.008, .172, -4), (.972, .178, 8)): q.torus((0, y, -.004), r, .030, ry=1.15, ez=.94, rot=(tw * .6, 0, tw), k=.008)
+    q.tube([(.165, 1.03, .06, .030), (.085, 1.15, .183, .030), (-.03, 1.29, .214, .030), (-.135, 1.40, .128, .029), (-.150, 1.455, -.02, .028), (-.06, 1.37, -.160, .029), (.07, 1.18, -.165, .029), (.15, 1.04, -.10, .029)], bone='chest', flat=2.6, side=[(.55, .7, .1), (.6, .7, .1), (.6, .65, -.1), (.5, .5, .5), (0, .2, 1), (.4, .6, -.4), (.6, .6, 0), (.5, .7, 0)], n=30, disp=('ridge', .005, 30), k=.004)
+    q.ellipsoid((0, 1.0, -.195), (.072, .060, .052), bone='sash1', disp=('ridge', .006, 34)); q.tube([(.03, 1.0, -.20, .03), (.11, 1.045, -.24, .036), (.13, .985, -.27, .028), (.04, .985, -.215, .02)], bone='sash1', n=12, k=.006); q.tube([(-.03, 1.0, -.20, .028), (-.10, 1.03, -.23, .032), (-.12, .975, -.25, .026), (-.04, .98, -.21, .02)], bone='sash1', n=12, k=.006)
+    cols = np.linspace(-1, 1, 7)
+    for sx, y0, hem, ph in ((1, 1.0, (.93, 1.02, .90, .97, .84, .93, .80), 0.), (-1, .965, (.78, .90, .82, .97, .88, 1.0, .92), 1.3)):
+        G = np.zeros((15, 7, 3)); L = 1.16
+        for i in range(15):
+            for j, k in enumerate(cols): u = i / 14 * hem[j]; G[i, j] = (sx * (.03 + .125 * u) + k * (.045 + .072 * np.sin(min(u * 2.6, 1.57))), y0 - .10 * u + .030 * np.sin(u * 8 + ph) * u ** .5 + .016 * np.cos(k * 4.2 + ph + u * 3), -.20 - L * u)
+        V, T = sheet(G, .018); z = -V[:, 2]; lv = np.interp(z, [.16, .46, .62, .86, 1.04, 1.4], [0, 0, 1, 1, 2, 2]); b0 = np.minimum(np.floor(lv), 1).astype(int); ix = np.array([m.bi['sash1'], m.bi['sash2'], m.bi['sash3']]); uu, kk = np.tile(np.repeat(np.arange(15) / 14, 7), 2), np.tile(np.tile(cols, 15), 2)
+        slim(m.mesh('sash', V, T, '#a8a8a8', 'team', (ix[b0], ix[b0 + 1], lv - b0), lambda v: (rag(v), tint(v, (np.abs(np.abs(v.k) - .667) < .05) * .85, '#ffffff'), v.col.__imul__((1 - .25 * v.u)[:, None])), cull=None, extra=dict(u=uu, k=kk)), 260)
+
+    mill(m, arms=520, body=900, head=900, beak=520, tongue=50, scalp=260, shanks=1150, charms=210, sash=760)
+    for p in m.meshes: p.paint = lambda v, f=p.paint: (f and f(v), v.cur.__setitem__(slice(None), 0))
     return m

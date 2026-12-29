@@ -9,6 +9,7 @@
 - **Weapons are held, not carried along.** Fingers close round the grip, the hand turns with the haft and rolls round it, and it lets go when a move throws or catches the weapon. Checked in every move of every champion: no hand passes through a weapon, a body or the other arm any more.
 - **Cloth, hair and chains know which way is down.** Sleeves hang from a raised arm, cloaks no longer turn inside out, and beards and plumes swing instead of standing up like horns.
 - **Korrigan is a real rat king now**, with a skull, fangs, amber eyes and two forged knives. Baldric's shield is smaller and clean, so you see the knight behind it. Maelis has long jointed hands for his orb, Seraphine a bell and a book that hang on her.
+- **The horde comes from the same workshop now.** Goblin, skeleton, wolf, imp, ogre, grave priest, banner wraith, frost revenant, harpy and golem are resculpted: eyes under a brow, single teeth, fingers closed round the haft, gear with edges. Their cards show the full sculpt; in battle they have no more triangles than before.
 - **Portraits show the face**, in the selection, in the HUD and in the score, for monsters as well. While you choose, your champion stands much closer, in light of its own that shows true colours.
 - **The blossom trees** along the Dawnhold side look like blossom, not like torn paper.
 

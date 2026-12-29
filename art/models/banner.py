@@ -2,7 +2,7 @@
 from sculpt import *
 from extra import nz, unit, hug
 from human import Head, Hand, forged, ribbon
-from ogre import slim, mill, lathe, horn, put, facing, outward, tint
+from ogre import slim, mill, lathe, horn, put, facing, tint
 from revenant import lamp
 
 GHOST, FADE, STEEL, GOLD, HIDE, WOOD, BONE = '#1f7078', '#050d18', '#a9b6cc', '#dcae4a', '#d9c79c', '#64462f', '#d8cba6'
@@ -93,7 +93,7 @@ def make():
     def pale(v):
         g_ = lambda cx, cy, rx, ry: np.exp(-(((np.abs(v.bx) - cx) / rx) ** 2 + ((v.by - cy) / ry) ** 2)) * (v.bz > 5); tint(v, .9 * g_(3.0, 72.9, 1.9, 1.3), '#041820'); tint(v, .7 * g_(0, 69.1, 1.5, 1.2) + .35 * g_(4.4, 70, 1.6, 1.2), '#58b9ae'); tint(v, (v.by - 75.5) / 3.5, '#061c25'); tint(v, (np.abs(v.bx) - 5) / 2, '#061c25'); k = np.clip(1.3 - np.abs(v.eyes - 1.15) / .16, 0, 1) * (v.bz > 9.5); tint(v, k * .7, '#3fc0b0'); v.em[:] += k * .5 + .10; v.ao[:] = np.maximum(v.ao, .35)
     hd = Head(m, HC, HK, {'male': 1, 'old': .8, 'weight': 1, 'muscle': .4, 'nose-volume-incr': .8, 'nose-flaring-incr': .7, 'nose-hump-incr': .5, 'cheek-volume-incr': .5, 'eye-scale-incr': 1, 'x-eye-left-opened-up': .8, 'x-eye-right-opened-up': .8, 'eyebrows-angle-down': .7, 'eye-bag-incr': .7}, skin='#247882', lip='#0c3a44', blush='#3fa39c', shade='#07262f', liner=.8, warp=frown, paint=pale, noeyes=True, neck=False, keep=lambda q: (q[:, 2] > 4) & (q[:, 1] < 78.5) & (q[:, 1] > 65.5) & (np.abs(q[:, 0]) < 6.8))
-    slim(hd.face, 760); lamp(m, hd, ('#eafffa', '#b8fff2', '#2fa394'))
+    slim(hd.face, 760); lamp(m, hd, '#eafffa', '#9ff5e6', (.03, 1.9, -.10), tall=1.35)
     def combed(v): v.col[:] *= (.70 + .5 * nz(v, 40))[:, None]; dark(v, '#3c6a72', 1.6); tint(v, np.clip(-v.cur * 1.6, 0, .7), '#4f8288'); tint(v, np.clip(v.cur * 1.3, 0, .5), '#f0fbf6'); tint(v, np.clip((1.56 - v.y) * 5, 0, .4), '#9fd6cc')
     mo = m.part('moustache', h=.009, mat='fur', col='#c9ddd6', bone='head', k=.009, disp=('strands', .0036, 38), paint=combed)
     for pts in ([(.008, 1.796, .206, .022), (.058, 1.79, .236, .040), (.125, 1.74, .245, .041), (.166, 1.645, .238, .031), (.172, 1.55, .244, .017), (.198, 1.49, .262, .003)], [(.010, 1.778, .208, .020), (.05, 1.752, .238, .036), (.100, 1.68, .25, .034), (.126, 1.6, .244, .021), (.122, 1.535, .25, .003)], [(.06, 1.80, .214, .018), (.135, 1.772, .226, .030), (.192, 1.69, .214, .027), (.213, 1.6, .212, .015), (.248, 1.55, .222, .003)]): mo.tube([(x, y - .026 * (1 - i / 7), z - .010 * (1 - i / 7), r) for i, (x, y, z, r) in enumerate(pts)], n=16, **M)
@@ -137,7 +137,7 @@ def make():
     for q_ in (hR.part, hL.part): slim(q_, 640, wn=.4)
     m.info['fist'] = {'hand.R': [round(float(v_), 4) for v_ in gR - wr * [-1, 1, 1]], 'hand.L': [round(float(v_), 4) for v_ in gL - wr]}       # from the wrist to what it holds: the clips put wrist and haft together with it
     m.info['palm'] = {'hand.L': m.info['palm']['hand.L']}; m.info['grip'] = {'hand.L': m.info['grip']['hand.L']}; m.info['haft'] = {'pole': [P, 1.05, .2, 0, 1, 0]}; m.info['solid'] = []
-    Z = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]]); m.place('stick', gL) if False else None
+    Z = np.array([[1., 0, 0], [0, 0, -1], [0, 1, 0]])
     put(m, 'stick', lathe([(0, -.115), (.024, -.108), (.03, -.085, 1), (.0245, -.05, 1), (.025, .06, 1), (.019, .19, 1), (.023, .235, 1), (.046, .262, 1), (.052, .292, 1), (.038, .325, 1), (0, .334)], 7), (gL[0], gL[1], .13), Z, 'stick', BONE, 'bone', lambda v: (v.col.__imul__((.78 + .34 * nz(v, 26))[:, None]), dark(v, '#5a452c')))
 
     # ---------------------------------------------------------------- the standard

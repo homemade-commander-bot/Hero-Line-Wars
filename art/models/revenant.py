@@ -24,16 +24,16 @@ def icicle(m, a, L, r, bone, d=(0, -1, .05), col='#8fd3ec'):
     a = np.asarray(a, float); d = unit(d); return m.mesh('icicle', *horn([a - d * L * .12, a + d * L * .4, a + d * L], [r, r * .72, r * .08], 4, 1.1, (.3, .2, 1)), col, 'crystal', bone, lambda v: (tint(v, .6 + (a[1] - v.y) * -3, ICE), v.ao.__setitem__(slice(None), 1)), cull=None)
 
 
-def lamp(m, hd, cols, stream=None, k=1.02):
-    """cold light behind the lids of a face instead of eyeballs, and what streams from the outer corners (the banner wraith has it too)"""
-    cold = lambda v: v.ao.__setitem__(slice(None), 1); K = 10
+ALMOND = [(1.45, 72.45), (2.0, 73.05), (2.9, 73.5), (3.9, 73.6), (4.85, 73.35), (4.1, 72.7), (3.1, 72.3), (2.1, 72.15)]                         # the opening of an eye on the face map, inner corner first
+def lamp(m, hd, core, rim, deep, stream=None, tall=1.):
+    """cold light in the shape of the eye instead of an eyeball, and what streams from the outer corners (the banner wraith has it too). Each light is the front of a long wedge that ends `deep` in the head:
+    a mere speck would be the first thing the light versions of the model throw away"""
+    cold = lambda v: v.ao.__setitem__(slice(None), 1); n = len(ALMOND)
     for (c, r), s in zip(hd.eyes, (1, -1)):
-        V, C, T = [c + [0, 0, r * k]], [lin('#ffffff')], [(0, 1 + i, 1 + (i + 1) % K) for i in range(K)]
-        for n, (q, col) in enumerate(zip((.42, .85, 1.35), cols)):
-            V += [c + r * k * np.array([np.sin(q) * np.cos(t), np.sin(q) * np.sin(t), np.cos(q)]) for t in np.arange(K) * 2 * np.pi / K]; C += [lin(col)] * K; o = 1 + n * K
-            if n: T += [e for i in range(K) for e in ((o - K + i, o + i, o - K + (i + 1) % K), (o - K + (i + 1) % K, o + i, o + (i + 1) % K))]
-        m.mesh('eyes', np.array(V), np.array(T), np.array(C), 'glow', 'head', cold, cull=None)
-        if stream: a = hd.at(s * 4.55, 73.1, .001); h = hd.HK / 1.62; m.mesh('eyes', *horn([a - np.array([s * .012, .003, -.004]) * h, a + np.array([s * .02, .018, -.004]) * h, a + np.array([s * .044, .05, -.028]) * h], np.array([.0075, .0055, .0006]) * h, 4, 1.2), stream, 'glow', 'head', cold, cull=None)
+        R = np.array([hd.at(s * x, 72.85 + (y - 72.85) * tall, .0025) for x, y in ALMOND]); mid = R.mean(0) + [0, 0, r * .30]; V = [mid] + [mid + (q - mid) * .55 + [0, 0, r * .07] for q in R] + list(R) + [np.array(deep) * [s, 1, 1]]
+        T = [(0, 1 + i, 1 + (i + 1) % n) for i in range(n)] + [t for i in range(n) for t in ((1 + i, 1 + n + i, 1 + (i + 1) % n), (1 + (i + 1) % n, 1 + n + i, 1 + n + (i + 1) % n), (1 + n + (i + 1) % n, 1 + n + i, 1 + 2 * n))]
+        V, T = outward(np.array(V), np.array(T)); m.mesh('eyes', V, T, np.array([lin('#ffffff')] + [lin(core)] * n + [lin(rim)] * (n + 1)), 'glow', 'head', cold, cull=None)
+        if stream: a = hd.at(s * 4.7, 73.3, .002); h = hd.HK / 1.62; m.mesh('eyes', *horn([a - np.array([s * .012, .003, -.002]) * h, a + np.array([s * .02, .018, -.002]) * h, a + np.array([s * .044, .05, -.028]) * h], np.array([.0075, .0055, .0006]) * h, 4, 1.2), stream, 'glow', 'head', cold, cull=None)
 
 
 def plate(v):  # drowned steel: blue and dark, rust in the seams, hoar frost on what faces the sky
@@ -98,7 +98,7 @@ def make():
     slim(hd.face, 1050)
     for q in m.meshes:
         if q.name.startswith('teeth'): q.col[:] = lin('#c3d2cc'); slim(q, 60, front=(HC + [0, 0, .07], (0, 0, 1)))
-    lamp(m, hd, (ICEWHITE, GLOW, '#2688b4'), GLOW)
+    lamp(m, hd, ICEWHITE, GLOW, (.03, 1.94, -.13), GLOW)
     # brows, moustache and beard in one frozen mass, combed by the current; icicles where it dripped
     def rimed(v): n = nz(v, 38); v.col[:] *= (.76 + .4 * n)[:, None]; tint(v, np.clip(.62 - v.ao, 0, .6) * 1.3, '#2f5670'); tint(v, np.clip(v.cur * 1.5, 0, .5), '#d8f0fb'); tint(v, (1.68 - v.y) * 5 * (.5 + .5 * n), '#c4e6f5')
     bd = m.part('beard', h=.0085, mat='hair', col='#7fb4d0', bone='head', k=.011, disp=('strands', .0035, 42), paint=rimed); dn = lambda dx, dz: unit((dx, -1, dz))

@@ -38,10 +38,11 @@ Champions with a face or fingers do not build them from spheres. The kit cuts he
 `Hand(...)` closes its fingers round a shaft of the thickness you name, bare, `fingerless`, or in a `gauntlet(...)`. `forged(...)` and `blade(...)` make blades with a real edge.
 A hand that holds something says so: `info['palm']` (where the haft lies in the hand) and `info['haft']` (where on the weapon the hand grips). In the game `src/view/rig.ts` then keeps the weapon where the clip wants it and brings the hand to it: the wrist gives first, then the hand rolls round the haft, and when the clip throws the weapon the hand lets go.
 `p.twirl('axe.R', w)` marks a move that spins a weapon in the hand; `p.bend('fing.L', deg)` opens or closes jointed fingers.
+Monsters are sculpted finely and then thinned to the triangles that carry the form: the small workshop for that (`clay`, `thin`, `fire`, `ball`, `sheet`, `planks`) stands at the top of `art/models/goblin.py`.
 Springs know `hang` (0..1: hangs straight down whatever the arm does, for sleeves and pendants) and `max` (degrees they may swing, so that a cloak never turns inside out).
 
 ## Budgets (verts, printed by build)
-champions <= 42k sculpted (packed 20-27k; in battle the game shows 7-8k triangles of it, on weak PCs under 2k) · T1 units <= 3k · T2 <= 5.5k · T3 <= 8k · Avatar <= 12k · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
+champions <= 42k sculpted (packed 20-27k; in battle the game shows 7-8k triangles of it, on weak PCs under 2k) · monsters after packing: tier 1 <= 9k triangles and 75 KB, tier 2 <= 13k and 110 KB, tier 3 <= 18k and 150 KB (that is what cards show; `CLOSE` in `tools/pack.mjs` says how many are left in battle) · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
 
 ## Style: stylised heroic fantasy, chunky and readable
 Big hands, feet, shoulders and weapons; head a touch large; clear taper; 2-3 dominant colours + 1 glow accent per champion; asymmetry; story details (trophies, repairs, keepsakes). Light tops, dark undersides. Dark/mid base colours: lighting is strong, so albedo above ~#c0 blows out and saturated reds go neon. Original designs only: nothing that resembles a known game's character.

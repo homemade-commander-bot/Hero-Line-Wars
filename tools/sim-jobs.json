@@ -1,0 +1,22 @@
+{
+ "k3_0": "90 knight knight 3",
+ "k3_1": "90 knight knight 3",
+ "k3_2": "90 knight knight 3",
+ "k3_3": "90 knight knight 3",
+ "k3_4": "90 knight knight 3",
+ "k3_5": "90 knight knight 3",
+ "k3_6": "90 knight knight 3",
+ "w3_0": "90 warlord warlord 3",
+ "w3_1": "90 warlord warlord 3",
+ "w3_2": "90 warlord warlord 3",
+ "w3_3": "90 warlord warlord 3",
+ "w3_4": "90 warlord warlord 3",
+ "w3_5": "90 warlord warlord 3",
+ "w3_6": "90 warlord warlord 3",
+ "k1_0": "0 knight knight 1 rounds=5",
+ "k1_1": "0 knight knight 1 rounds=5",
+ "w1_0": "0 warlord warlord 1 rounds=5",
+ "w1_1": "0 warlord warlord 1 rounds=5",
+ "horde1k_0": "90 knight knight 3 plan0=horde",
+ "horde1w_0": "90 warlord warlord 3 plan0=horde"
+}
