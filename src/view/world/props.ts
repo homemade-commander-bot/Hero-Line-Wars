@@ -28,7 +28,13 @@ const VERT_NORMAL = /* glsl */`int mi=int(aM.x+.5); vA=uMatA[mi]; vB=uMatB[mi]; 
 int pi=int(aPart+.5); vPart=uRot[pi]; vPiv=uPiv[pi]; vO=position; mat3 PR=eul(uPos[pi].w>0.?uRot[pi].xyz:vec3(0.)); vec3 pv=vec3(uPiv[pi].x,uPiv[pi].y,uPiv[pi].z); P0=PR*(P0-pv)*abs(uPos[pi].w)+pv+uPos[pi].xyz; objectNormal=PR*objectNormal; vPart.w=uRot[pi].w;
 #endif
 vN0=objectNormal;`;
-const FRAG_HEAD = /* glsl */`in vec4 vC; in vec4 vA; in vec4 vB; in vec4 vM; in vec4 vX; in vec3 vN0; uniform highp sampler2DArray uDetail; uniform highp sampler2DArray uTiles; uniform vec3 uTeamCol[2]; uniform vec4 uGrow[2]; uniform vec3 uFireCol; uniform vec3 uAuxCol[2]; uniform vec4 uAuxI;
+const FRAG_HEAD = /* glsl */`
+#ifdef PARTS
+#define SN .27 /* it holds even on the steep roofs of a keep */
+#else
+#define SN .44
+#endif
+in vec4 vC; in vec4 vA; in vec4 vB; in vec4 vM; in vec4 vX; in vec3 vN0; uniform highp sampler2DArray uDetail; uniform highp sampler2DArray uTiles; uniform vec3 uTeamCol[2]; uniform vec4 uGrow[2]; uniform vec3 uFireCol; uniform vec3 uAuxCol[2]; uniform vec4 uAuxI;
 #ifdef PARTS
 in vec4 vPart; in vec4 vPiv; in vec3 vO; uniform vec4 uHurt; uniform vec3 uPartCol;
 #endif
@@ -65,7 +71,7 @@ float hi=smoothstep(.10,.55,cur+(D.a-.5)*.5*smoothstep(.03,.2,cur))*wear,lo=smoo
 bool team=abs(vM.x-${ID.team}.)<.5; if(team) base=uTeamCol[int(vX.y+.5)]*(.35+1.3*dot(vC.rgb*vC.rgb,vec3(.4,.5,.1)))*(.75+.5*D.r);
 float n1=texture2D(uNoise,vW.xz*.045+vW.y*.03).r,n2=texture2D(uNoise,vW.xz*.21+vW.y*.11).g; int bio=int(vX.z+.5);
 float cover=0.; if(vX.x>.01){ cover=smoothstep(.42,.72,gN.y*.9+(n2-.5)*.75+(gH-.5)*.35-(1.-vX.x)*.8)+grime*.45*vX.x*smoothstep(.35,.7,n1); cover=clamp(cover,0.,1.)*(1.-mt); vec3 g; vec4 tf=T3(uTiles,vW,bw,4.,TM[4],g); vec4 G=uGrow[bio]; vec3 gc=mix(G.rgb*.42,G.rgb*1.7,tf.r*.8+(n1-.35)*.5)*(.8+.4*n2); base=mix(base,gc,cover*.94); gG=mix(gG,g*.9,cover); }
-if(uSnow>.01){ float s=uSnow*smoothstep(.44,.72,gN.y*.94+(n2-.5)*.6+(gH-.5)*.22)*(1.-smoothstep(3.,9.,-vW.y))*(1.-clamp(vM.z*1.6,0.,.85)); base=mix(base,${SNOW}*(.86+.3*D.r),s); gG*=1.-.8*s; cover=max(cover,s); }
+if(uSnow>.01){ float s=uSnow*smoothstep(SN,SN+.28,gN.y*.94+(n2-.5)*.6+(gH-.5)*.22)*(1.-smoothstep(3.,9.,-vW.y))*(1.-clamp(vM.z*1.6,0.,.85)); base=mix(base,${SNOW}*(.86+.3*D.r),s); gG*=1.-.8*s; cover=max(cover,s); }
 base*=1.-.24*uWet; base*=.78+.44*n1; if(vW.y<0.){ base*=mix(1.,.55,clamp(-vW.y*.10,0.,1.)); }
 `;
 const EMIS = /* glsl */`{ float pulse=.85+.15*sin(uTime*2.3+vW.x*1.7+vW.z); vec3 ec=vC.rgb*vC.rgb; totalEmissiveRadiance+=ec*(vA.z+vM.y)*pulse;

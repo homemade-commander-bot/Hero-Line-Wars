@@ -21,9 +21,9 @@ export class Ground {
         } /* thawed where the torches stand, a wet seam where it ends, and thick enough to have a side in the light */ diffuseColor.rgb=base*(.30+.70*lm.a);`,
       rough: 'float roughnessFactor=clamp(mix(g1.b+(.5-dt.r)*.12*(1.-wat),.82,sn)*(1.-.5*uWet*(1.-sn)),.04,1.);',
       normal: /* glsl */`{ vec2 n=(g1.rg*2.-1.); n+=((dt.gb*2.-1.)*.16+(d2.gb*2.-1.)*.14)*(1.-wat);${water ? ' if(wat>.01){ vec2 q=vW.xz*.35; vec2 rp=texture2D(uNoise,q+uTime*vec2(.013,.02)).rg+texture2D(uNoise,q*1.7-uTime*vec2(.02,.011)).gr-1.; n=mix(n,rp*.10,wat); }' : ''} n=n*(1.-.84*sn)+edge; vec3 wn=normalize(vec3(n.x,1.,n.y)); normal=normalize((viewMatrix*vec4(wn,0.)).xyz); }`,
-      ao: /* glsl */`{ float ao=g0.a*lm.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=mix(ao*ao,1.,wat*.8); reflectedLight.directDiffuse*=mix(.55,1.,smoothstep(.1,.8,g0.a)); reflectedLight.directSpecular*=mix(.5,1.,wat);
+      ao: /* glsl */`{ float ga=mix(g0.a,1.,sn*.94),ao=ga*lm.a; reflectedLight.indirectDiffuse*=ao; reflectedLight.indirectSpecular*=mix(ao*ao,1.,wat*.8); reflectedLight.directDiffuse*=mix(.55,1.,smoothstep(.1,.8,ga)); reflectedLight.directSpecular*=mix(.5,1.,wat);
         vec3 fire=vec3(1.,.46,.14)*lm.r*2.6*uFlick.x*uTorch + vec3(.16,.75,.80)*lm.g*1.5*uFlick.y + uGateCol*lm.b*(1.1+uCharge.x*2.2+uCharge.y*9.);
-        float lx=max(abs(vW.x)-8.8,0.); fire+=uLavaCol*exp(-lx*.62)*.55*uLavaI*(.8+.2*uFlick.z); reflectedLight.indirectDiffuse+=base*fire*mix(.5,1.,g0.a); }`,
+        float lx=max(abs(vW.x)-8.8,0.); fire+=uLavaCol*exp(-lx*.62)*.55*uLavaI*(.8+.2*uFlick.z); reflectedLight.indirectDiffuse+=base*fire*mix(.5,1.,ga); }`,
     }));
     this.mesh.receiveShadow = true; this.mesh.matrixAutoUpdate = false; this.mesh.name = 'lane' + lane;
   }
