@@ -1,6 +1,8 @@
 // Compress sculpted .raw models into .hlm (meshopt). Usage: node tools/pack.mjs [names...]   (default: all)
 import fs from 'fs'; import path from 'path';
 import { MeshoptEncoder, MeshoptSimplifier } from 'meshoptimizer';
+// monsters people meet up close on a card: triangles of the version for battle (the next ones are 46% and 15% of it)
+const CLOSE = { goblin: 2900, skeleton: 2900, wolf: 2800, imp: 2550, ogre: 5250, priest: 4200, banner: 4700, revenant: 5000, harpy: 4500, golem: 6500, necro: 7200, siege: 6800, wyvern: 7300, avatar: 7900 };
 await MeshoptEncoder.ready; await MeshoptSimplifier.ready; MeshoptSimplifier.useExperimentalFeatures = true;
 const root = path.resolve(import.meta.dirname, '..'), dir = path.join(root, 'art/out');
 const names = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSync(dir).filter(f => f.endsWith('.raw')).map(f => f.slice(0, -4));
@@ -22,11 +24,11 @@ for (const n of names) {
   const nt0 = hd.nt, champ = !env && nt0 > 50000;
   const drop = () => { [remap, unique] = MeshoptEncoder.reorderMesh(idx, true, true); const v3 = new Uint8Array(unique * S), P0 = P.slice(), A0 = A.slice(); for (let i = 0; i < remap.length; i++) { const k = remap[i]; if (k === 0xffffffff) continue; v3.set(v2.subarray(i * S, i * S + S), k * S); P.set(P0.subarray(i * 3, i * 3 + 3), k * 3); A.set(A0.subarray(i * 6, i * 6 + 6), k * 6); } v2 = v3; hd.nv = unique; hd.nt = idx.length / 3; };
   if (champ) { idx = cut(idx, nt0 * 0.6, 0.0022, 0.5, 0.7); drop(); /* flat places need no more corners than round ones: half the size, the same look */ put(cut(idx, nt0 * 0.27, 0.02, 0.35, 0.5)); }
-  else if (!env) { // nobody ever sees a monster closer than the battle camera: its full sculpt stays at home
-    if (nt0 > 2500) { idx = cut(idx, nt0 * (nt0 > 40000 ? 0.27 : nt0 > 15000 ? 0.38 : 0.5), 0.02, 0.35, 0.5); drop(); }
-    hd.lods.push([hd.nt, 0]); }
+  else if (!env) { // cards and tooltips show a monster's full sculpt; in battle nobody ever sees it closer than the camera, so there it is as light as it was
+    const cap = CLOSE[n]; if (cap) { idx = cut(idx, nt0 * 0.8, 0.0025, 0.5, 0.7); drop(); put(cut(idx, Math.min(cap, hd.nt), 0.03, 0.35, 0.5)); }
+    else { if (nt0 > 2500) { idx = cut(idx, nt0 * (nt0 > 40000 ? 0.27 : nt0 > 15000 ? 0.38 : 0.5), 0.02, 0.35, 0.5); drop(); } hd.lods.push([hd.nt, 0]); } }
   if (env) { put(cut(idx, Math.max(hd.nt * 0.42, 90), 0.03, 0.2, 0.5)); put(cut(idx, Math.max(hd.nt * 0.16, 100), 0.12, 0.1, 0.6, ['Prune', 'Permissive'])); }
-  else { const t = nt0 > 40000 ? [7600, 1900] : nt0 > 15000 ? [3800, 1300] : nt0 > 2500 ? [Math.max(1000, nt0 * 0.23), Math.max(380, nt0 * 0.075)] : [Math.max(300, nt0 * 0.42), Math.max(160, nt0 * 0.18)]; put(cut(idx, t[0], 0.05, 0.22, 0.6, ['Prune', 'Permissive'])); /* the painting lives in the corners of the triangles, so colour weighs most */ put(cut(idx, t[1], 0.2, 0.05, 0.14, ['Prune', 'Permissive'])); }
+  else { const t = nt0 > 40000 ? [7600, 1900] : CLOSE[n] ? [CLOSE[n] * 0.46, CLOSE[n] * 0.15] : nt0 > 15000 ? [3800, 1300] : nt0 > 2500 ? [Math.max(1000, nt0 * 0.23), Math.max(380, nt0 * 0.075)] : [Math.max(300, nt0 * 0.42), Math.max(160, nt0 * 0.18)]; put(cut(idx, t[0], 0.05, 0.22, 0.6, ['Prune', 'Permissive'])); /* the painting lives in the corners of the triangles, so colour weighs most */ put(cut(idx, t[1], 0.2, 0.05, 0.14, ['Prune', 'Permissive'])); }
   const ev = MeshoptEncoder.encodeVertexBuffer(v2, unique, S), ei = MeshoptEncoder.encodeIndexBuffer(new Uint8Array(idx.buffer), idx.length, 4);
   let j = Buffer.from(JSON.stringify(hd)); j = Buffer.concat([j, Buffer.alloc((4 - (j.length % 4)) % 4, 32)]);
   const h = Buffer.alloc(12); h.writeUInt32LE(j.length, 0); h.writeUInt32LE(ev.length, 4); h.writeUInt32LE(ei.length, 8);
