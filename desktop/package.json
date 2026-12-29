@@ -2,7 +2,7 @@
   "name": "hero-line-wars-desktop",
   "productName": "Hero Line Wars",
   "private": true,
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Hero Line Wars as a program of its own: a window, full screen, no browser and no internet.",
   "author": "Hero Line Wars",
   "main": "main.cjs",

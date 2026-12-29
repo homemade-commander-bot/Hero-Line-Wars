@@ -15,7 +15,8 @@ Map 1600 x 1300. Lanes x 95-565 and 1035-1505. SPAWN_Y 130, CASTLE_Y 1130 (was 7
 `ang` = facing in radians, 0 = toward +y (the keep), positive toward +x.
 
 ## The War Drum (period 20 s, first at 12 s)
-On each drum, in order: (1) income is paid, (2) each commander's queued sends march together from the enemy-side gate in rows (big ones front/centre, ranged and support behind), (3) a free **levy** marches too: skeletons and goblins, growing with time and with the owner's Keep tier. Levies pay a small flat bounty and give no income.
+On each drum, in order: (1) income is paid, (2) each commander's queued sends march together from the enemy-side gate in rows (big ones front/centre, ranged and support behind), (3) the first time, a free **levy** marches too: skeletons and goblins, growing with time and with the owner's Keep tier. From then on it marches **off the beat**, halfway between two drums (`levyAt`, `callLevy`). Levies pay a small flat bounty and give no income.
+Why off the beat: everything used to arrive at once, and in the first five minutes of a duel a champion stood on an empty road half of the time. With two smaller waves per drum it is about a third, for the same gold and the same experience.
 The queue is public: `pl.sendQueue` is what will march next (UI shows the enemy's queue as a scouting report). Queue cap 24 bodies.
 
 ## Economy
@@ -35,6 +36,21 @@ Clash at 3:20, then every 3:20 (25 s, lanes freeze, heroes take ~45% damage from
 - Right-click an enemy: `input.attackTarget` = unit id (or -1). Attack-move: `input.attackMove`. Heroes auto-acquire when idle.
 - **Telegraphs** (`g.telegraphs`): ogre overhead smash, wyvern acid, avatar slam, juggernaut ram, Korghul slam / charge / roar. Shape + time; damage only if you are still inside when it lands. Every one must be dodgeable by the slowest hero from its centre with ~0.35 s to spare, except roars (dodge by range).
 - Kills by knockback/explosion set `launched` on the death event so the view can hurl the body.
+
+## Boons: no two wars alike
+At levels 4, 8 and 12 a champion chooses one of three (`data/boons.ts`, `BOON_LEVELS`). Two of the cards change abilities he carries, the third is a gift of the Vale. 154 belong to abilities (two each), 14 are gifts.
+- **A boon changes what you do, not only how much of it.** One more axe, a second clap, a tide that heals, a cage that marks. Plain percentages are the exception, for abilities whose number is the whole point.
+- **An ability's boon is data**: multiply (`m`), add (`a`), cooldown (`cd`). `changed(id, boons)` returns the ability as this champion knows it, and everything else (engine, computer player, tooltips, forge preview) asks `abilityOf` for it. Tricks that work for any ability are parameters: `again`, `killCd`, `killDur`, `guard`, `rush`, `leech`, `brand`, `chill`. The gifts live in the engine.
+- **They wait.** The cards sit above the command bar, cover nothing you need, and stay until you choose. Number keys keep sending monsters unless you pressed `J` first: a menu that steals the keys in the middle of a fight kills people.
+- **None of them is the right answer.** `sim whim=1 boons=1` takes them at random and prints how often each one won; tuned until every boon was within about six points of its champion's average, which is as fine as 35,000 duels can tell.
+- The first battle (tutorial) has none.
+
+## Skies
+Gold, moon, storm, snow (`data/skies.ts`). A sky is two looks (left lane, right lane) that `Mood` mixes with the Clash and the Twilight as before, plus three numbers every surface knows: `uSnow`, `uWet`, `uNight`. Nothing is rebuilt when it changes. The sun stands in the same place under all four, because the light picture has its shadows painted into the road.
+Rain and snow are one box of quads that travels with the camera, moved by the vertex shader; it costs nothing worth measuring even without a graphics card. Snow is trodden bare in the middle of the road, so monsters never walk white on white. Weather sounds are recordings: rain made of numbers sounds like a radio between two stations.
+
+## The Clash
+The arena is a stage, so the floor stays darker than whoever stands on it: runes glow at a fifth of their strength while people fight, one ring marks the edge, and the light is warm and plain instead of red.
 
 ## How a blow feels
 One place decides how hard a blow landed (`feel.ts`): health taken, bodies struck, kills, a critical hit. Ear, eye and camera all read that number, so they never tell different stories, and an ability that hits nothing gets nothing.

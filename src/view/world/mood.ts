@@ -1,6 +1,6 @@
 // Light and colour of the whole scene: golden dawn over Dawnhold, violet dusk over Duskreach, blood moon during the Clash, long twilight late in the match.
 import * as THREE from 'three';
-import { LOOKS, type Look, type Stage } from '../stage';
+import { forgetEnv, LOOKS, type Look, type Stage } from '../stage';
 import { shared } from '../actors';
 import { env } from './env';
 import type { SkyId } from '../../data/skies';
@@ -21,7 +21,7 @@ export class Mood {
   constructor(public stage: Stage) { this.o = C({ ...LOOKS.valeDawn, lift: [0, 0, 0], gain: [1, 1, 1] }); for (const k of ['valeDusk', 'valeDawn']) { stage.scene.environment = null; stage.setLook(LOOKS[k]); if (stage.scene.environment) this.envs.unshift(stage.scene.environment); } stage.look = this.o.l; }
   /** another sky: two looks, their reflections, and what the weather leaves behind */
   set(id: SkyId) {
-    const S = SKIES[id]; if (id !== this.sky) { this.sky = id; this.a = C(LOOKS[S.a]); this.b = C(LOOKS[S.b]); const st = this.stage, o = st.look; for (const e of this.envs) e.dispose(); this.envs = []; for (const k of [S.b, S.a]) { st.scene.environment = null; st.setLook(LOOKS[k]); if (st.scene.environment) this.envs.unshift(st.scene.environment); } st.look = o; this.side = -1; }
+    const S = SKIES[id]; if (id !== this.sky) { this.sky = id; this.a = C(LOOKS[S.a]); this.b = C(LOOKS[S.b]); const st = this.stage, o = st.look; for (const e of this.envs) forgetEnv(e); this.envs = []; for (const k of [S.b, S.a]) { st.scene.environment = null; st.setLook(LOOKS[k]); if (st.scene.environment) this.envs.unshift(st.scene.environment); } st.look = o; this.side = -1; }
     this.night = S.night; env.uSnow.value = S.snow; env.uWet.value = S.wet; env.uFair.value = S.fair; env.uCloud.value.z = S.cloud; for (let i = 0; i < 2; i++) this.mist[i].setRGB(S.mist[i][0], S.mist[i][1], S.mist[i][2]);
   }
   private mix(t: Mix, w: number) { if (w <= 0) return; const o = this.o; o.sun.lerp(t.sun, w); o.sky.lerp(t.sky, w); o.gr.lerp(t.gr, w); o.fog.lerp(t.fog, w); o.rim.lerp(t.rim, w); o.dir.lerp(t.dir, w); for (const k of NUM) o.l[k] += (t.l[k] - o.l[k]) * w; for (let i = 0; i < 3; i++) { o.l.lift[i] += (t.l.lift[i] - o.l.lift[i]) * w; o.l.gain[i] += (t.l.gain[i] - o.l.gain[i]) * w; } }
