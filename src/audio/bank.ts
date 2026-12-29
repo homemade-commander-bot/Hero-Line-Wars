@@ -21,7 +21,9 @@ const NOP: LoopHandle = { stop() {}, set() {} };
 const RATE = 32000, SLIM = 24000, FINE = 'sfx_hits', LEAN = ((typeof navigator === 'undefined' ? 8 : (navigator as { deviceMemory?: number }).deviceMemory) ?? 8) <= 4;
 /** how far your own blows stand above the rest */
 const OWN = 1.15;
-const PANS = 7, MAXV = 40, ORDER = ['sfx_ui', 'sfx_hits', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call'], clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
+/** every sheet of sounds, in the order they are fetched; a new one has to be added here or it stays silent (audio/check.ts looks) */
+export const ORDER = ['sfx_ui', 'sfx_hits', 'sfx_world', 'sfx_units', 'sfx_str', 'sfx_agi', 'sfx_int', 'sfx_call', 'sfx_sign'];
+const PANS = 7, MAXV = 40, clamp = (x: number, a: number, b: number) => (x < a ? a : x > b ? b : x);
 
 export class AudioBank {
   ctx: BaseAudioContext | null = null; private man: Manifest | null = null; private load: ((p: string) => Promise<ArrayBuffer>) | null = null; private buf = new Map<string, { b: AudioBuffer; off: number }>(); private wait = new Map<string, Promise<void>>(); private ready: Promise<void> | null = null;
@@ -45,7 +47,7 @@ export class AudioBank {
     p = (async () => { try { const raw = await this.load!(f + '.mp3'); if (!raw) return; const b = await this.decode(f, raw.slice(0)); const d = b.getChannelData(0), n = Math.min(d.length, Math.floor(b.sampleRate * 0.16)); let k = 0, m = 0; for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > m) { m = a; k = i; } } this.buf.set(f, { b, off: m > 0.2 ? k / b.sampleRate - this.man!.sync : 0 }); } catch { /* this file stays silent */ } })(); this.wait.set(f, p); return p;
   }
   /** sprites recorded at 24000 are unpacked at 24000; a browser that will not do that unpacks them at the rate of the mixer */
-  private async decode(f: string, raw: ArrayBuffer): Promise<AudioBuffer> { if ((LEAN || f.startsWith('sfx_')) && f !== FINE && this.ctx!.sampleRate > SLIM) try { this.slim ??= new OfflineAudioContext(1, 1, SLIM); return await this.slim.decodeAudioData(raw.slice(0)); } catch { this.slim = null; } return this.ctx!.decodeAudioData(raw); }
+  private async decode(f: string, raw: ArrayBuffer): Promise<AudioBuffer> { if ((LEAN || f.startsWith('sfx_')) && f !== FINE && f !== 'sfx_sign' && this.ctx!.sampleRate > SLIM) try { this.slim ??= new OfflineAudioContext(1, 1, SLIM); return await this.slim.decodeAudioData(raw.slice(0)); } catch { this.slim = null; } return this.ctx!.decodeAudioData(raw); }
   private graph() {
     const c = this.ctx!, G = (v: number, to: AudioNode) => { const g = c.createGain(); g.gain.value = v; g.connect(to); return g; }, comp = (t: number, r: number, a: number, rel: number, k: number, to: AudioNode) => { const d = c.createDynamicsCompressor(); d.threshold.value = t; d.ratio.value = r; d.attack.value = a; d.release.value = rel; d.knee.value = k; d.connect(to); return d; };
     const lim = comp(-2.5, 20, 0.001, 0.09, 0, c.destination), glue = comp(-15, 2.6, 0.006, 0.2, 10, lim), master = G(0.8, glue); this.world = G(1, master); this.bus = { master, sfx: G(1, this.world), ui: G(0.8, master), music: G(0.5, master), own: G(0.8, lim) }; this.musicDuck = G(1, this.bus.music); /* your own blows go around the glue: the crowd cannot flatten them, and they do not make the crowd pump. The rest steps back for them by hand, see make() */

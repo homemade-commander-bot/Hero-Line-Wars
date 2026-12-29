@@ -2792,7 +2792,7 @@ export function step(g: GameState, dt: number) {
     updateGrub(g);
     if (g.t >= g.drumAt) beatDrum(g);
     updateMuster(g);
-    if (g.tick % 6 === 0) { for (const T of g.teams) for (const p of T.players) refillStock(g, p); updateWildlife(g); if (g.teams[0].players.length > 1) behindTheLine(g); }
+    if (g.tick % 6 === 0) { for (const T of g.teams) for (const p of T.players) refillStock(g, p); updateWildlife(g); for (const T of g.teams) for (const p of T.players) if (p.hero.mob && g.t > p.hero.mobAt! + 2) p.hero.mob = 0; if (g.teams[0].players.length > 1) behindTheLine(g); }
     updateRunes(g);
   }
   updateEconomy(g, dt);

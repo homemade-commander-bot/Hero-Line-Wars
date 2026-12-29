@@ -1,9 +1,10 @@
 // npx tsx audio/check.ts [minutes]   Every name the game can ask for exists; a real AI match drives the event map without surprises.
 import fs from 'fs'; import path from 'path';
 import * as E from '../src/engine'; import { aiThink } from '../src/ai'; import { C } from '../src/data/constants';
-import { ALL_SOUNDS, soundsFor } from '../src/audio/map';
+import { ALL_SOUNDS, soundsFor } from '../src/audio/map'; import { ORDER } from '../src/audio/bank';
 const man = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, '../assets/audio/manifest.json'), 'utf8')), S = man.sounds as Record<string, any>;
 const missing = [...new Set(ALL_SOUNDS)].filter(n => !S[n]), used = new Set(ALL_SOUNDS), extra = Object.keys(S).filter(n => !used.has(n)); console.log(`${ALL_SOUNDS.length} names asked for, ${Object.keys(S).length} in the bank, missing: ${missing.join(' ') || 'none'}; never asked for: ${extra.join(' ') || 'none'}`);
+const silent = [...new Set(Object.values(S).map(x => x.f ?? x.file ?? x[0]))].filter(f => typeof f === 'string' && !ORDER.includes(f)); console.log(`sheets the game never fetches: ${silent.join(' ') || 'none'}`);
 const mins = +(process.argv[2] ?? 8), kinds = new Map<string, number>(), cues = new Map<string, number>(), bad = new Set<string>(); let ev = 0, cu = 0, peak = 0, t0 = performance.now(), mapMs = 0;
 for (const size of [1, 3] as const) {
   const ids = E.randomHeroes(Math.random, size * 2), g = E.newGame({ teamSize: size, heroIds: ids, loadouts: ids.map(i => E.randomLoadout(i, Math.random)), humanPlayer: -1, difficulty: ['warlord', 'knight'] } as any); let sec = 0, inSec = 0;
@@ -11,4 +12,4 @@ for (const size of [1, 3] as const) {
   console.log(`${size}v${size} ${ids.join(',')} ran to ${(g.t / 60).toFixed(1)} min`);
 }
 console.log(`${ev} events, ${cu} cues, busiest second ${peak} events, map cost ${(mapMs / ev * 1000).toFixed(1)} us/event; unresolved: ${[...bad].join(' ') || 'none'}`); console.log('event kinds never seen:', 'dmg death castStart cast swing hit uswing uact land telegraph telegraphHit impact send spawn drum march grub grubCoins recall multikill income gold levelup skillup forge buy sell castleHit castleShot volley repair upgrade heroDeath heroSpawn underdog twilight deny tower rune runeGet forgeMastery clashWarn clashStart clashKO clashEnd bossWarn bossSpawn bossSlain bossBreach proc win'.split(' ').filter(k => !kinds.has(k)).join(' ') || 'none'); if (process.argv.includes('-v')) console.log([...cues].sort((a, b) => b[1] - a[1]).slice(0, 60).map(([k, v]) => k + ' ' + v).join(', '));
-if (missing.length || bad.size) process.exit(1);
+if (missing.length || bad.size || silent.length) process.exit(1);

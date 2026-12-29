@@ -19,14 +19,14 @@ export function mainOf(ab: AbilityDef): Main | null {
   const p = ab.p, row = MAIN.find(r => p[r[1]]); if (!row) return null; const [name, base, lvl, ad, w, unit] = row, way: Way = ab.kind === 'summon' ? 'pet' : w, b = p[base], l = p[lvl] ?? 0, a = p[ad] ?? 0;
   const at = (h: HeroState, rank: number): number => { const r = rankMult(ab.slot, Math.max(1, rank)), L = h.level, d = h.d;
     if (way === 'shot') return E.shotDamage(ab, h, Math.max(1, rank)); if (way === 'pet') return E.petDamage(ab, h, r); return way === 'mend' ? (b + l * L) * r * E.mend(h) : ((b + l * L) * d.spellAmp + a * d.dmg) * r; };
-  return { name, unit: ab.kind === 'zone' && base === 'heal' ? ' a second' : unit, way, at };
+  return { name, unit: way === 'shot' ? (p.aura ? ' a second' : '') : ab.kind === 'zone' && base === 'heal' ? ' a second' : unit, way, at };
 }
 /** the same champion with something changed; the real one is never touched */
 function ghost(h: HeroState, o: Partial<HeroState> = {}): HeroState { const g = { ...h, ...o, d: undefined as unknown as HeroState['d'] }; g.d = E.computeDerived(g, false); return g; }
 /** a champion as he steps onto the field, for the screens before the match */
 export function fresh(d: HeroDef): HeroState { return ghost({ defId: d.id, level: 1, bonus: { str: 0, agi: 0, int: 0, dmg: 0, armor: 0 }, items: [null, null, null, null, null, null], buffs: [], ranks: [1, 1, 1, 1], hp: 1, r: 1 } as unknown as HeroState); }
 /** a little more of one thing */
-function more(h: HeroState, attr: number, dmg: number, sp: number): HeroState { const d = HERO_BY_ID[h.defId], add = attr * C.SP_PER_ATTR + sp + (d.attr === 'int' ? 0 : dmg * C.SP_PER_DMG), amp = h.d.spellAmp / (1 + h.d.sp / 100); return { ...h, d: { ...h.d, dmg: h.d.dmg + attr + dmg, sp: h.d.sp + add, spellAmp: (1 + (h.d.sp + add) / 100) * amp } }; }
+function more(h: HeroState, attr: number, dmg: number, sp: number): HeroState { const k = HERO_BY_ID[h.defId].attr, b = h.bonus, g = ghost(h, { bonus: { ...b, [k]: b[k] + attr, dmg: b.dmg + dmg } }), amp = g.d.spellAmp / (1 + g.d.sp / 100); g.d.sp += sp; g.d.spellAmp = (1 + g.d.sp / 100) * amp; return g; }
 
 export interface Feed { total: number; own: number; attr: number; train: number; item: number; buff: number; attr10: number; dmg10: number; sp10: number }
 /** takes everything away again, layer by layer: what is on him for a moment, his bag, his lessons, his attribute. What is left is the ability itself */

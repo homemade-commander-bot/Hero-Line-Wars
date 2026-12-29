@@ -5,7 +5,12 @@ import { aim, on, path, put, reach, type V3 } from './ogre';
 
 const GRIP: V3 = [-0.8, 0.84, -0.16];                                          // fist behind the hip while the point ploughs the ground
 /** blade by compass: yaw 180 = straight behind, -90 = out to his right, 0 = ahead; tip = degrees below level */
-const sword = (p: Pose, at: V3, tip: number, yaw: number, roll: number, pole: V3 = [-0.7, -0.3, -0.7]) => { reach(p, 'R', at, pole); aim(p, 'hand.R', tip, yaw, roll); };
+const sword = (p: Pose, at: V3, tip: number, yaw: number, roll: number, pole: V3 = [-0.7, -0.3, -0.7]) => {
+  // the arcs were drawn for a haft 4 cm out and 8 cm below the wrist; a real fist holds it elsewhere, so the wrist moves and the blade stays
+  const g: number[] | undefined = p.m.info?.grip?.['hand.R'], D = Math.PI / 180; let T = at;
+  if (g) { const x = g[0] + 0.79, y = g[1] - 0.88, sz = Math.sin(roll * D), cz = Math.cos(roll * D), sx = Math.sin(tip * D), cx = Math.cos(tip * D), sy = Math.sin(yaw * D), cy = Math.cos(yaw * D), a = x * cz - y * sz, b = x * sz + y * cz, c = b * sx; T = [at[0] - a * cy - c * sy, at[1] - b * cx, at[2] + a * sy - c * cy]; }
+  reach(p, 'R', T, pole); aim(p, 'hand.R', tip, yaw, roll);
+};
 const cape = (p: Pose, a: number, sway = 0) => { p.rot('cape1', a, 0, sway); p.rot('cape2', a * 0.4, 0, sway * 0.5); p.rot('cape3', a * 0.3, 0, sway * 0.4); };  // frozen: it creaks, it never flows
 
 export const clips: Clips = {
@@ -20,7 +25,7 @@ export const clips: Clips = {
     const b = kf(t, [0, 0], [0.28, 1, 'out'], [0.44, 0, 'in']), h = kf(t, [0.3, 0], [0.45, 1, 'in3'], [0.64, 1], [1, 0]), f = kf(t, [0.44, 0], [0.58, 1, 'out'], [0.7, 0.8], [1, 0]);
     p.ik('foot.L', 0.06, 0, 0.22 - 0.26 * h); p.ik('foot.R', -0.06, 0.1 * kf(t, [0.26, 0], [0.36, 1], [0.44, 0]), -0.24 + 0.66 * h); p.pos('hips', -0.05 * b + 0.03 * h, -0.08 - 0.06 * b - 0.08 * h, -0.06 * b + 0.22 * h);
     p.rot('hips', 6 + 4 * h, -22 * b + 26 * h, 0); p.rot('spine', 6 + 5 * h, -24 * b + 22 * h + 8 * f, 0); p.rot('chest', 6 + 6 * h, -26 * b + 24 * h + 12 * f, 5 * b - 5 * h); p.rot('head', -12 - 4 * h, 64 * b - 52 * h - 14 * f, 0); p.rot('armU.L', 18 * b + 40 * h, 0, 16 + 26 * h); p.rot('armL.L', -34 - 20 * b, 0, 0);
-    sword(p, path(t, [0, GRIP], [0.28, [-0.8, 1.2, -0.42], 'out'], [0.45, [-0.5, 1.16, 0.62], 'in3'], [0.57, [0.24, 1.22, 0.6], 'out'], [0.72, [0.16, 1.06, 0.58]], [0.86, [-0.52, 0.96, 0.3]], [1, GRIP]), kf(t, [0, 25], [0.28, 4, 'out'], [0.45, 9, 'in'], [0.57, -2, 'out'], [0.72, 24], [0.86, 32], [1, 25]), kf(t, [0, -128], [0.28, -156, 'out'], [0.45, 6, 'in3'], [0.56, 82, 'out'], [0.7, 70], [0.86, -52], [1, -128]), kf(t, [0, -24], [0.28, 0], [0.7, 0], [1, -24]), [-0.8, -0.2, -0.5]);
+    sword(p, path(t, [0, GRIP], [0.28, [-0.8, 1.2, -0.42], 'out'], [0.45, [-0.5, 1.16, 0.62], 'in3'], [0.57, [0.1, 1.22, 0.7], 'out'], [0.72, [0.06, 1.06, 0.64]], [0.86, [-0.52, 0.96, 0.3]], [1, GRIP]), kf(t, [0, 25], [0.28, 4, 'out'], [0.45, 9, 'in'], [0.57, -2, 'out'], [0.72, 24], [0.86, 32], [1, 25]), kf(t, [0, -128], [0.28, -156, 'out'], [0.45, 6, 'in3'], [0.56, 94, 'out'], [0.7, 80], [0.86, -52], [1, -128]), kf(t, [0, -24], [0.28, 0], [0.7, 0], [1, -24]), [-0.8, -0.2, -0.5]);
     cape(p, 6 + 12 * h - 4 * b, -7 * b + 9 * f); p.rot('tab1', -8 - 14 * h, 0, 8 * f - 6 * b); p.rot('tab2', -8 * h, 0, 0);
   }, { hit: 0.45 }),
 
@@ -44,6 +49,6 @@ export const clips: Clips = {
     fall('hips', [0.02, 0.27, 0.02], [-16, 12, 8], 0.35, 0.55, 0.05, 0); fall('chest', [-0.06, 0.34, -0.2], [-62, 14, 12], 0.35, 0.6, 0.08); fall('head', [0.26, 0.16, 0.62], [58, 34, -74], 0.35, 0.68, 0.16, 0.22);
     fall('armU.L', [0.74, 0.14, 0.1], [20, 30, 78], 0.35, 0.6, 0.1, 0.12); fall('armL.L', [0.98, 0.12, 0.36], [70, 40, 20], 0.36, 0.64, 0.13, 0.16); fall('hand.L', [0.84, 0.1, 0.74], [40, 80, 0], 0.37, 0.67, 0.14, 0.18); fall('armU.R', [-0.7, 0.14, 0.2], [-24, -20, -82], 0.35, 0.61, 0.1, 0.08); fall('armL.R', [-0.92, 0.12, 0.48], [64, -30, -14], 0.36, 0.65, 0.12, 0.12);
     fall('legU.L', [0.34, 0.16, 0.24], [-74, 24, 0], 0.35, 0.56, 0.05, 0); fall('legU.R', [-0.32, 0.16, 0.2], [-80, -30, 0], 0.36, 0.57, 0.05, 0); fall('legL.L', [0.5, 0.13, 0.62], [-84, 40, 0], 0.35, 0.6, 0.07, 0.03); fall('legL.R', [-0.44, 0.13, 0.66], [-78, -14, 0], 0.36, 0.61, 0.07, 0.03); fall('cape1', [0, 0.2, -0.42], [58, 6, 0], 0.35, 0.62, 0.04, 0);
-    if (t > 0.3) put(p, 'hand.R', [-0.98, 0.12 + 0.06 * kf(t, [0.44, 0], [0.5, 1, 'out'], [0.56, 0, 'in']), -0.16], [2, -128, -70 * kf(t, [0.3, 0], [0.44, 1, 'in'])], kf(t, [0.3, 0], [0.44, 1, 'in']));
+    if (t > 0.3) put(p, 'hand.R', [-0.98, 0.24 + 0.06 * kf(t, [0.44, 0], [0.5, 1, 'out'], [0.56, 0, 'in']), -0.16], [2, -128, -24 * kf(t, [0.3, 0], [0.44, 1, 'in'])], kf(t, [0.3, 0], [0.44, 1, 'in']));
   }),
 };
