@@ -11,13 +11,13 @@ import type { Ctx } from './ctx';
 import { abilityTip, buffInfo, foeRole, itemTip, monsterTip, ROLE_NAME } from './describe';
 import { bar, cls, coin, el, gold, html, ic, key, mmss, num, pic, q, roman, sty, txt, type Html } from './dom';
 import { Minimap } from './minimap';
-import { abilityAt, bodies, canRank, crowdBuff, everyone, goal, income, itemPrice, keepPrice, levy, maxRank, muster, nextBuy, nextOmen, nextStep, player, sellPrice, sentNow, wards } from './rules';
+import { abilityAt, bodies, canRank, crowdBuff, everyone, goal, income, itemPrice, keepPrice, ledBuff, levy, maxRank, muster, nextBuy, nextOmen, nextStep, player, sellPrice, sentNow, wards } from './rules';
 
 type Tick = (g: GameState, p: PlayerState | null, dt: number) => void;
 const TEAM = ['Dawnhold', 'Duskreach'];
 
 /** what is on a champion, the crowd bonus of front-liners included */
-const buffsOf = (h: HeroState): Buff[] => { const c = crowdBuff(h); return c ? [c as Buff, ...h.buffs] : h.buffs; };
+const buffsOf = (h: HeroState): Buff[] => { const c = [crowdBuff(h), ledBuff(h)].filter(Boolean) as Buff[]; return c.length ? [...c, ...h.buffs] : h.buffs; };
 /** seconds until a fallen champion is back. Whoever falls in the Clash waits for its end */
 const wait = (h: { respawnAt: number }, G: GameState) => Math.max(0, Math.ceil(Math.min(h.respawnAt, G.clashPhase === 'active' ? G.clashUntil : Infinity) - G.t));
 export class Hud {

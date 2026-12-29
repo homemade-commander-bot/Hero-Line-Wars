@@ -8,16 +8,17 @@ const C = (l: Look) => ({ l, sun: new THREE.Color(l.sun), sky: new THREE.Color(l
 type Mix = ReturnType<typeof C>;
 const NUM = ['sunI', 'ambI', 'envI', 'fogD', 'exposure', 'bloom', 'sat', 'vig'] as const;
 export class Mood {
-  private a = C(LOOKS.valeDawn); private b = C(LOOKS.valeDusk); private c = C(LOOKS.valeClash); private n = C(LOOKS.valeNight); private o: Mix; envs: THREE.Texture[] = []; private side = -1; flash = 0; private mist = [[0.10, 0.125, 0.19], [0.085, 0.065, 0.115], [0.12, 0.03, 0.035], [0.035, 0.04, 0.10]].map(v => new THREE.Color(v[0], v[1], v[2]));
+  private a = C(LOOKS.valeDawn); private b = C(LOOKS.valeDusk); private c = C(LOOKS.valeClash); private n = C(LOOKS.valeNight); private h = C(LOOKS.valeStage); private o: Mix; envs: THREE.Texture[] = []; private side = -1; flash = 0; private mist = [[0.10, 0.125, 0.19], [0.085, 0.065, 0.115], [0.12, 0.03, 0.035], [0.035, 0.04, 0.10]].map(v => new THREE.Color(v[0], v[1], v[2]));
   constructor(public stage: Stage) { this.o = C({ ...LOOKS.valeDawn, lift: [0, 0, 0], gain: [1, 1, 1] }); for (const k of ['valeDusk', 'valeDawn']) { stage.scene.environment = null; stage.setLook(LOOKS[k]); if (stage.scene.environment) this.envs.unshift(stage.scene.environment); } stage.look = this.o.l; }
   private mix(t: Mix, w: number) { if (w <= 0) return; const o = this.o; o.sun.lerp(t.sun, w); o.sky.lerp(t.sky, w); o.gr.lerp(t.gr, w); o.fog.lerp(t.fog, w); o.rim.lerp(t.rim, w); o.dir.lerp(t.dir, w); for (const k of NUM) o.l[k] += (t.l[k] - o.l[k]) * w; for (let i = 0; i < 3; i++) { o.l.lift[i] += (t.l.lift[i] - o.l.lift[i]) * w; o.l.gain[i] += (t.l.gain[i] - o.l.gain[i]) * w; } }
-  update(camX: number, clash: number, twilight: number, dusk: { v: number }) {
+  /** stage = 1 while a champion is being chosen: neutral light on the figure, the red of the arena stays in its runes */
+  update(camX: number, clash: number, twilight: number, dusk: { v: number }, stage = 0) {
     const s = this.stage, o = this.o, d = Math.max(0, Math.min(1, camX / 14 + 0.5)); dusk.v = d * d * (3 - 2 * d); o.sun.copy(this.a.sun); o.sky.copy(this.a.sky); o.gr.copy(this.a.gr); o.fog.copy(this.a.fog); o.rim.copy(this.a.rim); o.dir.copy(this.a.dir); for (const k of NUM) o.l[k] = this.a.l[k]; for (let i = 0; i < 3; i++) { o.l.lift[i] = this.a.l.lift[i]; o.l.gain[i] = this.a.l.gain[i]; }
-    this.mix(this.b, dusk.v); const tw = 1 - Math.exp(-twilight * 0.42); this.mix(this.n, tw * 0.8); this.mix(this.c, clash * (1 - tw * 0.35)); o.dir.normalize();
+    this.mix(this.b, dusk.v); const tw = 1 - Math.exp(-twilight * 0.42); this.mix(this.n, tw * 0.8); this.mix(this.c, clash * (1 - tw * 0.35) * (1 - stage)); this.mix(this.h, stage); o.dir.normalize();
     s.sun.color.copy(o.sun); s.sun.intensity = o.l.sunI; s.hemi.color.copy(o.sky); s.hemi.groundColor.copy(o.gr); s.hemi.intensity = o.l.ambI; const f = s.scene.fog as THREE.FogExp2; f.color.copy(o.fog); f.density = o.l.fogD; s.r.setClearColor(o.fog, 1); s.scene.environmentIntensity = o.l.envI;
     shared.uRim.value.copy(o.rim).multiplyScalar(1.15); shared.uKeyDir.value.copy(o.dir); const u = (s as any).comp.uniforms; u.lift.value.fromArray(o.l.lift); u.gain.value.fromArray(o.l.gain); u.sat.value = o.l.sat; u.vig.value = o.l.vig;
     const e = dusk.v > 0.5 ? 1 : 0; if (e !== this.side) { this.side = e; s.scene.environment = this.envs[e] ?? null; }
-    const m = env.uMist.value, M = this.mist; for (let i = 0; i < 2; i++) m[i].copy(M[i]).lerp(M[3], tw * 0.75).lerp(M[2], clash * 0.45);
-    env.uNight.value = tw; env.uTorch.value = 1 + tw * 0.55 + clash * 0.3; env.uClash.value = clash; env.uLavaI.value = 1 + clash * 0.35 + tw * 0.15; shared.uLava.value.z = 0.55 * (1 + clash * 0.7 + tw * 0.2);
+    const m = env.uMist.value, M = this.mist; for (let i = 0; i < 2; i++) m[i].copy(M[i]).lerp(M[3], tw * 0.75).lerp(M[2], clash * 0.45 * (1 - stage));
+    env.uNight.value = tw; env.uTorch.value = 1 + tw * 0.55 + clash * 0.3 * (1 - stage); env.uClash.value = clash * (1 - 0.45 * stage); env.uLavaI.value = 1 + clash * 0.35 + tw * 0.15; shared.uLava.value.z = 0.55 * (1 + clash * 0.7 + tw * 0.2) * (1 - 0.85 * stage);
   }
 }

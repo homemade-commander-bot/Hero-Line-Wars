@@ -44,7 +44,7 @@ export const teamIncome = (g: GameState, t: TeamId) => g.teams[t].players.reduce
 const pct = (x: number) => `${Math.round(x * 100)}%`, SW = (h: { attr: string; atkRange: number }) => (h.atkRange > 200 ? 0 : h.attr === 'str' ? C.SWEEP_STR : C.SWEEP_AGI);
 /** [glyph, name, rule]: the passive that comes with a champion's role */
 /** what a champion's blows on monsters are worth in 3 against 3, in words; empty when there is nothing to say */
-export function trioNote(id: string): string { const k = C.TRIO[id] ?? 1; return Math.abs(k - 1) < 0.03 ? '' : ` In 3 against 3: ${k > 1 ? `${pct(k - 1)} more` : `${pct(1 - k)} less`} damage to monsters.`; }
+export function trioNote(id: string): string { const k = C.TRIO[id] ?? 1, l: string[] = []; if (Math.abs(k - 1) >= 0.03) l.push(`${k > 1 ? `${pct(k - 1)} more` : `${pct(1 - k)} less`} damage to monsters`); if (C.THICK[HERO_BY_ID[id].role]) l.push(`allies within ${Math.round(C.LEAD_R / 26)} m deal ${pct(C.LEAD)} more`); return l.length ? ` In 3 against 3: ${l.join(', and ')}.` : ''; }
 export function traitOf(id: string): [string, string, string] {
   const h = HERO_BY_ID[id], t = C.THICK[h.role], sw = SW(h), sweep = sw ? `Every swing also catches whatever stands in front, for ${pct(sw)} of the blow.` : '';
   if (t) return ['shield', 'In the Thick of It', `Monsters turn on this champion from ${h.role === 'tank' ? 'much' : 'somewhat'} further away, and each one within ${Math.round(C.THICK_R / 26)} m adds ${pct(t[0])} damage, up to ${pct(t[1])}. Stand in the middle. ${sweep}`];
@@ -52,7 +52,9 @@ export function traitOf(id: string): [string, string, string] {
 }
 /** the thick-of-it bonus as a buff the HUD can show; nothing while alone */
 export function crowdBuff(h: HeroState): { id: string; until: number; dmgPct: number } | null { const t = C.THICK[HERO_BY_ID[h.defId].role], n = h.mob ?? 0; return t && !h.dead && n >= 2 ? { id: 'thick', until: 1e9, dmgPct: Math.min(t[1], n * t[0]) } : null; }
+/** the same for whoever stands behind a front-liner of his own side */
+export function ledBuff(h: HeroState): { id: string; until: number; dmgPct: number } | null { return h.led && !h.dead ? { id: 'led', until: 1e9, dmgPct: C.LEAD } : null; }
 /** a monster sent right now: the war hardens every warband, and the council's work comes on top (the engine applies the same when it marches) */
-export function sentNow(g: GameState, p: PlayerState, u: UnitSpec): { hp: number; dmg: number; grown: number } { const m = g.t / 60, tw = 1 + g.twilightLevel * C.TWILIGHT_UNIT, hp = (1 + p.council.plating * C.PLATING_GAIN) * (1 + m * C.SEND_HP_PER_MIN) * tw, d = (1 + p.council.fury * C.FURY_GAIN) * (1 + m * C.SEND_DMG_PER_MIN) * tw; return { hp: Math.round(u.hp * hp), dmg: Math.round(u.dmg * d), grown: hp - 1 }; }
+export function sentNow(g: GameState, p: PlayerState, u: UnitSpec): { hp: number; dmg: number; grown: number; crowd: number } { const m = g.t / 60, crowd = E.hordeHp(g), tw = 1 + g.twilightLevel * C.TWILIGHT_UNIT, hp = (1 + p.council.plating * C.PLATING_GAIN) * (1 + m * C.SEND_HP_PER_MIN) * tw, d = (1 + p.council.fury * C.FURY_GAIN) * (1 + m * C.SEND_DMG_PER_MIN) * tw; return { hp: Math.round(u.hp * hp * crowd), dmg: Math.round(u.dmg * d), grown: hp - 1, crowd }; }
 /** the old wards of a keep: share of a monster's damage that gets through */
 export const wards = (g: GameState) => Math.min(1, C.WARD_START + (1 - C.WARD_START) * (g.t / C.WARD_FADE));

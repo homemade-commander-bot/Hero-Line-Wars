@@ -135,6 +135,7 @@ export interface ItemState {
 
 export interface HeroState {
   mob?: number; mobAt?: number; // monsters pressing in (tanks and bruisers hit harder in the thick of it)
+  led?: boolean; // 3 against 3: a tank or bruiser of the own side stands near
   defId: string;
   team: TeamId;
   player: number; // owning player's global id

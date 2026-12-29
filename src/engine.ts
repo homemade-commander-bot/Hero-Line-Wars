@@ -325,6 +325,10 @@ export function thick(g: GameState, h: HeroState, team: TeamId): number {
   if (g.t >= (h.mobAt ?? 0)) { const b = take(); h.mob = foesIn(g, team, false, h.pos.x, h.pos.y, C.THICK_R, b); give(); h.mobAt = g.t + 0.25; }
   return 1 + min(f[1], h.mob! * f[0]);
 }
+/** Behind the line, in 3 against 3: whoever stands near a tank or bruiser of the own side hits monsters harder. Two of them count once. */
+function behindTheLine(g: GameState) {
+  for (const T of g.teams) for (const p of T.players) { const h = p.hero; h.led = false; if (!h.dead) for (const q of T.players) { const o = q.hero; if (o !== h && !o.dead && C.THICK[HERO_BY_ID[o.defId].role] && dist(o.pos, h.pos) < C.LEAD_R) h.led = true; } }
+}
 export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 'magic', team: TeamId, by: string, player = -1, flags = 0, px = 0, py = 0): number {
   if (u.hp <= 0 || g.over) return 0;
   const def = UNIT_BY_ID[u.defId], t = g.t;
@@ -337,7 +341,7 @@ export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 
   if (g.teams[team].underdog) amount *= C.UNDERDOG_DMG;
   if (u.markUntil! > t) amount *= 1 + u.markPct!;
   const h = player >= 0 ? playerById(g, player).hero : null, before = u.hp;
-  if (h) amount *= thick(g, h, team) * (g.teams[0].players.length > 1 ? C.TRIO[h.defId] ?? 1 : 1);
+  if (h) amount *= thick(g, h, team) * (g.teams[0].players.length > 1 ? (C.TRIO[h.defId] ?? 1) * (h.led ? 1 + C.LEAD : 1) : 1);
   u.hp -= amount;
   if (h && !h.dead && h.team === team) {
     if (flags & F_ATTACK && h.d.lifesteal > 0) healHero(g, h, min(amount, before) * h.d.lifesteal);
@@ -858,6 +862,8 @@ function formUp(g: GameState, lane: TeamId, band: { defId: string; player: numbe
   wings.forEach((b, i) => put(b, cx + (i % 2 ? 1 : -1) * (120 + 34 * ((i >> 1) % 3)), 0.5 + (i >> 1) * 0.6));
 }
 
+/** 3 against 3: three champions on one road undo far more than three times as much, so what marches there is tougher, and more so with time */
+export function hordeHp(g: GameState): number { return g.teams[0].players.length > 1 ? min(C.TEAM_HP_MAX, C.TEAM_HP + (C.TEAM_HP_PER_MIN * g.t) / 60) : 1; }
 function updateMuster(g: GameState) {
   const q = g.muster!;
   if (!q.length) return;
@@ -869,7 +875,7 @@ function updateMuster(g: GameState) {
     const min0 = g.t / 60, tw = 1 + g.twilightLevel * C.TWILIGHT_UNIT, c = playerById(g, m.player).council;
     const hp = m.levy ? 1 + min0 * C.LEVY_HP_PER_MIN : (1 + c.plating * C.PLATING_GAIN) * (1 + min0 * C.SEND_HP_PER_MIN);
     u.pow = tw * (m.levy ? 1 + min0 * C.LEVY_HP_PER_MIN * 0.6 : (1 + c.fury * C.FURY_GAIN) * (1 + min0 * C.SEND_DMG_PER_MIN));
-    u.hp = u.maxHp = round(u.maxHp * hp * tw);
+    u.hp = u.maxHp = round(u.maxHp * hp * tw * hordeHp(g));
   }
   q.length = k;
 }
@@ -2786,7 +2792,7 @@ export function step(g: GameState, dt: number) {
     updateGrub(g);
     if (g.t >= g.drumAt) beatDrum(g);
     updateMuster(g);
-    if (g.tick % 6 === 0) { for (const T of g.teams) for (const p of T.players) refillStock(g, p); updateWildlife(g); }
+    if (g.tick % 6 === 0) { for (const T of g.teams) for (const p of T.players) refillStock(g, p); updateWildlife(g); if (g.teams[0].players.length > 1) behindTheLine(g); }
     updateRunes(g);
   }
   updateEconomy(g, dt);

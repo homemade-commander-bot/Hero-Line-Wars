@@ -30,6 +30,7 @@ export interface WorldState {
   t: number;                                   // game time
   castle: { hp: number; keep: 1 | 2 | 3; lastStand: boolean; siege: boolean }[]; // hp 0..1
   clash: number;                               // 0 normal .. 1 arena active (blend)
+  stage?: number;                              // 1 = a champion is being chosen
   drumIn: number;                              // seconds until the next War Drum
   twilight: number;                            // 0..n
 }
@@ -66,7 +67,7 @@ export class World {
   }
   private flora(lanes: LaneTex[], has: (n: string) => ModelData) {
     const leaf = floraAtlas(), { mat, dep } = floraMaterials(leaf), L = this.layout, q = this.quality;
-    const PINK = [[0.60, 0.42, 0.45], [0.66, 0.52, 0.50], [0.55, 0.36, 0.42], [0.62, 0.46, 0.47], [0.30, 0.36, 0.20]], GREEN = [[0.27, 0.34, 0.16], [0.32, 0.38, 0.18], [0.36, 0.38, 0.17]], RED = [[0.40, 0.12, 0.15], [0.34, 0.09, 0.15], [0.46, 0.18, 0.13]];
+    const PINK = [[0.50, 0.30, 0.38], [0.60, 0.40, 0.45], [0.66, 0.48, 0.50], [0.72, 0.57, 0.56]], GREEN = [[0.24, 0.31, 0.15], [0.31, 0.37, 0.17], [0.38, 0.41, 0.19]], RED = [[0.33, 0.09, 0.14], [0.40, 0.12, 0.15], [0.48, 0.18, 0.14]]; // from the shaded underside of a crown to its sunny top
     let leafy: THREE.Material | null = null; for (const l of [0, 1] as const) {
       const balls = drawnBySoftware() && !q ? new Balls() : null, crown = new Cards(), low = new Cards(), R = rng(l ? 41 : 14), m4 = new THREE.Matrix4(), v = new THREE.Vector3();
       for (const t of L.trees) { if (t.l !== l) continue; const md = has(t.m); if (!md) continue; m4.makeRotationY(t.yaw); for (const c of md.info.clumps as number[][]) { v.set(c[0], c[1], c[2]).applyMatrix4(m4).multiplyScalar(t.s); if (balls) { if (!l) balls.clump(t.x + v.x, t.y + v.y, t.z + v.z, c[3] * t.s * 1.12, t.green ? GREEN : PINK, R); else for (let i = 0; i < 4; i++) { const a = R() * 6.28, d = c[3] * t.s * (0.35 + 0.75 * R()); balls.add(t.x + v.x + Math.cos(a) * d, t.y + v.y + (R() - 0.4) * c[3] * t.s, t.z + v.z + Math.sin(a) * d, (0.1 + 0.09 * R()) * t.s, RED, R); } } else if (l) crown.canopy(t.x + v.x, t.y + v.y, t.z + v.z, c[3] * t.s * 1.15, t.far ? 4 : q ? 8 : 5, CELL.dead, RED, R, 0.46 * t.s); else crown.canopy(t.x + v.x, t.y + v.y, t.z + v.z, c[3] * t.s * 1.2, t.far ? 9 : q ? 21 : 12, t.green ? CELL.leaf : CELL.blossom, t.green ? GREEN : PINK, R, (t.far ? 0.72 : 0.5) * t.s * (q ? 1 : 1.25)); } }
@@ -81,7 +82,7 @@ export class World {
   }
   /** called every frame; camX/camZ = ground point the camera looks at */
   update(dt: number, time: number, s: WorldState, camX: number, camZ: number) {
-    env.uTime.value = time; this.mood.update(camX, s.clash, s.twilight, this.dusk); const f = env.uFlick.value; f.x = 0.92 + 0.05 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 12.7 + 1); f.y = 0.9 + 0.1 * Math.sin(time * 1.4); f.z = 0.85 + 0.15 * Math.sin(time * 0.8); const c = env.uCloud.value; c.x = time * 0.0021; c.y = -time * 0.0013; this.flash = Math.max(0, this.flash - dt * 1.4); this.arena.u.uFlare.value = this.flash;
+    env.uTime.value = time; this.mood.update(camX, s.clash, s.twilight, this.dusk, s.stage ?? 0); const f = env.uFlick.value; f.x = 0.92 + 0.05 * Math.sin(time * 7.3) + 0.04 * Math.sin(time * 12.7 + 1); f.y = 0.9 + 0.1 * Math.sin(time * 1.4); f.z = 0.85 + 0.15 * Math.sin(time * 0.8); const c = env.uCloud.value; c.x = time * 0.0021; c.y = -time * 0.0013; this.flash = Math.max(0, this.flash - dt * 1.4); this.arena.u.uFlare.value = this.flash;
     const pg = this.portal.u.uGate.value as THREE.Vector4, ax = propUniforms.uAuxI.value as THREE.Vector4; for (const g of this.gates) { g.update(dt, time, s.drumIn); const k = g.charge, fl = g.flare * g.flare; if (g.side) { pg.y = k; pg.w = fl; ax.y = 0.13 + k * 0.36 + fl * 2.2; } else { pg.x = k; pg.z = fl; ax.x = 0.13 + k * 0.36 + fl * 2.2; } const u = this.ground[g.side].u.uCharge.value; u.x = -0.3 + k * 0.42; u.y = fl * 0.5; }
     for (const k of this.forts) { const q = s.castle[k.side]; if (q) { k.update(dt, time, q.hp, q.keep, q.lastStand, q.siege); if (k.moves && Math.abs(LANE_CX[k.side] - camX) < 30) this.stage.shade.soon(); } } this.mote.u.uCam.value.set(camX, camZ); this.lights(dt, camX, camZ);
   }

@@ -85,7 +85,7 @@ def make():
         for i, y in enumerate((1.70, 1.38, 1.04, .70)): B[f'cape{c}{i + 1}'] = (f'cape{c}{i}' if i else 'chest', cape(a, y))
     m = Model('baldric', B, 2.4, bounds=((-1.35, -.1, -1.0), (1.75, 2.8, 1.8)), info={'springs': [
         {'bones': [f'capeA{i}' for i in (1, 2, 3, 4)], 'stiff': .14, 'grav': 6, 'wind': .8}, {'bones': [f'capeB{i}' for i in (1, 2, 3, 4)], 'stiff': .16, 'grav': 6, 'wind': .6},
-        {'bones': ['plume1', 'plume2', 'plume3'], 'stiff': .2, 'grav': 5, 'wind': .5}, {'bones': ['tab1', 'tab2'], 'stiff': .14, 'grav': 6}, {'bones': ['beard1', 'beard2'], 'stiff': .3, 'grav': 3, 'wind': .2}, {'bones': ['seal1', 'seal2'], 'hang': .7, 'stiff': .1, 'grav': 5}],
+        {'bones': ['plume1', 'plume2', 'plume3'], 'stiff': .22, 'grav': 4, 'wind': .5, 'max': 30}, {'bones': ['tab1', 'tab2'], 'stiff': .14, 'grav': 6}, {'bones': ['beard1', 'beard2'], 'stiff': .3, 'grav': 3, 'wind': .2}, {'bones': ['seal1', 'seal2'], 'hang': .7, 'stiff': .1, 'grav': 5}],
         'tip': {'sword': [-.872, 1.025, 1.45], 'shield': [.9, 1.79, .3]}, 'mouth': [0, 1.97, .25], 'cast': [.98, 1.22, .34, 'shield']})
 
     m.info['haft'] = {'shield': [round(float(q), 4) for q in (*SH, *(SR @ (-1., 0, 0)))]}                                    # the bar his left hand closes round
