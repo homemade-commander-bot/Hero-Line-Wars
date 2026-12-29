@@ -94,7 +94,7 @@ export class World {
   /** gate flares on 'march', drum beats, castle hits, breaches, upgrades, the losing keep falling */
   onEvent(e: GameEvent) {
     switch (e.t) {
-      case 'march': { const g = this.gates.find(q => q.side === e.lane); if (g) g.flare = 1; this.crows.startle(LANE_CX[e.lane], SPAWN_Z, 13); break; }
+      case 'march': { const g = this.gates.find(q => q.side === e.lane); if (g) g.flare = e.levy ? 0.55 : 1; this.crows.startle(LANE_CX[e.lane], SPAWN_Z, 13); break; }
       case 'drum': for (const f of this.forts) f.drum(); break;
       case 'castleHit': this.forts.find(f => f.side === e.team)?.hit(e.amount); break;
       case 'bossBreach': this.forts.find(f => f.side === e.team)?.hit(260); this.crows.startle(LANE_CX[e.team], 10, 24); break;

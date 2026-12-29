@@ -19,6 +19,6 @@ export class Mood {
     shared.uRim.value.copy(o.rim).multiplyScalar(1.15); shared.uKeyDir.value.copy(o.dir); const u = (s as any).comp.uniforms; u.lift.value.fromArray(o.l.lift); u.gain.value.fromArray(o.l.gain); u.sat.value = o.l.sat; u.vig.value = o.l.vig;
     const e = dusk.v > 0.5 ? 1 : 0; if (e !== this.side) { this.side = e; s.scene.environment = this.envs[e] ?? null; }
     const m = env.uMist.value, M = this.mist; for (let i = 0; i < 2; i++) m[i].copy(M[i]).lerp(M[3], tw * 0.75).lerp(M[2], clash * 0.45 * (1 - stage));
-    env.uNight.value = tw; env.uTorch.value = 1 + tw * 0.55 + clash * 0.3 * (1 - stage); env.uClash.value = clash * (1 - 0.45 * stage); env.uLavaI.value = 1 + clash * 0.35 + tw * 0.15; shared.uLava.value.z = 0.55 * (1 + clash * 0.7 + tw * 0.2) * (1 - 0.85 * stage);
+    env.uNight.value = tw; env.uTorch.value = 1 + tw * 0.55 + clash * 0.08 * (1 - stage); env.uClash.value = clash * (1 - 0.45 * stage); env.uLavaI.value = 1 + clash * 0.35 + tw * 0.15; shared.uLava.value.z = 0.55 * (1 + clash * 0.7 + tw * 0.2) * (1 - 0.85 * stage);
   }
 }

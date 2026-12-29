@@ -269,9 +269,9 @@ export function computeDerived(h: HeroState, applyHpDelta = true): HeroDerived {
   }
   const primary = def.attr === 'str' ? str : def.attr === 'agi' ? agi : int, sp = primary * C.SP_PER_ATTR + iSp + (def.attr === 'int' ? 0 : (iDmg + k.dmg) * C.SP_PER_DMG);
   const d = h.d ?? ({} as HeroDerived), oldMax = h.d ? h.d.maxHp : 0;
-  let quick = 0; if (h.boons.length) { if (h.boons.includes('giantblood')) scale = max(scale, 1) * 1.07; if (h.boons.includes('quickhands')) quick = 0.12; if (h.boons.includes('longroad')) bMs += 0.1; }
+  let quick = 0; if (h.boons.length) { if (h.boons.includes('giantblood')) scale = max(scale, 1) * 1.07; if (h.boons.includes('quickhands')) quick = 0.09; if (h.boons.includes('longroad')) bMs += 0.13; if (h.boons.includes('deepwell')) bAmp += 0.06; }
   d.str = str; d.agi = agi; d.int = int;
-  d.maxHp = (C.HP_BASE + str * C.HP_PER_STR + iHp + (k.hp ?? 0)) * (h.boons.includes('giantblood') ? 1.14 : 1);
+  d.maxHp = (C.HP_BASE + str * C.HP_PER_STR + iHp + (k.hp ?? 0)) * (h.boons.includes('giantblood') ? 1.22 : 1);
   d.maxMana = (C.MANA_BASE + int * C.MANA_PER_INT) * (h.boons.includes('deepwell') ? 1.3 : 1);
   d.hpRegen = 0.8 + str * C.REGEN_PER_STR + iReg;
   d.manaRegen = 1.3 + int * C.MANA_REGEN_PER_INT + iMana;
@@ -370,9 +370,9 @@ export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 
 function gifted(g: GameState, u: UnitState, h: HeroState): number {
   let m = 1;
   for (const b of h.boons) {
-    if (b === 'headsman') { if (u.hp < u.maxHp / 3) m += 0.26; }
+    if (b === 'headsman') { if (u.hp < u.maxHp / 3) m += 0.3; }
     else if (b === 'bully') { if (hindered(u, g.t)) m += 0.16; }
-    else if (b === 'firstcut' && u.hp > u.maxHp - 0.5) m += 0.28;
+    else if (b === 'firstcut' && u.hp > u.maxHp - 0.5) m += 0.34;
   }
   return m;
 }
@@ -391,7 +391,7 @@ function trick(g: GameState, u: UnitState, h: HeroState, ab: AbilityDef, dealt: 
 /** Storm in the Blood: a bolt on what he hit, and half of one on its two nearest neighbours */
 function callStorm(g: GameState, u: UnitState, h: HeroState) {
   h.stormAt = g.t + 5;
-  const dmg = 50 + 8 * h.level + h.d.sp * 0.5 + h.d.dmg * 0.35, bolt = (f: UnitState, k: number) => { emit(g, { t: 'impact', pos: at(f.pos), r: 34, theme: { c1: '#e8f6ff', c2: '#6fb1ff' }, kind: 'bolt', ab: 'skysplitter', player: h.player }); dmgUnit(g, f, dmg * k, 'magic', h.team, 'stormblood', h.player, F_NOPROC); };
+  const dmg = 45 + 7 * h.level + h.d.sp * 0.45 + h.d.dmg * 0.3, bolt = (f: UnitState, k: number) => { emit(g, { t: 'impact', pos: at(f.pos), r: 34, theme: { c1: '#e8f6ff', c2: '#6fb1ff' }, kind: 'bolt', ab: 'skysplitter', player: h.player }); dmgUnit(g, f, dmg * k, 'magic', h.team, 'stormblood', h.player, F_NOPROC); };
   const b = take(), n = near(u.lane, u.pos.x, u.pos.y, 150, b), pos = at(u.pos), hits: UnitState[] = [];
   for (let i = 0; i < n; i++) { const f = b[i] as UnitState; if (f !== u && f.hp > 0 && !f.wild) hits.push(f); }
   give();
@@ -481,7 +481,7 @@ function killUnit(g: GameState, u: UnitState, by: string, player: number, flags:
     if (proc(h, 'reaver')) healHero(g, h, h.d.maxHp * 0.03);
     if (proc(h, 'manaleech') || proc(h, 'echo')) h.mana = min(h.d.maxMana, h.mana + 5);
     if (h.boons.length) {
-      if (h.boons.includes('redharvest')) healHero(g, h, h.d.maxHp * 0.012);
+      if (h.boons.includes('redharvest')) { healHero(g, h, h.d.maxHp * 0.02); h.mana = min(h.d.maxMana, h.mana + 2); }
       const q = h.tricks?.[by];
       if (q?.p.killCd) { const won = (h.back ??= [0, 0, 0, 0]), n = min(q.p.killCd, q.cd * 0.45 - won[q.slot]); if (n > 0) { won[q.slot] += n; h.cds[q.slot] -= n; } }
       if (h.tricks) for (const b of h.buffs) { const a = h.tricks[b.id]; if (a?.p.killDur && (b.ext ?? 0) < a.p.killMax) { b.ext = (b.ext ?? 0) + a.p.killDur; b.until += a.p.killDur; } }
@@ -574,7 +574,7 @@ export function dmgHero(g: GameState, h: HeroState, raw: number, kind: 'phys' | 
   if (solid) emit(g, { t: 'dmg', pos: at(h.pos), amount, kind, target: 'hero', team: h.team, id: h.player, by, player: attacker?.player, max: h.d.maxHp });
   else { if (!h.acc) h.accAt = t + 0.4; h.acc = (h.acc ?? 0) + amount; h.accBy = by; }
   if (h.hp <= 0) heroDown(g, h, attacker);
-  else if (h.hp < h.d.maxHp * 0.3 && h.boons.includes('secondwind') && t >= (h.windAt ?? 0)) { h.windAt = t + 60; addBuff(h, { id: 'secondwind', until: t + 4, hot: h.d.maxHp * 0.07, theme: 'secondwind' }); }
+  else if (h.hp < h.d.maxHp * 0.4 && h.boons.includes('secondwind') && t >= (h.windAt ?? 0)) { h.windAt = t + 45; addBuff(h, { id: 'secondwind', until: t + 5, hot: h.d.maxHp * 0.08, dmgPct: 0.25, spellAmp: 0.25, theme: 'secondwind' }); }
   return amount;
 }
 
@@ -886,7 +886,7 @@ function beatDrum(g: GameState) {
     const amt = incomeBreakdown(g, pl).total;
     pl.gold += amt; pl.stats.goldEarned += amt; pl.nextSpawnAt = g.drumAt;
     emit(g, { t: 'income', team: pl.team, amount: amt, player: pl.id });
-    const h = pl.hero; if (!h.dead && h.boons.includes('drumheart')) { addBuff(h, { id: 'drumheart', until: g.t + 10, shield: h.d.maxHp * 0.15, theme: 'drumheart' }); h.mana = min(h.d.maxMana, h.mana + h.d.maxMana * 0.15); }
+    const h = pl.hero; if (!h.dead && h.boons.includes('drumheart')) { addBuff(h, { id: 'drumheart', until: g.t + 10, shield: h.d.maxHp * 0.24, theme: 'drumheart' }); h.mana = min(h.d.maxMana, h.mana + h.d.maxMana * 0.25); }
   }
   emit(g, { t: 'drum', n: g.drumNum });
   for (const lane of [0, 1] as TeamId[]) {
@@ -959,7 +959,7 @@ function updateMuster(g: GameState) {
     if (g.t < m.at) { q[k++] = m; continue; }
     const u = spawnUnit(g, m.defId, m.lane, m.owner, m.x, C.SPAWN_Y + (g.rng() - 0.5) * 8);
     u.player = m.player; u.levy = m.levy; u.pace = m.pace;
-    const min0 = g.t / 60, tw = 1 + g.twilightLevel * C.TWILIGHT_UNIT, pl = playerById(g, m.player), c = pl.council, voice = pl.hero.boons.includes('warvoice') ? 1.12 : 1;
+    const min0 = g.t / 60, tw = 1 + g.twilightLevel * C.TWILIGHT_UNIT, pl = playerById(g, m.player), c = pl.council, voice = pl.hero.boons.includes('warvoice') ? 1.07 : 1;
     const hp = m.levy ? 1 + min0 * C.LEVY_HP_PER_MIN : (1 + c.plating * C.PLATING_GAIN) * (1 + min0 * C.SEND_HP_PER_MIN) * voice;
     u.pow = tw * (m.levy ? 1 + min0 * C.LEVY_HP_PER_MIN * 0.6 : (1 + c.fury * C.FURY_GAIN) * (1 + min0 * C.SEND_DMG_PER_MIN) * voice);
     u.hp = u.maxHp = round(u.maxHp * hp * tw * hordeHp(g));
@@ -1248,7 +1248,7 @@ function fireCast(g: GameState, pl: PlayerState) {
   const ult = c.slot === 3, p = ab.p;
   if (p.guard) addBuff(h, { id: 'guard', until: g.t + 4, shield: h.d.maxHp * p.guard, theme: 'guard' });
   if (p.rush) addBuff(h, { id: 'rush', until: g.t + 3, msPct: p.rush, asPct: p.rush, theme: 'rush' });
-  if (h.boons.includes('longroad')) addBuff(h, { id: 'longroad', until: g.t + 2.5, msPct: 0.25, theme: 'longroad' });
+  if (h.boons.includes('longroad')) addBuff(h, { id: 'longroad', until: g.t + 2.5, msPct: 0.35, theme: 'longroad' });
   if (p.again) h.echoes!.push({ slot: c.slot, ab: ab.id, at: g.t + (ult ? 0.9 : 0.55), aim: at(c.aim), power: p.again, target });
   if (!ult) h.spellN!++;
   if (ab.id === 'astralecho') return;

@@ -4,11 +4,12 @@ import type { Buff, GameEvent, GameState, HeroState, Projectile, SummonState, Te
 import { UNIT_BY_ID } from '../data/units';
 import { HEFT, type Blow } from '../feel';
 import { ABILITY_BY_ID, HERO_BY_ID } from '../data/heroes';
+import { BOON_BY_ID } from '../data/boons';
 import { CLIPS } from '../anim/registry.gen';
 import { ABILITY_VFX } from '../vfx/registry.gen';
 import { Fx, rgb, type V3 } from '../vfx/kit';
 import type { AbilityVfx, HeroRef, Live, UnitRef, Vx } from '../vfx/types';
-import { GENERIC, coins, deathPuff, dust, healFx, hitUnit, levelUp, relic, rubble, shock, telegraph } from '../vfx/common';
+import { GENERIC, boonFx, coins, deathPuff, dust, healFx, hitUnit, levelUp, relic, rubble, shock, telegraph } from '../vfx/common';
 import { ActorSet, newInst, type Inst } from './actors';
 import { lamps } from './lamps';
 import { shared } from './shared';
@@ -105,6 +106,7 @@ export class GameView {
       case 'death': { const v = this.units.get(e.id); if (v) { this.units.delete(e.id); const at: V3 = [v.vx, v.vy, v.vz], mine = e.player === this.me && !!this.blow(e.by); deathPuff(fx, at, v.def, (v.big >= 2 ? 3 : v.big ? 1.5 : 0.7) * (mine ? 1.35 : 1)); if (mine && this.col(at)) { if (v.big) shock(fx, at, 1.6 + v.big * 0.8, '#ffe9c4', { life: 0.24, w: 0.8 }); fx.burst({ at: [at[0], at[1] + v.h * 0.5, at[2]], n: 1, sprite: 'star', color: '#fff6e0', size: 1.9 + v.big, end: 0.2, life: 0.12, hdr: 2.6 }); } if (v.big) { fx.shake(v.big >= 2 ? 0.6 : 0.16, at); if (v.big >= 2) { rubble(fx, at, 30, 8); shock(fx, at, 8, '#ffb070'); fx.hitstop(90); } } this.bury(v, e); } break; }
       case 'spawn': { const at = c.w(e.pos); if (Math.random() < 0.5) fx.burst({ at: [at[0], 0.8, at[2]], n: 6, r: 0.4, sprite: 'glow', color: e.lane === 0 ? '#ff7a5a' : '#6aa8ff', up: [1, 3], life: [0.3, 0.7], size: [0.15, 0.4] }); break; }
       case 'gold': if (e.player === this.me && e.pos) { const at = c.w(e.pos), h = this.heroes.get(this.me); coins(fx, at, Math.round(Math.sqrt(e.amount)), h ? () => { const p = h.pos(); return [p[0], p[1] + 1.1, p[2]]; } : null); if (this.numbers) this.ov.text([at[0], 2.3, at[2]], '+' + e.amount, '#ffd34d', { key: 'gold', num: e.amount, pre: '+', size: 14 + Math.min(10, e.amount / 25), up: 2.8, life: 1 }); } break;
+      case 'boon': { const h = this.heroes.get(e.player); if (h) { boonFx(fx, h, h.player === this.me); this.ov.text(this.over(h), BOON_BY_ID[e.id]?.name ?? '', '#bff5d8', { size: h.player === this.me ? 21 : 16, life: 1.8, up: 1.4, slot: 'boon' + e.player }); } break; }
       case 'levelup': { const h = e.player !== undefined ? this.heroes.get(e.player) : null; if (h) { levelUp(fx, h, h.player === this.me); this.ov.text(this.over(h), 'Level ' + e.level, '#ffe08a', { size: 22, life: 1.4, up: 1.5 }); } break; }
       case 'heroDeath': case 'clashKO': { const h = this.near(e.team, e.pos); if (h) { h.alive = false; h.deadT = 0; h.anim.playHold('die'); shock(fx, h.pos(), 5, TEAMC[e.team]); fx.burst({ at: this.mid(h), n: 26, sprite: 'glow', color: HERO_BY_ID[h.id]?.palette.glow ?? '#fff', up: [2, 6], vel: [1, 4], life: [0.6, 1.4], size: [0.15, 0.4] }); fx.shake(0.4, h.pos()); if (h.player === this.me) { fx.hitstop(220); fx.aberr = 0.012; } } break; }
       case 'heroSpawn': { const h = this.near(e.team, e.pos, true); if (h) this.revive(h); break; }
