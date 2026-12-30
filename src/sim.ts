@@ -61,7 +61,7 @@ function play(su: Setup, no: number) {
   const rng = mulberry32(su.seed ^ 0x5bd1), g = newGame({ teamSize: size, heroIds: su.ids, loadouts: su.ids.map(id => randomLoadout(id, rng)), humanPlayer: -1, difficulty: [dA, dB], seed: su.seed, long: opt.long === '1' });
   const ps = allPlayers(g), max = Math.round((MAX_MIN * 60) / C.DT), sent: Record<string, number>[] = [{}, {}], made: string[][] = [[], []], clashes: number[] = [];
   for (const p of ps) if (p.ai) p.ai.greed = parseFloat((p.team === 0 ? opt.greedA : opt.greedB) ?? '1');
-  for (const p of ps) if (p.ai && opt.whim) p.ai.whim = true;
+  for (const p of ps) if (p.ai && opt.whim) p.ai.whim = true; for (const p of ps) if (p.ai && p.team === 1 && opt.unreadB) (p.ai as any).unread = true;
   for (const p of ps) if (p.ai) p.ai.plan = p.id === 0 && opt.plan0 ? opt.plan0 : p.team === 0 ? opt.planA : opt.planB;
   let behind: { castle: number; worth: number } | null = null, mark = 5, got1 = false, read = false;
   const t0 = performance.now();
