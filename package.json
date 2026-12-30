@@ -14,6 +14,8 @@
     "lint": "eslint .",
     "check": "node tools/gen.mjs && eslint . && node tools/lint/test.mjs && tsc --noEmit && node tools/pacetest.mjs && tsx audio/check.ts 2",
     "sim": "tsx src/sim.ts",
+    "duel": "tsx tools/duel.ts",
+    "wrists": "tsx tools/wrists.ts",
     "art": "python3 art/build.py"
   },
   "devDependencies": {

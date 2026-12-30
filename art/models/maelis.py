@@ -62,7 +62,7 @@ def make():
     # long hands: index, middle, ring+little as pairs of bones, plus a thumb
     HW, HF, HN = np.array([.3, 1.235, .28]), (-.34, -.06, .94), (-.86, .5, -.2); f_ = nz(HF); n_ = nz(np.asarray(HN) - f_ * np.dot(HN, f_)); s_ = np.cross(n_, f_); lo = lambda a, b, c: tuple(HW + (f_ * a + n_ * b + s_ * c) * HS)
     B.update({'fiA1*': ('hand*', lo(.088, 0, .029)), 'fiA2*': ('fiA1*', lo(.142, .012, .032)), 'fiB1*': ('hand*', lo(.092, 0, .009)), 'fiB2*': ('fiB1*', lo(.152, .013, .01)), 'fiC1*': ('hand*', lo(.086, 0, -.02)), 'fiC2*': ('fiC1*', lo(.138, .013, -.024)), 'fiT*': ('hand*', lo(.03, .006, .03))})
-    m = Model('maelis', B, 2.2, bounds=((-1.05, -.05, -1.0), (1.05, 2.6, 1.05)), info={'springs': [
+    m = Model('maelis', B, 2.2, fine=1.8, bounds=((-1.05, -.05, -1.0), (1.05, 2.6, 1.05)), info={'springs': [
         {'bones': ['legRobe1', 'legRobe2', 'legRobe3'], 'stiff': .10, 'grav': 1.5, 'wind': .5, 'damp': .88},
         *[{'bones': [f'legWisp{i + 1}', f'legWisp{i + 1}b'], 'stiff': .06, 'grav': .3, 'wind': 1.5, 'damp': .9} for i in range(6)],
         *[{'bones': ['sleeveA' + s, 'sleeveB' + s], 'hang': .6, 'stiff': .09, 'grav': 4, 'wind': .5} for s in ('.L', '.R')],

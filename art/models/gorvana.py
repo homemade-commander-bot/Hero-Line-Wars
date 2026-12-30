@@ -1,144 +1,203 @@
-"""Gorvana Emberhide - half-dragon war-chief. Reference champion: copy the structure, not the shapes."""
+"""Gorvana Emberhide - half-dragon war-chief. A trained body under black iron: she stands on a dragon's feet, carries a rival wyrm's skull on her shoulder, and what is left of the volcano glows in the seams of her hide."""
 from sculpt import *
 from human import Head, Hand, forged, arc
+from body import Body
+from armour import *
 
-SK, BEL, DK, IRON, BRZ, LEA, FUR, HORN, HAIR = '#8f3d27', '#d59a66', '#4a1f1a', '#4a4650', '#c98a3c', '#4a2c20', '#2c211f', '#3a2a28', '#1d1417'
+SK, EMB, ASH, IRON, GOLD, LEA, FUR, HORN, HAIR, HOT = '#8c5138', '#b87a52', '#231a1d', '#2b2a31', '#a8722f', '#3a251c', '#2a1f1b', '#231c1e', '#150f12', '#ff6a1c'
 
 def make():
     B = {
-        'root': (None, (0, 0, 0)), 'hips': ('root', (0, 1.02, 0)), 'spine': ('hips', (0, 1.2, 0)), 'chest': ('spine', (0, 1.44, -.01)),
-        'neck': ('chest', (0, 1.83, .02)), 'head': ('neck', (0, 1.95, .07)), 'jaw': ('head', (0, 2.0, .12)),
-        'clav*': ('chest', (.12, 1.74, 0)), 'armU*': ('clav*', (.37, 1.72, -.02)), 'armL*': ('armU*', (.6, 1.4, -.03)), 'hand*': ('armL*', (.79, 1.1, .05)), 'axe*': ('hand*', (.82, 1.02, .08)),
-        'legU*': ('hips', (.18, .98, 0)), 'legL*': ('legU*', (.25, .54, .06)), 'foot*': ('legL*', (.27, .14, -.03)),
-        'tail1': ('hips', (0, 1.02, -.2)), 'tail2': ('tail1', (0, .82, -.52)), 'tail3': ('tail2', (0, .58, -.84)), 'tail4': ('tail3', (0, .42, -1.16)), 'tail5': ('tail4', (0, .42, -1.46)),
-        'wing*': ('chest', (.17, 1.72, -.2)), 'wingB*': ('wing*', (.5, 2.06, -.42)),
-        'braid1': ('head', (0, 2.12, -.16)), 'braid2': ('braid1', (0, 1.88, -.3)), 'braid3': ('braid2', (0, 1.62, -.33)), 'braid4': ('braid3', (0, 1.38, -.33)),
-        'loinF': ('hips', (0, .98, .2)), 'loinF2': ('loinF', (0, .72, .24)), 'loinB': ('hips', (0, .98, -.2)), 'loinB2': ('loinB', (0, .72, -.24)),
+        'root': (None, (0, 0, 0)), 'hips': ('root', (0, 1.16, 0)), 'spine': ('hips', (0, 1.34, 0)), 'chest': ('spine', (0, 1.56, -.01)),
+        'neck': ('chest', (0, 1.93, -.01)), 'head': ('neck', (0, 2.04, .01)), 'jaw': ('head', (0, 2.085, .06)), 'lid*': ('head', (.037, 2.17, .13)), 'brow*': ('head', (.04, 2.2, .14)),
+        'clav*': ('chest', (.12, 1.84, 0)), 'armU*': ('clav*', (.335, 1.82, -.03)), 'armL*': ('armU*', (.565, 1.485, -.045)), 'hand*': ('armL*', (.755, 1.17, .03)), 'axe*': ('hand*', (.79, 1.085, .06)),
+        'legU*': ('hips', (.15, 1.12, 0)), 'legL*': ('legU*', (.215, .64, .07)), 'foot*': ('legL*', (.235, .27, -.11)),
+        'tail1': ('hips', (0, 1.13, -.12)), 'tail2': ('tail1', (0, .98, -.44)), 'tail3': ('tail2', (0, .72, -.76)), 'tail4': ('tail3', (0, .5, -1.06)), 'tail5': ('tail4', (0, .42, -1.38)),
+        'wing*': ('chest', (.12, 1.78, -.13)), 'wingE*': ('wing*', (.40, 2.12, -.40)), 'wingB*': ('wingE*', (.70, 2.47, -.44)),
+        'braid1': ('head', (0, 2.24, -.08)), 'braid2': ('braid1', (0, 2.08, -.2)), 'braid3': ('braid2', (0, 1.86, -.25)), 'braid4': ('braid3', (0, 1.64, -.24)),
+        'loinF': ('hips', (0, 1.1, .17)), 'loinF2': ('loinF', (0, .82, .22)), 'loinB': ('hips', (0, 1.1, -.14)), 'loinB2': ('loinB', (0, .82, -.2)),
     }
-    m = Model('gorvana', B, 2.45, bounds=((-1.7, -.1, -2.0), (1.7, 2.9, 1.2)), info={'springs': [
-        {'bones': ['braid1', 'braid2', 'braid3', 'braid4'], 'stiff': .10, 'grav': 7}, {'bones': ['tail3', 'tail4', 'tail5'], 'stiff': .16, 'grav': 1, 'wind': .2},
+    m = Model('gorvana', B, 2.5, twist=True, bounds=((-1.7, -.1, -2.0), (1.7, 3.0, 1.2)), info={'springs': [
+        {'bones': ['braid2', 'braid3', 'braid4'], 'stiff': .12, 'grav': 6}, {'bones': ['tail3', 'tail4', 'tail5'], 'stiff': .16, 'grav': 1, 'wind': .2},
         {'bones': ['loinF', 'loinF2'], 'stiff': .14, 'grav': 6}, {'bones': ['loinB', 'loinB2'], 'stiff': .14, 'grav': 6}],
-        'tip': {'axe.L': [.82, 1.02, 1.0], 'axe.R': [-.82, 1.02, 1.0]}, 'mouth': [0, 2.02, .42]})
+        'tip': {'axe.L': [.79, 1.085, .95], 'axe.R': [-.79, 1.085, .95]}, 'mouth': [0, 2.085, .3]})
+    sm = lambda x, a, b: np.clip((np.asarray(x, float) - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); mix = lambda c, d, w: c * (1 - np.clip(w, 0, 1)[:, None]) + np.asarray(d) * np.clip(w, 0, 1)[:, None]
 
-    # molten veins: thin bright lines where a noise field crosses zero
-    def veins(v, amt=1.0, lo=.0):
-        n = np.sin(v.x * 17 + 2.1 * np.sin(v.y * 9)) * np.cos(v.z * 15 + 1.7 * np.sin(v.x * 8 + v.y * 5)) + .55 * np.sin(v.y * 23 + 2 * np.sin(v.z * 11 + v.x * 6))
-        w = np.clip(1 - np.abs(n) / .13, 0, 1) * np.clip((v.cur + .35) * 1.2, .25, 1) * amt
-        w = w * np.clip((v.y - lo) * 4, 0, 1); v.col[:] = v.col * (1 - w[:, None]) + lin('#ff7a22') * w[:, None]; v.em[:] = np.maximum(v.em, w * 3.4)
+    # ---- the body: burnt black at hands and feet, ember in the seams
+    def seams(v, size, w, amt, power=3.4, col=HOT):
+        d = cracks(v.pos, size); p = v.pos; hot = sm(np.sin(p[:, 0] * 9 + 2.2 * np.sin(p[:, 1] * 7 + 1)) + np.sin(p[:, 1] * 8 + 2 * np.sin(p[:, 2] * 9)) * .8 + np.sin(p[:, 2] * 11 + p[:, 0] * 5) * .6, -.5, 1.1); k = np.clip(1.15 - d / w, 0, 1) * amt; line = np.clip(1.3 - d / (w * 2.2), 0, 1) * np.clip(amt * 1.6, 0, 1); v.col[:] *= (1 - .62 * line)[:, None]; k = k * hot; v.col[:] = mix(v.col, lin(col), k); v.em[:] = np.maximum(v.em, k ** 1.6 * power)
+    def hide(v):
+        navel = np.exp(-((v.bx / .35) ** 2 + ((v.by - 1.72) / .4) ** 2)) * (v.bz > .5); v.ao[:] = np.maximum(v.ao, navel * .7)
+        arm, leg = sm(v.w_armLL + v.w_armLR + v.w_handL + v.w_handR, .15, .95), sm(-v.by, 2.2, 5.2); ash = np.maximum(arm, leg); front = sm(v.nrm[:, 2], .25, .8) * sm(-np.abs(v.bx), -1.5, -.5) * sm(v.by, -.2, .6) * sm(-v.by, -5.2, -4.2)
+        v.col[:] = mix(v.col, lin(EMB), front * .75); back = sm(-v.nrm[:, 2], .1, .9); v.col[:] = mix(v.col, lin(ASH) * 1.5, back * .5); v.col[:] = mix(v.col, lin(ASH), ash * .93)
+        rough = np.maximum(ash, np.maximum(back, sm(np.abs(v.bx), 1.7, 2.3) * sm(v.nrm[:, 2] * -1, -.75, -.2))); n = .5 + .5 * np.sin(v.x * 37 + 3 * np.sin(v.y * 29)) * np.sin(v.z * 41 + 2 * np.sin(v.x * 23 + v.y * 17)); v.mat[:] = np.where(rough + n * .35 > .62, MAT_ID['scale'], MAT_ID['skin'])
+        seams(v, .105, .0052, np.clip(ash * 1.1 + sm(np.abs(v.bx), .9, 1.7) * sm(v.by, .8, 1.6) * sm(-v.by, -3., -2.2) * .8 * (n > .3), 0, 1)); v.col[:] *= (.86 + .2 * n)[:, None]
+    bd = Body(m, {'male': .22, 'muscle': 1, 'weight': .48, 'cup': .35, 'firm': .9, 'torso-vshape-incr': .5, 'torso-muscle-dorsi-incr': .8, 'torso-muscle-pectoral-incr': .3, 'upperarm-shoulder-muscle-incr': .8, 'upperarm-muscle-incr': .7, 'lowerarm-muscle-incr': .8, 'stomach-tone-incr': 1, 'upperleg-muscle-incr': .6, 'lowerleg-muscle-incr': .5},
+              thick={'armU': 1.13, 'armL': 1.1, 'legU': 1.03, 'legL': .93}, trunk=[(1.0, 1.0, 1), (1.16, .98, 1), (1.34, .93, .97), (1.56, 1.1, 1.05), (1.8, 1.2, 1.1), (1.93, 1.12, 1.05), (2.1, 1.05, 1.05)], cut=1.7)
+    bd.skin(keep=lambda v: (v[:, 1] > .25) & (v[:, 1] < 2.03), col=SK, mat='skin', paint=hide)
+    fT, fB, fS = bd.field(2.4, only=('hips', 'spine', 'chest', 'neck', 'clav.L', 'clav.R')), bd.field(1.4), bd.field(3.)
+    for sd, sg in (('L', 1), ('R', -1)): Hand(m, sd, (sg * .755, 1.17, .03), 1.5, haft=((sg * .79, 1.085, .06), (0, .02, 1), .029), morph={'fingers-diameter-incr': .7}, skin=ASH, mat='scale', claws='#120d0e', long=.08, fat=.001, paint=lambda v: seams(v, .06, .0036, np.ones(len(v.x)) * .85, 2.6))
+    # feet of a dragon: she walks on her toes
+    f = m.part('feet', h=.013, mat='scale', col=ASH, k=.035, mirror=True, bone='foot*', paint=lambda v: seams(v, .07, .004, np.ones(len(v.x)) * .8, 2.4))
+    f.capsule((.236, .30, -.105), (.25, .085, .03), .052, .056, fx=1.05); f.ellipsoid((.25, .075, .055), (.072, .05, .06)); toes = [((.255, .062, .07), (.262, .052, .175), (.265, .034, .255)), ((.225, .062, .06), (.182, .05, .145), (.155, .032, .21)), ((.285, .062, .055), (.332, .05, .13), (.362, .032, .19)), ((.245, .07, .0), (.238, .05, -.07), (.234, .034, -.125))]
+    for a, b, c in toes: f.capsule(a, b, .042, .036); f.ellipsoid(b, (.036, .035, .038)); f.capsule(b, c, .034, .027)
+    spikes(m, 'claws', [(c, np.subtract(c, b) + [0, .02, 0], .095, .023, (0, -.42, 0)) for a, b, c in toes], '#120d0e', 'foot*', mirror=True, flat=.8)
 
-    def skin(v):
-        belly = np.clip((v.nrm[:, 2] - .35) * 2.2, 0, 1) * np.clip(1 - np.abs(v.x) / .2, 0, 1) * (v.y > .9) * (v.y < 1.9); v.col[:] = v.col * (1 - belly[:, None]) + lin(BEL) * belly[:, None]
-        dark = np.clip(-v.nrm[:, 2] * .8, 0, 1)[:, None]; v.col[:] = v.col * (1 - dark * .45) + lin(DK) * dark * .45; veins(v, .9, 1.0)
-
-    b = m.part('body', h=.035, mat='scale', col=SK, k=.09, paint=skin)
-    b.ellipsoid((0, 1.05, -.01), (.235, .19, .185), bone='hips'); b.ellipsoid((0, 1.25, .0), (.2, .2, .155), bone='spine', k=.12); b.ellipsoid((0, 1.55, -.02), (.315, .27, .215), bone='chest', k=.12)
-    b.ellipsoid((.14, 1.55, .13), (.165, .13, .11), bone='chest', mirror=True, k=.05); b.capsule((0, 1.72, -.02), (0, 1.98, .05), .135, .11, bone='neck'); b.ellipsoid((.18, 1.74, -.05), (.19, .1, .13), bone='chest', mirror=True)
-    b.ellipsoid((.39, 1.71, -.02), (.155, .165, .15), bone='armU*', mirror=True); b.capsule((.42, 1.66, -.02), (.6, 1.4, -.03), .118, .09, bone='armU*', mirror=True); b.ellipsoid((.5, 1.55, .035), (.085, .13, .08), bone='armU*', mirror=True, rot=(0, 0, 35))
-    b.capsule((.6, 1.4, -.03), (.785, 1.12, .045), .112, .076, bone='armL*', mirror=True, k=.07); b.ellipsoid((.64, 1.35, -.02), (.108, .14, .105), bone='armL*', mirror=True, rot=(0, 0, 33))
-    b.capsule((.185, .98, 0), (.25, .56, .05), .178, .112, bone='legU*', mirror=True, k=.1); b.ellipsoid((.22, .82, .05), (.13, .22, .13), bone='legU*', mirror=True)
-    b.capsule((.25, .54, .055), (.27, .16, -.03), .115, .07, bone='legL*', mirror=True, k=.07); b.ellipsoid((.262, .41, -.03), (.085, .15, .1), bone='legL*', mirror=True)
-    b.tube([(0, 1.05, -.12, .17), (0, .84, -.5, .125), (0, .58, -.84, .09), (0, .42, -1.16, .062), (0, .42, -1.46, .03)], bone='tail1', k=.12)
-    # tail follows its own bones: overlay invisible-size guides so weights hand over smoothly
-    for i, (y, z, r) in enumerate([(.84, -.5, .125), (.58, -.84, .09), (.42, -1.16, .062), (.42, -1.44, .034)]): b.sphere((0, y, z), r * 1.02, bone=f'tail{i + 2}', k=.16)
-
-    # clawed hands closed round the axes
-    for sd, sg in (('L', 1), ('R', -1)): Hand(m, sd, (sg * .79, 1.1, .05), 1.52, haft=((sg * .82, 1.025, .075), (0, .02, 1), .031), morph={'fingers-diameter-incr': .8}, skin='#7a3422', mat='scale', claws=HORN, long=.06, fat=.001, paint=lambda v: veins(v, .5, .8))
-
-    # feet: three-toed talons
-    f = m.part('feet', h=.026, mat='scale', col='#6e2c1e', k=.05, mirror=True, bone='foot*', paint=lambda v: v.col.__imul__(np.clip(.55 + v.y * 3.5, .55, 1)[:, None]))
-    f.ellipsoid((.27, .1, .02), (.095, .08, .13)); f.ellipsoid((.27, .07, -.1), (.055, .055, .07))
-    for dx, dz in ((-.075, .2), (0, .24), (.075, .2)): f.capsule((.27 + dx * .5, .08, .06), (.27 + dx * 1.15, .045, dz), .052, .036)
-    cl = m.part('claws', h=.018, mat='horn', col=HORN, mirror=True, bone='foot*')
-    for dx, dz in ((-.086, .22), (0, .26), (.086, .22)): cl.tube([(.27 + dx, .062, dz - .02, .03), (.27 + dx * 1.12, .05, dz + .05, .02), (.27 + dx * 1.2, .012, dz + .095, .004)], n=7)
-
-    # head: a woman's bones under a dragon's hide. Smooth skin round eyes and mouth, scales everywhere else, embers in the cracks
-    HC, HK = np.array([0, 2.085, .035]), 1.30
+    # ---- the head
+    HC, HK = np.array([0, 2.172, .032]), 1.23
     def drake(V, b):
         V = V.copy(); g = lambda cx, cy, rx, ry: np.exp(-(((np.abs(b[:, 0]) - cx) / rx) ** 2 + ((b[:, 1] - cy) / ry) ** 2)) * np.clip((b[:, 2] - 5) / 4, 0, 1)
-        V[:, 2] += .15 * g(0, 67.2, 3.8, 3.2) - .10 * g(0, 69.3, 1.1, 1.0) + .10 * g(2.6, 75.0, 2.6, .9); V[:, 0] *= 1 + .10 * g(0, 66.5, 4, 2.5) + .22 * g(0, 69.6, 2.2, 2.6); V[:, 1] += .05 * g(0, 69.2, 1.6, 1.0); return V
-    def hide(v):
-        q = np.hypot(v.bx / 1.25, v.by - 69.5); soft = np.clip((7.2 - q) / 1.8, 0, 1) * (v.bz > 7); v.mat[:] = np.where(soft > .45, MAT_ID['skin'], MAT_ID['scale']); v.col[:] = v.fade(v.col, lin(SK) * .9, 1 - soft)
-        thr = np.clip((64.5 - v.by) / 2.5, 0, 1) * (np.abs(v.bx) < 4.5) * (v.bz > 1); v.col[:] = v.fade(v.col, lin(BEL) * .8, thr * .8); war = (np.abs(np.abs(v.bx) - 3.2 - (71.5 - v.by) * .12) < .34) * (v.by < 71.6) * (v.by > 65.5) * (v.bz > 6); v.col[:] = v.fade(v.col, lin('#2a1210'), war * .85); veins(v, .45 * (1 - soft * .8), 1.9)
-    hd = Head(m, HC, HK, {'male': .06, 'old': .08, 'muscle': .9, 'weight': .42, 'cheek-bones-incr': 1, 'head-rectangular': .3, 'chin-width-incr': .35, 'chin-prominent-incr': .4, 'forehead-scale-vert-decr': 1, 'head-scale-vert-decr': .4, 'nose-scale-horiz-incr': .5, 'nose-point-up': .4, 'eyebrows-*-down': .9, 'eye-scale-incr': .75, 'eye-corner2-up': .8, 'mouth-scale-horiz-incr': .4, 'mouth-lowerlip-volume-incr': .4},
-              skin='#a04a32', lip='#4a1614', blush='#b8482a', shade='#3f1512', iris='#ffcf3a', iris2='#ff6a14', glow=1.5, slit=1, pupil=.6, liner=.95, lash=.7, lids='#3a1210', warp=drake, paint=hide); H = hd.H
-    t = m.part('teeth', h=.0085, mat='bone', col='#efe2c4', noAO=True)
-    for sg in (1, -1): a = hd.at(sg * 1.75, 65.75, -.006); t.tube([(*a, .0105), (*(a + (sg * .004, .022, .012)), .0085), (*(a + (sg * .001, .046, .008)), .002)], bone='jaw', n=6)
-    # horns
-    hn = m.part('horns', h=.024, mat='horn', col=HORN, bone='head', mirror=True, disp=('rings', .0045, 17), paint=lambda v: (v.col.__setitem__(slice(None), v.col + np.clip((v.z * -1 - .32) * 3.2, 0, 1)[:, None] * lin('#ff6a1a') * .55), v.em.__iadd__(np.clip((-v.z - .42) * 2.6, 0, 1))))
-    hn.tube([(.085, 2.175, .07, .052), (.19, 2.30, -.01, .052), (.29, 2.39, -.2, .042), (.325, 2.43, -.40, .029), (.30, 2.52, -.56, .011)], n=24)
-    hs = m.part('spikes', h=.0135, mat='horn', col=HORN, bone='head', mirror=True)     # a crest along the brow and spurs on the jaw instead of a beard
-    for x, y, z, l in ((.062, 2.158, .152, .045), (.096, 2.165, .115, .055), (.118, 2.12, .055, .07)): hs.tube([(x, y - .012, z - .01, .016), (x * 1.12, y + l * .45, z - .012, .011), (x * 1.18, y + l, z - .045, .002)], n=6)
-    for x, y, z, l in ((.112, 2.03, .045, .085), (.10, 1.975, .075, .07)): hs.tube([(x - .012, y, z, .017), (x + l * .55, y + .004, z - l * .5, .012), (x + l, y + .03, z - l * 1.1, .002)], n=7)
-    cr = m.part('crest', h=.0145, mat='horn', col=HORN, bone='head', paint=lambda v: v.em.__iadd__(np.clip((v.y - 2.33) * 9, 0, 1) * .5))      # plates from the brow over the skull into the braid
-    for i, a in enumerate((22, 44, 66, 90, 114, 136)):
-        t = np.radians(a); L = (.05, .072, .09, .10, .095, .08)[i]; c, s_ = np.cos(t), np.sin(t); q = np.array([0, 2.095 + .160 * s_, .010 + .150 * c]); d = np.array([0, s_ + .1, c - 1.0]); d /= np.linalg.norm(d); cr.tube([(*(q - d * .02), .034), (*(q + d * L * .45), .026), (*(q + d * L), .004)], flat=.55, side=(1, 0, 0), n=7)
-    for sg in (1, -1):
-        for a, x, L in ((40, .05, .045), (70, .062, .055), (102, .066, .05)): t = np.radians(a); q = np.array([sg * x, 2.095 + .148 * np.sin(t), .010 + .140 * np.cos(t)]); d = np.array([sg * .35, np.sin(t), np.cos(t) - .9]); d /= np.linalg.norm(d); cr.tube([(*(q - d * .015), .026), (*(q + d * L), .004)], flat=.6, side=(1, 0, 0), n=5)
-    # hair: shaved sides, thick warrior braid with ember rings
-    hr = m.part('hair', h=.022, mat='hair', col=HAIR, k=.03, disp=('strands', .009, 24)); hr.ellipsoid((0, 2.165, -.055), (.088, .085, .15), bone='head'); hr.ellipsoid((0, 2.14, -.16), (.075, .085, .075), bone='braid1')
-    pts = [(0, 2.12, -.17), (0, 2.0, -.25), (0, 1.88, -.3), (0, 1.75, -.325), (0, 1.62, -.33), (0, 1.5, -.335), (0, 1.38, -.33), (0, 1.27, -.32)]
-    for i, (x, y, z) in enumerate(pts): r = .068 - i * .0045; hr.ellipsoid((.022 * (1 if i % 2 else -1), y, z), (r, .075, r * .9), bone=f'braid{min(4, i // 2 + 1)}', rot=(0, 0, 28 if i % 2 else -28))
-    hr.tube([(0, 1.24, -.32, .035), (0, 1.15, -.32, .028), (.01, 1.05, -.31, .004)], bone='braid4')
-    br = m.part('braidrings', h=.015, mat='gold', col=BRZ, rigid=True); [br.torus((0, y, z), .058, .015, bone=bn) for y, z, bn in ((2.06, -.215, 'braid1'), (1.56, -.332, 'braid3'), (1.255, -.32, 'braid4'))]
+        V[:, 2] += .09 * g(2.6, 75.3, 2.7, .8) - .05 * g(4.2, 68.4, 1.4, 1.6); V[:, 0] *= 1 + .07 * g(0, 64.5, 4, 2); return V
+    def face(v):
+        q = np.hypot(v.bx / 1.15, v.by - 70.); soft = np.clip((7.4 - q) / 1.6, 0, 1) * (v.bz > 6.5); v.mat[:] = np.where(soft > .4, MAT_ID['skin'], MAT_ID['scale']); v.col[:] = v.fade(v.col, lin(ASH) * 1.4, (1 - soft) * .8)
+        a = np.abs(v.bx); band = np.exp(-((v.by - 72.9 - .10 * a) / (1.15 + .1 * a)) ** 4) * (v.bz > 3.5) * np.clip((7.6 - a) / .6, 0, 1); v.col[:] = v.fade(v.col, lin('#120a0c'), band * .93)
+        for x, w, y0 in ((2.0, .22, 67.2), (2.95, .28, 65.4), (3.95, .22, 67.6)): v.col[:] = v.fade(v.col, lin('#120a0c'), np.clip(1.25 - np.abs(a - x - (72 - v.by) * .05) / w, 0, 1) * (v.by < 72) * np.clip((v.by - y0) / 1.4, 0, 1) * (v.bz > 6) * .9)
+        v.pos = np.stack([v.x, v.y, v.z], 1); seams(v, .05, .0030, (1 - soft) * .7 * (v.by < 74), 2.4)
+    hd = Head(m, HC, HK, {'male': .10, 'old': .14, 'muscle': 1, 'weight': .34, 'cheek-bones-incr': 1, 'cheek-inner-decr': .5, 'head-rectangular': .25, 'chin-width-incr': .3, 'chin-prominent-incr': .35, 'chin-bones-incr': .5, 'forehead-scale-vert-decr': .6, 'nose-hump-incr': .35, 'nose-flaring-incr': .5, 'eyebrows-angle-down': .8, 'eyebrows-*-down': .9, 'nose-*-elevation': .45, 'mouth-depression': .35, 'eye-scale-incr': .35, 'eye-corner2-up': .7, 'mouth-scale-horiz-incr': .25, 'mouth-lowerlip-volume-incr': .3, 'mouth-upperlip-volume-incr': .2},
+              skin='#8f4029', lip='#3d1013', blush='#a03a22', shade='#3f1512', iris='#ffd23e', iris2='#ff7a18', glow=2.2, slit=1, pupil=.55, liner=1., lash=.5, lids='#120a0c', warp=drake, paint=face); H = hd.H
+    # horns: a great pair that sweeps back and up, a small one behind the ears, a crown of thorns along the brow
+    horn(m, 'horns', [(.056, 2.258, .066, .040), (.118, 2.312, .035, .044), (.212, 2.352, -.075, .041), (.285, 2.42, -.225, .033), (.298, 2.545, -.345, .023), (.252, 2.68, -.385, .012), (.205, 2.765, -.365, .002)], HORN, '#d8551c', 'head', rings=14, upto=.76, glow=1., mirror=True)
+    horn(m, 'horns2', [(.096, 2.165, -.005, .022), (.15, 2.15, -.05, .021), (.205, 2.165, -.125, .015), (.235, 2.22, -.195, .007), (.24, 2.27, -.225, .001)], HORN, '#6b3a22', 'head', rings=7, n=30, k=10, mirror=True)
+    rows = []
+    for x, y, L in ((.0, 77.6, .052), (1.9, 77.5, .044), (3.6, 76.6, .040), (5.0, 75.3, .034)):
+        for sg in ((1, -1) if x else (1,)): p_, n_ = hd.at(sg * x, y, 0, True); rows.append((p_, n_ + [0, .9, -.35], L, .0115, (0, .1, -.5)))
+    for x, y, L in ((6.2, 67.2, .055),):
+        for sg in (1, -1): p_, n_ = hd.at(sg * x, y, 0, True); rows.append((p_, n_ * .7 + [sg * .3, -.05, -.8], L, .0125, (0, .15, -.2)))
+    spikes(m, 'thorns', rows, HORN, 'head', tip='#4a2a20', k=7, n=6)
+    # a mane that stands up on the crown and falls down her back, black with burning ends
+    rng = np.random.default_rng(12); cv, wd, up = [], [], []
+    fall = lambda q, s: np.array([q[0] * .9, .35 - 2.6 * s, -.95 + 1.15 * s])
+    for i in range(118):
+        t = np.radians(rng.uniform(22, 172)); x = rng.uniform(-1, 1) * (.034 + .046 * np.sin(max(0, t - .5))); y0, z0 = .128 * np.sin(t), .118 * np.cos(t); q = HC + np.array([x, y0 - .014, z0 - .02]); d = np.array([x * 5, np.sin(t) * .55 + .2, np.cos(t) * .45 - .85]); L = rng.uniform(.42, .66) + .18 * (t < 1.9); cv.append(lock(q, d, L, fall, 10, .34)); wd.append(rng.uniform(.015, .025)); up.append((rng.uniform(-.4, .4), .7, -.5))
+    for i in range(9): a = np.array([.085 + .006 * (i % 3), 2.205 - .012 * i, -.02 - .008 * i]); cv.append(np.array([a, a + [.05, -.06, .02], (.135 + .012 * (i % 4), 2.02 - .01 * i, .055 + .012 * (i % 3)), (.150 + .014 * (i % 3), 1.88, .150 + .01 * (i % 2)), (.155 + .012 * (i % 4), 1.72 - .03 * (i % 3), .205 + .008 * (i % 2)), (.150 + .01 * i, 1.60 - .025 * (i % 4), .205)])); wd.append(.015 + .004 * (i % 3)); up.append((.5, .2, 1))
+    def mane(V): y = V[:, 1]; b = m.bi; ys = np.array([2.24, 2.08, 1.86, 1.64]); k = np.clip(np.searchsorted(-ys, -y), 0, 4); a = np.array([b['head'], b['braid1'], b['braid2'], b['braid3'], b['braid4']]); hi = np.array([2.40, 2.24, 2.08, 1.86, 1.64])[k]; lo = np.array([2.24, 2.08, 1.86, 1.64, 1.40])[k]; w = np.clip((hi - y) / (hi - lo), 0, 1); front = (V[:, 2] > -.02) & (y > 2.02); k0 = np.where(front, 0, k); w = np.where(front, 0, w); return a[k0], a[np.minimum(k0 + 1, 4)], w * .9
+    locks(m, 'mane', cv, wd, np.array(wd) * .55, HAIR, '#8a2f14', None, up=up, glow=.5, weights=mane, n=11)
 
-    # ---- armour: dark iron and bronze, asymmetric (big right pauldron, fur left)
-    cp = m.part('cuirass', h=.028, mat='iron', col=IRON, bone='chest', rigid=True)
-    with cp.group():
-        cp.ellipsoid((0, 1.555, -.015), (.352, .275, .25), shell=.03); cp.ellipsoid((.14, 1.56, .12), (.2, .16, .142), mirror=True, k=.07)
-        cp.plane((0, -1, 0), (0, 1.4, 0), op='clip'); cp.plane((0, 1, .3), (0, 1.77, .1), op='clip'); cp.ellipsoid((.37, 1.68, -.02), (.16, .24, .22), mirror=True, op='sub')
-    ab = m.part('lames', h=.03, mat='iron', col='#3b3843', bone='spine', rigid=True) # overlapping belly plates
-    for i, (y, rx, rz, bn) in enumerate(((1.4, .262, .215, 'chest'), (1.315, .248, .2, 'spine'), (1.23, .244, .196, 'spine'), (1.15, .252, .202, 'hips'))): ab.cone((0, y, -.005), rx * .97, rx * 1.05, .05, ez=rz / rx, rnd=.01, bone=bn)
-    ct = m.part('trim', h=.02, mat='gold', col=BRZ, bone='chest', rigid=True)
-    ct.tube([(.3, 1.43, .1, .016), (.17, 1.42, .235, .017), (0, 1.4, .275, .02), (-.17, 1.42, .235, .017), (-.3, 1.43, .1, .016)], n=24); ct.tube([(.2, 1.75, .13, .015), (.1, 1.7, .205, .015), (0, 1.62, .25, .018), (-.1, 1.7, .205, .015), (-.2, 1.75, .13, .015)], n=22); ct.capsule((0, 1.62, .25), (0, 1.4, .275), .016, .02)
-    gg = m.part('gorget', h=.024, mat='iron', col=IRON, bone='chest', rigid=True); gt = m.part('gorgetTrim', h=.0165, mat='gold', col=BRZ, bone='chest', rigid=True)
-    for y, r1, r2, bn in ((1.765, .262, .214, 'chest'), (1.822, .214, .186, 'neck')): gg.cone((0, y, -.005), r1, r2, .038, ez=.92, rnd=.01, bone=bn); gt.torus((0, y + .036, -.005), r2 + .006, .0145, ez=.92, bone=bn)
-    gm = m.part('heart', h=.012, mat='glow', col='#ff5a14', bone='chest', rigid=True); gm.ellipsoid((0, 1.52, .272), (.036, .05, .024)); ct.torus((0, 1.52, .266), .05, .014, rot=(90, 0, 0), ez=1.3)
-    # right pauldron: stacked plates with dragon spines
-    pd = m.part('pauldron', h=.03, mat='iron', col=IRON, bone='clav.R', rigid=True)
-    for i, (x, y, r) in enumerate(((-.4, 1.77, .235), (-.45, 1.70, .225), (-.49, 1.62, .205))):
-        with pd.group(): pd.ellipsoid((x, y, -.02), (r, r * .78, r * 1.05), shell=.028, rot=(0, 0, 26 + i * 9)); pd.plane((-.5, -1, 0), (x, y - .035, 0), op='clip')
-    pt = m.part('pauldronTrim', h=.024, mat='gold', col=BRZ, bone='clav.R', rigid=True)
-    for i, (x, y, r) in enumerate(((-.4, 1.77, .238), (-.45, 1.70, .228), (-.49, 1.62, .208))):
-        with pt.group(): pt.ellipsoid((x, y, -.02), (r, r * .78, r * 1.05), shell=.036, rnd=.004, rot=(0, 0, 26 + i * 9)); pt.plane((-.5, -1, 0), (x, y - .045, 0), op='clip'); pt.plane((.5, 1, 0), (x, y - .002, 0), op='clip')
-    sp = m.part('pspikes', h=.02, mat='horn', col=HORN, bone='clav.R', rigid=True)
-    for z, L in ((.12, .17), (-.03, .23), (-.17, .17)): sp.tube([(-.46, 1.92, z, .04), (-.55, 1.99 + L * .2, z * 1.1, .03), (-.6, 2.02 + L * .7, z * 1.25, .004)], n=9)
-    # left shoulder: wolf fur + strap
-    fu = m.part('furL', h=.03, mat='fur', col=FUR, bone='clav.L', k=.04, disp=('strands', .022, 13)); 
-    for i in range(9): a = np.radians(-100 + i * 26); fu.capsule((.37 + .05 * np.cos(a), 1.83, .16 * np.sin(a)), (.5 + .1 * np.cos(a), 1.68 - .03 * (i % 2), .25 * np.sin(a)), .075, .022)
-    fu.ellipsoid((.33, 1.82, -.01), (.17, .075, .17))
-    st = m.part('straps', h=.021, mat='leather', col=LEA, bone='chest', rigid=True); st.tube([(.3, 1.8, .1, .019), (.12, 1.66, .245, .019), (-.12, 1.45, .295, .019), (-.3, 1.3, .16, .019)], flat=2.2, side=[(.5, .8, .2)] * 4, n=22); st.tube([(.3, 1.8, -.12, .019), (.1, 1.62, -.25, .019), (-.2, 1.4, -.25, .019), (-.3, 1.3, -.1, .019)], flat=2.2, side=[(.5, .8, -.2)] * 4, n=22)
-    # belt, buckle, tassets, loincloth
-    bl = m.part('belt', h=.026, mat='leather', col=LEA, bone='hips', rigid=True); bl.cyl((0, 1.09, -.005), .262, .055, ez=.84, rnd=.016); bl.cyl((0, 1.09, -.005), .272, .012, ez=.84)
-    bu = m.part('buckle', h=.015, mat='gold', col=BRZ, bone='hips', rigid=True); bu.ellipsoid((0, 1.09, .222), (.085, .075, .035)); bu.tube([(.06, 1.13, .235, .018), (.12, 1.17, .225, .013), (.14, 1.22, .2, .003)], mirror=True, n=8); bu.ellipsoid((.03, 1.1, .255), (.016, .012, .02), mirror=True, op='sub'); [bu.sphere((.262 * np.sin(a), 1.09, .222 * np.cos(a)), .021) for a in np.radians([50, 85, 120, 240, 275, 310])]
-    # thighs: three lames that flare one over the other, each with a bronze lip, pointed at the bottom
-    ts = m.part('tassets', h=.029, mat='iron', col=IRON, bone='legU*', mirror=True, rigid=True); tt = m.part('tassetTrim', h=.0165, mat='gold', col=BRZ, bone='legU*', mirror=True, rigid=True); cut = lambda q: (q.plane((-1, 0, -.35), (.205, 0, .02), op='clip'), q.plane((0, 1, 0), (0, 1.02, 0), op='clip'))
-    for i, (y0, y1, r) in enumerate(((1.02, .885, .190), (.915, .785, .205), (.815, .665, .221))):
-        ax_ = np.array([.045, -.42, .02]); ax_ /= np.linalg.norm(ax_); c = np.array([.198 + .010 * i, (y0 + y1) / 2, .008 * i]); L = (y0 - y1) / 2; M_ = np.column_stack([np.cross(-ax_, [0, 0, 1.]) / np.linalg.norm(np.cross(-ax_, [0, 0, 1.])), -ax_, [0, 0, 1.]])
-        with ts.group(): ts.cone(c, r + .022, r - .004, L, R=M_, rnd=.012); ts.cone(c, r - .030, r - .054, L * 1.4, R=M_, op="sub", rnd=.004); cut(ts)
-        with tt.group(): tt._add('torus', [r + .020, .0155, 1, 1], c + ax_ * L * .96, R=M_); cut(tt)
-    lo = m.part('loin', h=.024, mat='cloth', col='#7a1f1a', k=.02, paint=lambda v: v.col.__setitem__(slice(None), np.where((np.abs(np.abs(v.x) - .085) < .012)[:, None] | (v.y < .5)[:, None] & (v.y > .47)[:, None], lin(BRZ) * .8, v.col)))
-    for s, bn in ((1, 'loinF'), (-1, 'loinB')): lo.box((0, .87, .215 * s), (.105, .13, .011), bone=bn, rot=(-7 * s, 0, 0)); lo.extrude([(-.11, .2), (.11, .2), (.1, -.1), (.04, -.17), (0, -.12), (-.05, -.19), (-.1, -.08)], .011, at=(0, .58, .25 * s), bone=bn + '2', rot=(-5 * s, 0, 0))
-    # bracers and greaves
-    bc = m.part('bracers', h=.027, mat='iron', col=IRON, bone='armL*', mirror=True, rigid=True); bc.cone((.7, 1.245, .005), .1, .125, .105, ez=1, rot=(-14, 0, 33), rnd=.008); bt = m.part('bracerTrim', h=.019, mat='gold', col=BRZ, bone='armL*', mirror=True, rigid=True); bt.torus((.758, 1.155, .032), .098, .016, rot=(-14, 0, 33)); bt.torus((.645, 1.33, -.018), .124, .016, rot=(-14, 0, 33))
-    bs = m.part('bracerSpikes', h=.017, mat='horn', col=HORN, bone='armL*', mirror=True, rigid=True); [bs.tube([(.79 + .02 * i, 1.24 + .06 * i, 0, .022), (.88 + .03 * i, 1.25 + .1 * i, -.02, .014), (.93 + .04 * i, 1.29 + .12 * i, -.04, .003)], n=7) for i in range(2)]
-    gr = m.part('greaves', h=.028, mat='iron', col=IRON, bone='legL*', mirror=True, rigid=True)
-    with gr.group(): gr.capsule((.25, .5, .05), (.27, .19, -.02), .148, .1, shell=.03); gr.plane((0, 0, -1), .035, op='clip'); gr.plane((0, 1, 0), .5, op='clip'); gr.plane((0, -1, 0), -.2, op='clip')
-    kn = m.part('knees', h=.0235, mat='iron', col=IRON, bone='legL*', mirror=True, rigid=True); kn.ellipsoid((.25, .565, .125), (.108, .118, .085), disp=('dents', .004, 8)); kn.tube([(.25, .60, .195, .03), (.25, .665, .235, .02), (.25, .72, .245, .004)], n=7, mat='horn', col=HORN); gt.torus((.25, .478, .052), .142, .0165, ez=1, bone='legL*', mirror=True)
+    # ---- armour: black iron with gold lips
+    iron = dict(mat='iron', col=IRON, rigid=True); gold = dict(mat='gold', col=GOLD, rigid=True)
+    neck = lambda c: c.drop('capsule', (0, 1.84, -.012), (0, 2.1, .0), .112, .104); front, behind = Cut().keep('plane', (0, 0, -1), (0, 0, .0)), Cut().keep('plane', (0, 0, 1), (0, 0, .0))
+    P = [(.27, 1.99), (.262, 1.82), (.268, 1.72), (.288, 1.62), (.262, 1.555), (.175, 1.522), (.085, 1.485), (0, 1.43)]; P = P + [(-x, y) for x, y in P[-2::-1]]
+    chest = neck(outline(P)).drop('ellipsoid', (.40, 1.80, -.02), (.155, .175, .22), mirror=True); keel = lambda p, r: p.capsule((0, 1.93, .06), (0, 1.44, .165), .018 + r, .026 + r, k=.07)
+    cp, cr = m.part('cuirass', h=.0115, bone='chest', **iron), m.part('cuirassRim', h=.0105, bone='chest', **gold)
+    plate(cp, fT, .024, .022, chest, front, keel); rim(cr, fT, .024, .022, chest, front, keel)
+    bk = chest.drop('ellipsoid', (.13, 1.79, -.2), (.075, .10, .12), mirror=True); plate(cp, fT, .024, .022, bk, behind); rim(cr, fT, .024, .022, bk, behind)
+    Y = [(.255, 1.99), (.262, 1.80), (.20, 1.735), (.115, 1.735), (.055, 1.70), (0, 1.63)]; Y = Y + [(-x, y) for x, y in Y[-2::-1]]; yoke = neck(outline(Y)).drop('ellipsoid', (.40, 1.80, -.02), (.155, .175, .22), mirror=True); plate(cp, fT, .039, .02, yoke, front, keel); rim(cr, fT, .039, .02, yoke, front, keel, w=.013)
+    # the ember they could not put out, held by four claws
+    o = fT.hit((0, 1.645, 1), (0, 0, -1), .062); gm = m.part('heart', h=.007, mat='glow', col='#ff5a14', bone='chest', rigid=True); gm.ellipsoid(o + [0, 0, -.004], (.030, .044, .018)); cr.torus(o + np.array([0, 0, -.010]), .038, .0095, rot=(90, 0, 0), ez=1.4); spikes(m, 'heartClaws', [(o + np.array([.048 * np.sin(a), .066 * np.cos(a), -.014]), (-.35 * np.sin(a), -.5 * np.cos(a), .8), .052, .012, (-.5 * np.sin(a), -.6 * np.cos(a), -.35)) for a in np.radians([0, 90, 180, 270])], GOLD, 'chest', mat='gold', n=6)
+    g = m.part('gorget', h=.0115, bone='chest', **iron); gr = m.part('gorgetRim', h=.0105, bone='chest', **gold)
+    for q, prof in ((g, [(.130, 1.875), (.120, 1.93), (.138, 1.995), (.153, 2.0), (.138, 1.93), (.152, 1.878)]), (gr, [(.133, 1.985), (.138, 2.005), (.158, 2.012), (.157, 1.990)])):
+        with q.group(rnd=.002): q.revolve(prof, at=(0, 0, -.008), ez=1.03); q.wedge((0, 0, -.008), 0, 44, op='sub'); q.plane((0, .93, .36), (0, 1.985, .05), op='clip')
+    # right shoulder: three plates that climb over each other, and the skull of the wyrm that wanted her mountain
+    pd, pr = m.part('pauldron', h=.0115, bone='clav.R', **iron), m.part('pauldronRim', h=.0100, bone='clav.R', **gold); ua, ub = (np.array(B['armU*'][1]) * [-1, 1, 1], np.array(B['armL*'][1]) * [-1, 1, 1]); du = unit(ub - ua); O = unit(np.array([-1, 0, 0]) - du * (np.array([-1., 0, 0]) @ du)); RA = np.column_stack([-O, -du, np.cross(-O, -du)]); zf = (0, 0, 1)
+    dome = np.array([-.372, 1.852, -.03]); cd = vee(dome + du * .088, du, zf, 20); Rd = (0, 0, 33)
+    for q, g in ((pd, 0), (pr, .006)):
+        with q.group(rnd=.003):
+            with q.group(shell=.021 + 2 * g): q.ellipsoid(dome, np.array([.178, .150, .200]) + g, rot=Rd); q.capsule(dome - O * .10 + [0, .13, 0], dome + O * .16 + du * .12, .014 + g, k=.06)
+            cd.put(q, .003 if g else 0)
+            if g:
+                with q.group(op='sub'): cd.put(q, -.016, first=True)
+    for i, (s0_, r0, r1) in enumerate(((.150, .178, .148), (.232, .166, .138))): e = ua + du * s0_; c = vee(e, du, zf, 22).keep('plane', tuple(-O), tuple(ua - O * .055)); lame(pd, pr, e - du * .05 - O * -.012, RA, r0, r1, .085, c, ez=1.08, bone='armU.R', ridge=lambda q, g, e=e, r0=r0, r1=r1: q.capsule(e - du * .13 + O * (r1 + .005), e + du * .02 + O * (r0 + .016), .010 + g, k=.05, bone='armU.R'))
+    skull(m, np.array([-.405, 2.0, .045]), look((-.52, -.16, .84), (.84, 0, .52)), 1.12, 'clav.R')
+    # left shoulder: bare arm under scales of iron
+    la, ld, lo_ = ua * [-1, 1, 1], du * [-1, 1, 1], O * [-1, 1, 1]
+    for off, s0_, up0, bn in ((.050, .055, .20, 'clav.L'), (.036, .135, .11, 'armU.L'), (.022, .215, .11, 'armU.L')):
+        e = la + ld * s0_; c = vee(e, ld, zf, 26); lim = Cut().keep('plane', tuple(-lo_), tuple(la - lo_ * (.03 if bn[0] == 'a' else .115))).keep('plane', tuple(-ld), tuple(e - ld * up0))
+        for p, fn in ((pd, plate), (pr, rim)): fn(p, fS, off, .018, c, lim, ridge=lambda q, g, e=e, off=off, bn=bn: q.capsule(e - ld * .12 + lo_ * (.128 + off), e + ld * .02 + lo_ * (.118 + off), .008 + g, k=.045, bone=bn), bone=bn)
+    # a collar of wolf round both shoulders
+    cv, wd, up = [], [], []
+    for r, y, n_, L in ((.165, 1.945, 34, .17), (.18, 1.915, 40, .22), (.195, 1.88, 44, .25), (.20, 1.85, 40, .27)):
+        for i in range(n_):
+            a = np.radians(np.interp(i / (n_ - 1), [0, 1], [40, 320]) + rng.uniform(-4, 4)); d = np.array([np.sin(a), .25, np.cos(a) * .9])
+            cv.append(lock((r * np.sin(a), y + rng.uniform(-.01, .01), r * np.cos(a) * .78 - .025), d, L * rng.uniform(.8, 1.25), lambda q, s: (d[0] * .55, -1.1 * s, d[2] * .55), 6, .5, fS, .05)); wd.append(rng.uniform(.019, .030)); up.append(d + [0, 1, 0])
+    locks(m, 'mantle', cv, wd, np.array(wd) * .5, FUR, '#7d624c', 'chest', mat='fur', up=up, k=6, n=7, vary=.35, shape=((0, .7), (.3, 1), (.75, .6), (1, .04)))
+    # bracers: a ring of iron and a fin that covers the elbow
+    a0, a1 = np.array(B['armL*'][1]), np.array(B['hand*'][1]); d = unit(a1 - a0); of = unit(np.array([1., .1, -.35]) - d * (np.array([1., .1, -.35]) @ d)); bc, br = m.part('bracers', h=.0105, bone='armL*', mirror=True, **iron), m.part('bracerRim', h=.0095, bone='armL*', mirror=True, **gold)
+    tube_ = Cut().keep('plane', -d, a0 + d * .115).keep('plane', d, a0 + d * .335); near = Cut().keep('capsule', a0, a1, .16); plate(bc, fB, .016, .017, tube_, near); rim(br, fB, .016, .017, tube_, near, w=.013)
+    fin = outline([(-.034, -.112), (.034, -.112), (.044, .02), (.032, .10), (0, .185), (-.032, .10), (-.044, .02)], at=a0 + d * .215 + of * .1, z=of, x=np.cross(d, of), half=.085); fin = Cut([(k, n, a, {**o_, 'R': np.column_stack([np.cross(-d, of), -d, of])}) for k, n, a, o_ in fin.q]); plate(bc, fB, .029, .018, fin); rim(br, fB, .029, .018, fin, w=.012)
+    spikes(m, 'bracerSpikes', [(a0 + d * s + of * r, of * .8 - d * .75, L, .019, -d * .25) for s, r, L in ((.13, .082, .125), (.205, .083, .105), (.275, .074, .085))], IRON, 'armL*', tip='#a9a4ad', mat='iron', mirror=True)
+    # belt, buckle, war skirt
+    bl = m.part('belt', h=.012, mat='leather', col=LEA, bone='hips', rigid=True); b_ = Cut().keep('plane', (0, 1, .10), (0, 1.20, 0)).keep('plane', (0, -1, -.10), (0, 1.105, 0)); plate(bl, fT, .018, .018, b_); rim(m.part('beltRim', h=.0105, bone='hips', **gold), fT, .018, .016, b_, w=.012, rise=.004)
+    maw(m, fT.hit((0, 1.15, 1), (0, 0, -1), .028), 1.0)
+    ts, tr = m.part('tassets', h=.0125, bone='legU*', mirror=True, **iron), m.part('tassetRim', h=.0105, bone='legU*', mirror=True, **gold); leg = lambda y: np.array([.15 + (1.12 - y) * .135, y, (1.12 - y) * .145])
+    for y, off, L, W, angs in ((.895, .030, .155, .088, (34, 82, 130)), (1.02, .052, .150, .092, (12, 58, 106, 152))):
+        for i, a in enumerate(angs): t = np.radians(a); oo = np.array([np.sin(t), .12, np.cos(t)]); q = [(-W * .88, .10), (W * .88, .10), (W, -L * .25), (W * .52, -L * .72), (0, -L * 1.08), (-W * .52, -L * .72), (-W, -L * .25)]; c = outline(q, at=leg(y) + unit(oo) * .22, z=oo, x=(np.cos(t), 0, -np.sin(t)), half=.185); e = off + .007 * (i % 2); plate(ts, fS, e, .017, c); rim(tr, fS, e, .017, c, w=.013, rise=.0055)
+    def cloth(v):
+        x, u = np.abs(v.cx), v.cu; e = np.minimum(1 - x, 1.2 - u); n = .5 + .5 * np.sin(v.x * 60 + 2 * np.sin(v.y * 30)); v.col[:] *= (.7 + .4 * n - .35 * u)[:, None]; line = (np.abs(e - .13) < .045) & (u < .93); v.col[line] = lin(GOLD) * .9; v.mat[line] = MAT_ID['gold']
+        s = v.cu * 1.0; claw = sum((np.abs(v.cx - k * (.20 + .35 * (s - .32)) ) < .065 * np.clip((.62 - s) / .3, 0, 1)) * (s > .30) * (s < .62) for k in (-1.4, 0, 1.4)) + (np.hypot(v.cx / .42, (s - .27) / .06) < 1); v.col[claw > 0] = lin('#d0531e'); v.em[claw > 0] = np.maximum(v.em[claw > 0], .5); v.col[:] = mix(v.col, lin('#0d0708'), sm(u, .72, 1.0) * .8)
+    hem = lambda x: .05 + .05 * np.sin(x * 9 + 1) + .07 * (np.sin(x * 23) > .45) + .10 * abs(x) ** 2
+    for nm, path, w, bn, sd in (('loinF', [(0, 1.115, .172), (0, 1.0, .205), (0, .8, .228), (0, .47, .225)], lambda u: .112 - .022 * u, 'loinF', (1, 0, 0)), ('loinB', [(.095, 1.10, -.118), (.10, .98, -.165), (.105, .8, -.185), (.11, .50, -.19)], lambda u: .075 - .012 * u, 'loinB', unit(np.array([1, 0, .35]))), ('loinC', [(-.095, 1.10, -.118), (-.10, .98, -.165), (-.105, .8, -.185), (-.11, .50, -.19)], lambda u: .075 - .012 * u, 'loinB', unit(np.array([1, 0, -.35])))):
+        V, T, cx, cu = banner(path, w, hem=hem, side=sd, amp=.012 if nm == 'loinF' else .010, nx=34, ny=54); k = np.clip((.92 - V[:, 1]) / .2, 0, 1); m.mesh(nm, V, T, '#6b1715', 'cloth', (np.full(len(V), m.bi[bn]), np.full(len(V), m.bi[bn + '2']), k), cloth, None, None, dict(cx=cx, cu=cu if nm == 'loinF' else cu * 0 + np.where(cu > .5, cu, 0)))
+    # greaves
+    s0, s1 = np.array(B['legL*'][1]), np.array(B['foot*'][1]); ds = unit(s1 - s0); fr = unit(np.array([.12, 0, 1.]) - ds * (np.array([.12, 0, 1.]) @ ds)); gv, gt = m.part('greaves', h=.012, bone='legL*', mirror=True, **iron), m.part('greaveRim', h=.0105, bone='legL*', mirror=True, **gold)
+    q = [(-.105, -.165), (0, -.20), (.105, -.165), (.115, .03), (.07, .125), (0, .205), (-.07, .125), (-.115, .03)]; c = Cut().keep('extrude', q, .13, at=s0 + ds * .235 + fr * .115, R=np.column_stack([np.cross(-ds, fr), -ds, fr])); rg = lambda p, r: p.capsule(s0 + ds * .04 + fr * .10, s0 + ds * .42 + fr * .058, .012 + r, k=.05); plate(gv, fB, .020, .019, c, None, rg); rim(gt, fB, .020, .019, c, None, rg, w=.014)
+    kc = s0 + np.array([0, .015, .075]); kp, kr = m.part('knees', h=.0115, bone='legL*', mirror=True, **iron), m.part('kneeRim', h=.0105, bone='legL*', mirror=True, **gold); q = [(-.07, -.075), (0, -.11), (.07, -.075), (.088, .015), (.05, .085), (0, .125), (-.05, .085), (-.088, .015)]; c = outline(q, at=kc + [0, 0, .06], z=(.1, .12, 1), half=.10)
+    for p, r, cutp in ((kp, 0, 0), (kr, .006, 1)):
+        with p.group(rnd=.003):
+            with p.group(shell=.02 + r * 2): p.ellipsoid(kc, np.array([.105, .125, .098]) + r); p.capsule(kc + [0, .1, .06], kc + [0, -.1, .06], .02 + r, k=.05)
+            c.put(p, .003 * cutp)
+            if cutp:
+                with p.group(op='sub'): c.put(p, -.013, first=True)
+    spikes(m, 'kneeHorn', [(kc + [.005, .0, .088], (.08, .55, 1), .125, .029, (0, .45, -.15))], HORN, 'legL*', tip='#7a5b45', mirror=True)
 
-    # wings: small, scarred, half folded
-    w = m.part('wingArm', h=.026, mat='scale', col=DK, k=.03, mirror=True); w.tube([(.15, 1.7, -.2, .055), (.3, 1.92, -.36, .042), (.52, 2.08, -.42, .034)], bone='wing*', n=10); w.tube([(.52, 2.08, -.42, .034), (.7, 1.8, -.51, .026), (.82, 1.43, -.56, .012)], bone='wingB*', n=10); w.tube([(.52, 2.08, -.42, .03), (.56, 1.7, -.53, .024), (.58, 1.32, -.6, .012)], bone='wingB*', n=10); w.tube([(.52, 2.08, -.42, .028), (.4, 1.68, -.51, .022), (.36, 1.36, -.55, .012)], bone='wingB*', n=10)
-    w.cone((.535, 2.12, -.41), .024, .002, .05, rot=(-20, 0, -12), bone='wing*', mat='horn', col=HORN)
-    wm = m.part('membrane', h=.034, mat='leather', col='#b23a1c', mirror=True, bone='wingB*', paint=lambda v: (v.col.__imul__((.45 + .75 * np.clip((v.y - 1.25) / .8, 0, 1))[:, None]), v.em.__iadd__(.12)))
-    wm.extrude([(.17, 1.68), (.3, 1.9), (.52, 2.07), (.64, 1.93), (.72, 1.78), (.82, 1.43), (.74, 1.52), (.69, 1.42), (.64, 1.47), (.58, 1.31), (.52, 1.46), (.46, 1.4), (.43, 1.5), (.36, 1.36), (.3, 1.52)], .009, at=(0, 0, -.5), rnd=.003)
-    # back spines
-    bsn = m.part('spines', h=.019, mat='horn', col=HORN); [bsn.tube([(0, y, z, r), (0, y + .05, z - .06, r * .7), (0, y + .075, z - .13, .003)], bone=bn, n=6) for y, z, r, bn in ((1.68, -.2, .04, 'chest'), (1.5, -.22, .042, 'chest'), (1.32, -.17, .038, 'spine'), (.98, -.3, .036, 'tail1'), (.82, -.6, .032, 'tail2'), (.6, -.88, .026, 'tail3'), (.48, -1.16, .02, 'tail4'))]
-    td = m.part('spade', h=.02, mat='horn', col='#5a2418', bone='tail5', rigid=True, paint=lambda v: v.em.__iadd__(np.clip((-v.z - 1.6) * 5, 0, 1) * 1.3)); td.extrude([(0, .1), (.05, .02), (.15, -.1), (.07, -.1), (0, -.3), (-.07, -.1), (-.15, -.1), (-.05, .02)], .03, at=(0, .42, -1.46), rot=(90, 0, 0), bevel=.45)
+    # ---- tail
+    Q = spline([(0, 1.15, -.06, .115), (0, 1.09, -.22, .118), (0, .98, -.44, .10), (0, .72, -.76, .078), (0, .50, -1.06, .056), (0, .42, -1.38, .036), (0, .46, -1.62, .02)], 64); V, T, u, A = sweep(Q[:, :3], Q[:, 3], Q[:, 3] * 1.06, (0, 1, 0), 26, lambda a, u: 1 + .10 * np.maximum(np.sin(a), 0) ** 8); zs = np.array([-.12, -.44, -.76, -1.06, -1.38]); k = np.clip(np.searchsorted(-zs, -V[:, 2]) - 1, 0, 4); nx_ = np.minimum(k + 1, 4); w = np.where(k < 4, np.clip((zs[k] - V[:, 2]) / (zs[k] - zs[nx_] + 1e-9), 0, 1), 0); w = np.clip((w - .5) * 1.6 + .3, 0, .95); ti = np.array([m.bi[f'tail{i}'] for i in range(1, 6)])
+    def hideT(v): under = sm(-v.nrm[:, 1], .2, .9); v.col[:] = mix(v.col, lin(ASH), sm(v.tu, .25, .8) * .9); v.col[:] = mix(v.col, lin(EMB) * .7, under * .7); seams(v, .10, .0055, sm(v.tu, .1, .5) * .9, 3.)
+    m.mesh('tail', V, T, SK, 'scale', (ti[k], ti[nx_], w), hideT, cull=.02, extra=dict(tu=u)); td = unit(np.gradient(Q[:, :3], axis=0)); up_ = np.cross(np.tile([1., 0, 0], (65, 1)), td); up_ *= np.sign(up_[:, 1:2])
+    for i in range(5): spikes(m, 'tailSpikes', [(Q[j, :3] + up_[j] * Q[j, 3] * 1.05, up_[j] + td[j] * .85, .125 * (1 - j / 90), .028 * (1 - j / 110), td[j] * .3) for j in range(4 + i * 12, 4 + i * 12 + 12, 4) if j < 62], HORN, f'tail{i + 1}', tip='#5a3426')
+    e = Q[-1, :3]; spikes(m, 'tailClub', [(Q[60 - 5 * k, :3], (sg * .95, .42, -.62), .30 - .03 * k, .030, (0, .22, -.25)) for k in (0, 1) for sg in (1, -1)] + [(Q[62, :3], (0, .25, -1), .22, .024, (0, .3, 0))], HORN, 'tail5', tip='#e0601e', glow=.9, n=9)
 
-    # twin axes: molten-edged bearded blades, haft along +Z (forward) out of the fist
-    hf = m.part('haft', h=.022, hidden=True, mat='wood', col='#3b2417', bone='axe*', mirror=True, rigid=True); hf.tube([(.82, 1.02, -.34, .024), (.82, 1.03, .1, .026), (.82, 1.02, .74, .027)], n=14); hf.tube([(.82, 1.02, -.12, .031), (.82, 1.03, .2, .031)], n=6, mat='leather', col='#5a3020')
-    # bearded crescents, the edge still white from the forge; a spike on the back
-    AR = np.column_stack([(0, 0, 1.), (0, -1., 0), (1., 0, 0)]); cres = arc(-.02, .10, .305, 152, 28, 14, .29)
-    forged(m, 'axeBlade', [(.095, .02), (.135, .10), (.225, .165), cres[-1]] + cres[::-1][1:] + [(-.235, .135), (-.115, .085), (-.095, .02)], set(range(3, 3 + 14)), .026, .062, (.82, 1.02, .62), AR, 'axe*', col='#5d5a69', glow=('#ff9a3c', 2.6), mirror=True, thin=lambda x, y: 1.25 - y * 1.6)
-    forged(m, 'axeSpike', [(-.055, -.01), (-.02, -.12), (.005, -.235), (.035, -.115), (.055, -.01)], {0, 1, 2, 3}, .021, .024, (.82, 1.02, .62), AR, 'axe*', col='#5d5a69', mirror=True)
-    ag = m.part('axeGold', h=.0175, hidden=True, mat='gold', col=BRZ, bone='axe*', mirror=True, rigid=True); ag.box((.82, 1.02, .62), (.042, .05, .1), rnd=.012); ag.sphere((.82, 1.02, -.36), .04); ag.cone((.82, 1.02, .8), .032, .006, .06, rot=(90, 0, 0)); [ag.torus((.82, 1.025, z), .031, .009, rot=(90, 0, 0)) for z in (.22, .46)]
+    # ---- wings: scarred, half spread, wide enough to frame her
+    S, E, W = (np.array(q) for q in ((.12, 1.78, -.13), (.40, 2.12, -.40), (.70, 2.47, -.44))); F = [np.array(q) for q in ((1.30, 2.02, -.58), (1.13, 1.52, -.68), (.80, 1.25, -.68))]; low = np.array((.13, 1.32, -.20)); f4 = np.array((.44, 1.24, -.60))
+    def bone_(p0, p1, r0, r1, nm, bow=(0, 0, 0), n=16, k=10): mid = (np.asarray(p0) + p1) / 2 + bow; Q = spline([(*p0, r0), (*mid, (r0 + r1) / 2 * .92), (*p1, r1)], n); V, T, u, A = sweep(Q[:, :3], Q[:, 3], Q[:, 3], (0, 0, 1), k); mir(nm, V, T, DK, 'scale', lambda v: v.col.__imul__((.75 + .5 * sm(v.wu, .0, 1.))[:, None]), dict(wu=u)); return Q[:, :3]
+    DK = '#33191a'
+    def mir(nm, V, T, col, mat, paint, ex, w=None, em=None):
+        for sg, s in ((1, '.L'), (-1, '.R')): bn = ('wingB' + s, 'wingB' + s, 0) if w is None else (np.full(len(V), m.bi[w[0] + s]), np.full(len(V), m.bi[w[1] + s]), w[2]); m.mesh(nm + s, V * [sg, 1, 1], T if sg > 0 else T[:, [0, 2, 1]], col, mat, bn, paint, em, None, ex)
+    def arm_(nm, pts, bones, n=22):
+        Q = spline(pts, n); V, T, u, A = sweep(Q[:, :3], Q[:, 3], Q[:, 3] * 1.15, (0, 0, 1), 12); mir(nm, V, T, DK, 'scale', lambda v: seams(v, .07, .004, np.ones(len(v.x)) * .5, 2.2), {}, (bones[0], bones[1], np.clip(u * 1.3 - .3, 0, 1) * .5))
+    arm_('wingArm', [(*(S + [-.04, -.05, .05]), .050), (*S, .056), (*((S + E) / 2 + [.02, .02, -.03]), .050), (*E, .040)], ('wing', 'wingE')); arm_('wingFore', [(*E, .042), (*((E + W) / 2 + [-.03, .03, -.02]), .036), (*W, .034)], ('wingE', 'wingB'))
+    fg = [bone_(W, F[0], .028, .007, 'f1', (.13, .10, .0)), bone_(W, F[1], .025, .006, 'f2', (.10, .10, -.02)), bone_(W, F[2], .024, .006, 'f3', (.04, .08, -.05))]; el4 = spline([(*E, .026), (*((E + f4) / 2 + [.03, .04, -.05]), .017), (*f4, .006)], 16); V, T, u, A = sweep(el4[:, :3], el4[:, 3], None, (0, 0, 1), 9); mir('f4', V, T, DK, 'scale', None, {}, ('wingE', 'wingE', u * 0))
+    spikes(m, 'wingClaw', [(W + [.0, .01, .0], (-.25, 1, .25), .17, .030, (.35, -.1, .1))], HORN, 'wingB*', tip='#7a5b45', mirror=True); spikes(m, 'wingSpur', [(E + [-.01, .02, 0], (-.35, .8, -.2), .10, .022, (0, 0, 0))], HORN, 'wingE*', tip='#7a5b45', mirror=True)
+    def skin_(v):
+        e = v.wu; vein = np.exp(-((np.abs(((v.wv * 5 + .35 * np.sin(e * 5)) % 1) - .5)) / .055) ** 2) * sm(e, .12, .4); v.col[:] = mix(lin('#3a0f10')[None] * np.ones((len(e), 1)), lin('#b5381a'), sm(e, .1, 1.) * (.55 + .45 * np.sin(np.pi * v.wv))); v.col[:] = mix(v.col, lin('#2a0c0d'), vein * .7); v.em[:] = sm(e, .35, 1.) * .22 * (1 - vein); rimE = sm(e, v.wm - .10, v.wm - .02); v.col[:] = mix(v.col, lin('#1a0809'), rimE * .8); v.em[:] *= 1 - rimE; v.ao[:] = np.maximum(v.ao, .55)
+    for nm, a, b, w, edge, torn, bones in (('m1', fg[0], fg[1], .055, .20, ((.62, .06, .16),), ('wingB', 'wingB', None)), ('m2', fg[1], fg[2], .05, .20, ((.35, .05, .13), (.8, .04, .08)), ('wingB', 'wingB', None)), ('m3', fg[2], None, .05, .20, ((.55, .06, .14),), ('wingB', 'wingE', 'v')), ('m4', el4[:, :3], None, .045, .18, ((.4, .05, .10),), ('wingE', 'wing', 'v'))):
+        if nm == 'm3': b = np.vstack([spline([W, (W + E) / 2 + [-.03, .03, -.02], E], 5)[:-1], el4[:, :3]])
+        if nm == 'm4': b = np.vstack([spline([E, (S + E) / 2 + [.02, .02, -.03], S], 5)[:-1], spline([S, (S + low) / 2 + [.01, 0, -.04], low], 8)])
+        a_, b_2 = (np.array([np.interp(np.linspace(0, 1, 9), np.linspace(0, 1, len(q)), q[:, i]) for i in range(3)]).T for q in (np.asarray(a), np.asarray(b))); V, T, uu, vv = sail(a_, b_2, w, edge, 18, 16, .0035, torn, n=(.15, .1, -1)); wm = np.zeros(len(V)); [wm.__setitem__(vv == x, uu[vv == x].max()) for x in np.unique(vv)]; mir(nm, V, T, '#7a2314', 'skin', skin_, dict(wu=uu, wv=vv, wm=wm), (bones[0], bones[1], vv if bones[2] else uu * 0))
+
+    # ---- the axes: bearded crescents, the edge still white from the forge
+    AR, at = np.column_stack([(0, 0, 1.), (0, -1., 0), (1., 0, 0)]), (.79, 1.085, .70)
+    Q = np.array([(.79, 1.085, z) for z in np.linspace(-.40, .90, 90)]); z = Q[:, 2]; r = np.where(z < .34, .0265 + .0022 * np.abs(((z * 26) % 1) - .5) * 2, .0255) + .004 * (z > .5); V, T, u, A = sweep(Q, r, r * 1.12, (0, 1, 0), 12); grip = V[:, 2] < .34
+    for sg, s in ((1, '.L'), (-1, '.R')): m.mesh('haft' + s, V * [sg, 1, 1], T if sg > 0 else T[:, [0, 2, 1]], np.where(grip[:, None], lin(LEA) * 1.1, lin('#241a18')), np.where(grip, MAT_ID['leather'], MAT_ID['wood']), 'axe' + s, None, None, None)
+    cres = [(-.315, .235), (-.268, .298), (-.19, .345), (-.09, .372), (.02, .376), (.125, .352), (.215, .302), (.30, .215)]; ol = [(.10, .028), (.125, .105), (.195, .165)] + cres[::-1] + [(-.205, .205), (-.135, .165), (-.10, .10), (-.092, .028)]
+    forged(m, 'axeBlade', ol, set(range(3, 10)), .023, .058, at, AR, 'axe*', col='#35333d', mat='iron', glow=('#ffb058', 2.4), mirror=True, thin=lambda x, y: 1.3 - y * 1.7)
+    forged(m, 'axeInlay', [(.075, .03), (.09, .115), (.14, .185), (.165, .235), (.06, .285), (-.06, .282), (-.165, .235), (-.12, .175), (-.068, .10), (-.06, .03)], set(), .0265, .01, at, AR, 'axe*', col='#5b4128', mat='gold', mirror=True, thin=lambda x, y: 1.25 - y * 1.5)
+    forged(m, 'axeSpike', [(-.065, -.028), (-.07, -.10), (-.045, -.185), (.045, -.285), (.03, -.18), (.055, -.10), (.065, -.028)], {1, 2, 3, 4}, .021, .022, at, AR, 'axe*', col='#35333d', edge='#c9c2c6', mat='iron', mirror=True)
+    cr_ = [[(.02, .06), (.045, .12), (.02, .165), (.055, .215), (.035, .262)], [(-.02, .06), (-.03, .13), (-.075, .165), (-.08, .225), (-.125, .25)], [(.045, .12), (.085, .16), (.105, .215)], [(.0, .07), (-.005, .14), (-.03, .20), (-.02, .26)]]; VV, TT, o_ = [], [], 0
+    for c in cr_:
+        for sz in (1, -1): Q = np.array([(x, y, sz * (.0275 * (1.25 - y * 1.5))) for x, y in c]); V, T, *_ = sweep(spline(Q, 10), np.interp(np.linspace(0, 1, 11), [0, .5, 1], [.0075, .0055, .001]), .004, (0, 0, 1), 6); VV.append(V @ AR.T + at); TT.append((T if np.linalg.det(AR) > 0 else T[:, [0, 2, 1]]) + o_); o_ += len(V)
+    V, T = np.vstack(VV), np.vstack(TT); [m.mesh('axeCracks' + s, V * [sg, 1, 1], T if sg > 0 else T[:, [0, 2, 1]], '#ff7a22', 'glow', 'axe' + s, cull=None) for sg, s in ((1, '.L'), (-1, '.R'))]
+    ag = m.part('axeGold', h=.010, hidden=True, bone='axe*', mirror=True, **gold); ag.box((.79, 1.085, .70), (.038, .047, .098), rnd=.010); [ag.torus((.79, 1.085, z), .034, .0085, rot=(90, 0, 0), ry=1.4) for z in (.36, .585, .815)]; ag.cone((.79, 1.085, .845), .031, .004, .075, rot=(90, 0, 0)); ag.sphere((.79, 1.085, -.41), .036); ag.cone((.79, 1.085, -.475), .004, .024, .045, rot=(90, 0, 0))
+    spikes(m, 'axeClaws', [((.79 + sx * .036, 1.085 - .035, .70 + dz), (sx * .25, -1, dz * 3), .085, .013, (-sx * .5, 0, 0)) for sx in (1, -1) for dz in (-.06, 0, .06)], GOLD, 'axe*', mat='gold', mirror=True, n=6)
     return m
+
+def skull(m, at, R, s, bone):
+    """the head of a dead wyrm: local z along the snout, y up"""
+    w = lambda *q: tuple(np.asarray(q) @ R.T * s + at); p = m.part('skull', h=.0095, mat='bone', col='#9c8a70', bone=bone, rigid=True, k=.025, paint=lambda v: v.col.__imul__((.62 + .5 * np.clip(v.ao, 0, 1))[:, None])); e = lambda c, r, **o: p.ellipsoid(w(*c), tuple(np.array(r) * s), R=R, **o); c = lambda a, b, r1, r2, **o: p.capsule(w(*a), w(*b), r1 * s, r2 * s, side=R[:, 0], **o)
+    e((0, 0, -.03), (.082, .066, .10)); c((0, -.01, .03), (0, -.034, .205), .060, .036, fx=1.05, fz=.78); c((0, .036, .02), (0, .0, .20), .018, .013, k=.02)
+    for g in (1, -1): c((g * .030, .042, .085), (g * .092, .056, -.035), .019, .024, k=.018); c((g * .060, -.032, .06), (g * .088, -.028, -.07), .020, .026, k=.02); e((g * .024, -.020, .222), (.020, .017, .02), k=.012)
+    for g in (1, -1): e((g * .061, .012, .042), (.026, .024, .036), op='sub', k=.008); e((g * .022, -.010, .238), (.008, .010, .012), op='sub', k=.004); e((g * .07, .008, -.075), (.03, .03, .03), op='sub', k=.01)
+    e((0, -.105, .06), (.045, .05, .22), op='sub', k=.01); m.mesh('skullEyes', *_ball([w(g * .052, .012, .040) for g in (1, -1)], .015 * s), '#ff6a1c', 'glow', bone, cull=None)
+    T = [(g * (.050 - .026 * i / 5), -.052 - .004 * i, .045 + .034 * i, .030 + .012 * (i in (4, 5)) + .004 * (i % 2)) for i in range(6) for g in (1, -1)]; spikes(m, 'skullTeeth', [(w(x, y, z), R @ np.array([x * 1.2, -1, .12]), L * s, .0095 * s, R @ np.array([0, 0, -.25])) for x, y, z, L in T], '#d9c9a6', bone, mat='bone', k=6, n=5)
+    for g in (1, -1): horn(m, 'skullHorn', [(*w(g * .052, .035, -.06), .030 * s), (*w(g * .10, .085, -.13), .027 * s), (*w(g * .15, .15, -.235), .018 * s), (*w(g * .155, .235, -.31), .002)], '#4a3b30', '#8a755c', bone, rings=8, n=34, k=10, keel=0)
+    return p
+def _ball(cs, r, k=14):
+    V, T, o = [], [], 0
+    for c in cs:
+        q = [(np.sin(a) * np.cos(b), np.cos(a), np.sin(a) * np.sin(b)) for a in np.linspace(0, np.pi, 9) for b in np.arange(k) / k * 2 * np.pi]; V.append(np.array(q) * r + c); T += [t for i in range(8) for j in range(k) for t in ((o + i * k + j, o + i * k + (j + 1) % k, o + (i + 1) * k + j), (o + i * k + (j + 1) % k, o + (i + 1) * k + (j + 1) % k, o + (i + 1) * k + j))]; o += len(q)
+    return np.vstack(V), np.array(T)
+def maw(m, at, s):
+    """the buckle: a dragon's face in gold, seen from the front"""
+    p = m.part('buckle', h=.0075, mat='gold', col='#b57f38', bone='hips', rigid=True, k=.014); w = lambda x, y, z: tuple(at + np.array([x, y, z]) * s)
+    p.ellipsoid(w(0, .012, -.004), (.066 * s, .056 * s, .030 * s)); p.capsule(w(0, .0, .018), w(0, -.045, .040), .030 * s, .022 * s)
+    for g in (1, -1): p.capsule(w(g * .012, .022, .030), w(g * .068, .052, .006), .011 * s, .013 * s, k=.008); p.capsule(w(g * .045, -.012, .012), w(g * .060, -.052, .004), .014 * s, .007 * s); p.ellipsoid(w(g * .031, .012, .034), (.014 * s, .008 * s, .012 * s), op='sub', k=.003); p.ellipsoid(w(g * .011, -.045, .062), (.005 * s, .006 * s, .008 * s), op='sub', k=.002)
+    spikes(m, 'buckleHorns', [(w(g * .050, .045, .0), (g * .9, .75, -.1), .105 * s, .015 * s, (g * -.1, .55, 0)) for g in (1, -1)] + [(w(g * .072, .01, -.004), (g, .15, -.2), .06 * s, .010 * s, (0, .3, 0)) for g in (1, -1)], '#b57f38', 'hips', mat='gold', n=7); m.mesh('buckleEyes', *_ball([w(g * .031, .011, .026) for g in (1, -1)], .009 * s), '#ff7a22', 'glow', 'hips', cull=None)

@@ -13,7 +13,7 @@
 // ---------------------------------------------------------------------------
 
 import type {
-  AbilityDef, Buff, GameEvent, GameState, HeroDerived, HeroState, ItemState, PlayerState, Projectile,
+  AbilityDef, Attr, Buff, GameEvent, GameState, HeroDerived, HeroState, ItemState, PlayerState, Projectile,
   SummonState, TeamId, TeamState, Telegraph, TowerKind, TowerState, UnitState, Vec, Zone, ZoneKind, AbilityTheme,
 } from './types';
 import {
@@ -159,6 +159,7 @@ export interface NewGameOpts {
   humanPlayer: number; // global player index, or -1 for all-AI spectate
   difficulty: Difficulty | [Difficulty, Difficulty];
   seed?: number;
+  /** a long war: late Twilight, strong keeps */ long?: boolean;
 }
 
 export function randomLoadout(heroId: string, rng: () => number): string[] {
@@ -226,7 +227,7 @@ function newPlayer(id: number, team: TeamId, slot: number, heroId: string, loado
 
 export function newGame(opts: NewGameOpts): GameState {
   const rng = mulberry32(opts.seed ?? ((Math.random() * 2 ** 31) | 0)), n = opts.teamSize;
-  const castleHp = round(C.CASTLE_HP * (1 + C.CASTLE_HP_PER_ALLY * (n - 1)));
+  const castleHp = round(C.CASTLE_HP * (1 + C.CASTLE_HP_PER_ALLY * (n - 1)) * (opts.long ? C.LONG_KEEP : 1));
   const team = (tid: TeamId): TeamState => ({
     id: tid, name: tid === 0 ? 'Dawnhold' : 'Duskreach', castleHp, castleMaxHp: castleHp, castleShotAt: 0, volleyAt: 0, maxKeep: 1,
     underdog: false, lastStand: false, forgeMastery: 0, forgeComplete: false, players: [],
@@ -242,7 +243,7 @@ export function newGame(opts: NewGameOpts): GameState {
     drumAt: C.DRUM_FIRST, drumNum: 0, levyAt: C.DRUM_FIRST + C.DRUM_PERIOD / 2, nextGrubAt: C.GRUB_FIRST, towerVersion: [0, 0], nextWildAt: [22, 24], nextRuneAt: C.RUNE_PERIOD,
     clashPhase: 'none', clashUntil: 0, nextClashAt: C.CLASH_FIRST, clashScore: [0, 0], clashNum: 0,
     bossPhase: 'none', bossUntil: 0, nextBossAt: C.BOSS_FIRST, bossNum: 0, bossLane: -1, bossId: -1,
-    twilightLevel: 0, nextTwilightAt: C.TWILIGHT_AT,
+    twilightLevel: 0, nextTwilightAt: opts.long ? C.LONG_TWILIGHT : C.TWILIGHT_AT,
     events: [], nextId: 1, tick: 0, rng, discovered: [[], []],
   };
 }
@@ -1054,6 +1055,24 @@ export function trySellItem(g: GameState, pl: PlayerState, slot: number): boolea
   computeDerived(pl.hero);
   return true;
 }
+
+/** The shelf of tomes: open once all six places in the bag hold masterworks, and from the first tome on it stays open. */
+export const tomesRead = (h: HeroState) => (h.tomes ? h.tomes.str + h.tomes.agi + h.tomes.int : 0);
+export const shelfOpen = (h: HeroState) => tomesRead(h) > 0 || h.items.every(it => it !== null && ITEM_BY_ID[it.defId].rank === 3);
+export const tomeCost = (pl: PlayerState) => C.TOME_COST + C.TOME_STEP * tomesRead(pl.hero);
+export function tryTome(g: GameState, pl: PlayerState, attr: Attr, priceMult = 1): boolean {
+  const h = pl.hero, cost = tomeCost(pl) * priceMult;
+  if (g.over || !(attr in ATTRS)) return false;
+  if (!shelfOpen(h)) return deny(g, pl, 'The shelf opens when your bag holds six masterworks');
+  if (pl.gold < cost) return deny(g, pl, 'Not enough gold');
+  pl.gold -= cost;
+  (h.tomes ??= { str: 0, agi: 0, int: 0 })[attr]++;
+  h.bonus[attr] += C.TOME_GAIN;
+  computeDerived(h);
+  emit(g, { t: 'tome', team: pl.team, player: pl.id, attr, gain: C.TOME_GAIN, count: tomesRead(h) });
+  return true;
+}
+const ATTRS: Record<Attr, true> = { str: true, agi: true, int: true };
 
 /** Recompute a team's Forge-Mastery when its set of recipes grows. */
 function checkForgeMastery(g: GameState, team: TeamId) {

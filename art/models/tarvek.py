@@ -49,7 +49,7 @@ def make():
         'bp': ('chest', (0, 1.78, .9)), 'crankB': ('chest', (.4, 1.1, .92)), 'crankH': ('crankB', (.32, 1.1, .92)), 'frost': ('root', (0, 0, .9)), 'bucket': ('chest', (-.35, 1.05, .92)), 'ladle': ('bucket', (-.35, 1.07, .92)), 'wire*': ('hand*', (.63, .728, .06)), 'match': ('hand.R', (-.63, .728, .06)),
     }
     B = {n: (par, q if n in STAY else tuple(np.round(place(n, q), 5))) for n, (par, q) in B.items()}
-    m = Model('tarvek', B, 2.1, bounds=((-1.15, -.1, -1.0), (1.2, 2.8, 1.1)), info={'springs': [
+    m = Model('tarvek', B, 2.1, fine=1.8, bounds=((-1.15, -.1, -1.0), (1.2, 2.8, 1.1)), info={'springs': [
         {'bones': ['hook1', 'hook2'], 'stiff': .05, 'grav': 8, 'wind': .4}, {'bones': ['lant1', 'lant2'], 'stiff': .06, 'grav': 8, 'wind': .4}, {'bones': ['coatB', 'coatB2'], 'stiff': .16, 'grav': 6}],
         'tip': {'tool': [-.63, .4, .78]}, 'mouth': [0, 1.42, .3, 'head'], 'cast': [-.63, .62, .8, 'tool']})
 

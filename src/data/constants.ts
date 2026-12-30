@@ -125,6 +125,8 @@ export const C = {
 
   // Twilight: a forced endgame that escalates each minute
   TWILIGHT_AT: 14 * 60,
+  LONG_TWILIGHT: 28 * 60, // a long war: the Twilight waits twice as long...
+  LONG_KEEP: 2, // ...and both keeps are this much stronger, so that a full bag and a shelf of tomes come into their own
   TWILIGHT_PERIOD: 60,
   TWILIGHT_INCOME: 1.12,
   TWILIGHT_INCOME_CAP: 6,
@@ -228,6 +230,11 @@ export const C = {
   RUNE_LIFE: 16,
   RUNE_BOUNTY: 50, // gold for a bounty relic (+ RUNE_BOUNTY_PER_MIN)
   RUNE_BOUNTY_PER_MIN: 7,
+
+  // the shelf of tomes: what gold is for once every place in the bag holds a masterwork. No limit; every tome read makes the next one dearer
+  TOME_GAIN: 6, // points of the attribute
+  TOME_COST: 400,
+  TOME_STEP: 40,
 
   // Forge-Mastery: a team bonus for every distinct T2/T3 recipe
   FORGE_INCOME_PER: 0.01,

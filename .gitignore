@@ -9,6 +9,8 @@ Thumbs.db
 __pycache__/
 *.so
 *.raw
+*.cut
+*.pose
 tools/viewer.*.html
 tools/viewer.*.js
 tools/lab.*

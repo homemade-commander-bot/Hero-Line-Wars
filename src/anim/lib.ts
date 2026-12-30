@@ -30,7 +30,7 @@ export const cos = (t: number, ph = 0) => Math.cos((t + ph) * Math.PI * 2);
 export const wob = (t: number, s = 0) => Math.sin(t * 1.7 + s * 5.1) * 0.5 + Math.sin(t * 2.9 + s * 2.3) * 0.3 + Math.sin(t * 5.3 + s * 9.7) * 0.2;
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
-export interface Gait { stride: number; lift: number; bounce: number; lean: number; sway: number; twist: number; arm: number; width?: number; crouch?: number; elbow?: number; duty?: number; head?: number; heavy?: number }
+export interface Gait { stride: number; lift: number; bounce: number; lean: number; sway: number; twist: number; arm: number; width?: number; crouch?: number; elbow?: number; duty?: number; head?: number; heavy?: number; /** share of the usual foot roll: less for those who walk on their toes */ roll?: number }
 /** Foot-planted walk/run built on leg IK. duty = fraction of the cycle a foot stays down (walk .6, run .36). heavy 0..1 adds a drop on each step. */
 export function gait(p: Pose, t: number, g: Gait) {
   const duty = g.duty ?? 0.4, half = g.stride * duty * 0.5;
@@ -38,7 +38,7 @@ export function gait(p: Pose, t: number, g: Gait) {
     const u = (t + ph) % 1; let z: number, y: number, pitch: number;
     if (u < duty) { const k = u / duty; z = half - 2 * half * k; y = 0; pitch = k > 0.72 ? (k - 0.72) / 0.28 * 32 : k < 0.12 ? -(0.12 - k) / 0.12 * 14 : 0; if (k > 0.72) y = (k - 0.72) / 0.28 * 0.05; }
     else { const k = (u - duty) / (1 - duty), e = k * k * (3 - 2 * k); z = -half + 2 * half * e; y = Math.sin(k * Math.PI) ** 0.8 * g.lift + (1 - k) * 0.05; pitch = lerp(44, -14, e); }
-    p.ik('foot.' + s, (g.width ?? 0) * sg, y, z); p.rot('foot.' + s, pitch, 0, 0);
+    p.ik('foot.' + s, (g.width ?? 0) * sg, y, z); p.rot('foot.' + s, pitch * (g.roll ?? 1), 0, 0);
   }
   const h = g.heavy ?? 0, b = cos(t * 2, 0.12), c1 = cos(t), s1 = sin(t);           // t=0: left foot strikes in front
   p.pos('hips', s1 * g.sway * 0.012, -(g.crouch ?? 0) - b * g.bounce - h * 0.03 * Math.max(0, cos(t * 2, -0.02)), 0);

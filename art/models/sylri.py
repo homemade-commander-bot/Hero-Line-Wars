@@ -237,7 +237,7 @@ def make():
         'hair1*': ('head', (.088, 1.72, .115)), 'hair2*': ('hair1*', (.108, 1.52, .16)), 'hair3*': ('hair2*', (.118, 1.3, .185)), 'ear*': ('head', (.09, 1.735, 0)),
         'lid*': ('head', (.036, 1.74, .1)), 'brow*': ('head', (.036, 1.757, .11)), 'mantle*': ('chest', (.13, 1.49, -.02)), 'tab1': ('hips', (0, 1.02, .125)), 'tab2': ('tab1', (0, .76, .155)),
     }
-    m = LoftModel('sylri', B, 1.95, bounds=((-1.0, -.05, -1.15), (1.0, 2.1, 1.35)), info={'springs': [
+    m = LoftModel('sylri', B, 1.95, fine=1.8, bounds=((-1.0, -.05, -1.15), (1.0, 2.1, 1.35)), info={'springs': [
         {'bones': ['capeC1', 'capeC2', 'capeC3', 'capeC4'], 'stiff': .26, 'damp': .72, 'grav': 12, 'wind': .9}, {'bones': ['capeS1.L', 'capeS2.L', 'capeS3.L', 'capeS4.L'], 'stiff': .26, 'damp': .72, 'grav': 12, 'wind': 1.1}, {'bones': ['capeS1.R', 'capeS2.R', 'capeS3.R', 'capeS4.R'], 'stiff': .26, 'damp': .72, 'grav': 12, 'wind': 1.1},
         {'bones': ['hair1.L', 'hair2.L', 'hair3.L'], 'stiff': .16, 'grav': 6, 'wind': .5}, {'bones': ['hair1.R', 'hair2.R', 'hair3.R'], 'stiff': .16, 'grav': 6, 'wind': .5}, {'bones': ['tab1', 'tab2'], 'stiff': .16, 'grav': 6, 'wind': .3}],
         'bust': {'y': 1.69, 'd': 1.38}, 'tip': {'bow': [*A(*TT)]}, 'cast': [*A(0, .058, .45), 'bow'], 'mouth': [0, 1.66, .13], 'frames': {'bow': [*r, *fw], 'arrowH': [*HR['d'], *HR['r']], 'hand.L': [*r, *d], 'hand.R': [*HR['r'], *HR['d']]}})

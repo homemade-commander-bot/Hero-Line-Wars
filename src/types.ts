@@ -158,6 +158,7 @@ export interface HeroState {
   mana: number;
   bonus: { str: number; agi: number; int: number; dmg: number; armor: number; hp?: number }; // from War Council training
   items: (ItemState | null)[];
+  tomes?: Record<Attr, number>; // tomes read, by attribute (their points are part of `bonus`)
   loadout: string[]; // 4 ability ids: slots 0,1,2 + ult
   cds: number[]; // ready-at times, len 4
   buffs: Buff[];
@@ -488,6 +489,7 @@ export type GameEvent =
   | { t: 'skillup'; team: TeamId; player: number; slot: number; rank: number; pos: Vec }
   | { t: 'forge'; team: TeamId; itemId: string; player?: number }
   | { t: 'buy'; team: TeamId; itemId: string }
+  | { t: 'tome'; team: TeamId; player: number; attr: Attr; gain: number; count: number }
   | { t: 'sell'; team: TeamId; player: number; itemId: string; refund: number }
   | { t: 'castleHit'; team: TeamId; amount: number }
   | { t: 'castleShot'; team: TeamId; from: Vec; to: Vec }

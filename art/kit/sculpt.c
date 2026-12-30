@@ -21,7 +21,7 @@ typedef struct {
   float lo[3], hi[3]; // unused for now
 } Node;
 
-enum { SPHERE, ELLIPSOID, BOX, CAPSULE, CYL, CONE, TORUS, EXTRUDE, REVOLVE, TUBE, PLANE, SKIRT, GBEGIN, GEND, WEDGE };
+enum { SPHERE, ELLIPSOID, BOX, CAPSULE, CYL, CONE, TORUS, EXTRUDE, REVOLVE, TUBE, PLANE, SKIRT, GBEGIN, GEND, WEDGE, VOL };
 
 static inline float clampf(float v, float a, float b) { return v < a ? a : (v > b ? b : v); }
 static inline float mixf(float a, float b, float t) { return a + (b - a) * t; }
@@ -201,6 +201,15 @@ static float primDist(const Node *n, const float *pool, float x, float y, float 
     case WEDGE: { // angular wedge around Y (keep |angle - p0| < p1), angle measured from +Z toward +X
       float a = atan2f(x, z) - p[0]; while (a > 3.14159265f) a -= 6.2831853f; while (a < -3.14159265f) a += 6.2831853f;
       d = (fabsf(a) - p[1]) * len2(x, z) * 0.8f; break;
+    }
+    case VOL: { // distances on a grid (a body, see body.py), smooth between the points. p: nx ny nz x0 y0 z0 cell offset; one half is stored, the other is its mirror image, unless p[8] says the grid is whole
+      int nx = (int)p[0], ny = (int)p[1], nz = (int)p[2]; float c = p[6], gx = ((p[8] > 0 ? x : fabsf(x)) - p[3]) / c, gy = (y - p[4]) / c, gz = (z - p[5]) / c;
+      float qx = clampf(gx, 1, nx - 2.001f), qy = clampf(gy, 1, ny - 2.001f), qz = clampf(gz, 1, nz - 2.001f), out = len3(gx - qx, gy - qy, gz - qz) * c;
+      int ix = (int)(qx + .5f), iy = (int)(qy + .5f), iz = (int)(qz + .5f); float fx = qx - ix, fy = qy - iy, fz = qz - iz;
+      float wx[3] = { .5f * (.5f - fx) * (.5f - fx), .75f - fx * fx, .5f * (.5f + fx) * (.5f + fx) }, wy[3] = { .5f * (.5f - fy) * (.5f - fy), .75f - fy * fy, .5f * (.5f + fy) * (.5f + fy) }, wz[3] = { .5f * (.5f - fz) * (.5f - fz), .75f - fz * fz, .5f * (.5f + fz) * (.5f + fz) };
+      const float *g = pool + n->poly; float v = 0;
+      for (int k = 0; k < 3; k++) for (int j = 0; j < 3; j++) { const float *r = g + ((iz + k - 1) * (long)ny + iy + j - 1) * nx + ix - 1; v += wz[k] * wy[j] * (wx[0] * r[0] + wx[1] * r[1] + wx[2] * r[2]); }
+      d = (out > 0 ? fmaxf(v, 0) + out : v) - p[7]; break;
     }
     default: d = 1e9f;
   }

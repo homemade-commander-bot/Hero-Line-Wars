@@ -30,7 +30,7 @@ def make():
         'bead': ('hand.L', (.578, .93, .088)), 'drop': ('root', (0, .2, .03)), 'sprout': ('root', (0, .24, 0)), 'bloom': ('sprout', (0, .348, 0)),
     }
     for th, (b1, b2) in CH.items(): B[b1] = ('hips', tuple(A(th, .15, .99))); B[b2] = (b1, tuple(A(th, .37, .54)))
-    m = Model('morrigan', B, 2.55, bounds=((-1.3, -.1, -1.3), (1.3, 2.8, 1.3)), info={'springs': [
+    m = Model('morrigan', B, 2.55, fine=1.8, bounds=((-1.3, -.1, -1.3), (1.3, 2.8, 1.3)), info={'springs': [
         {'bones': ['hb1', 'hb2', 'hb3'], 'stiff': .12, 'grav': 6, 'wind': .3}, {'bones': ['hs1.L', 'hs2.L'], 'stiff': .14, 'grav': 6}, {'bones': ['hs1.R', 'hs2.R'], 'stiff': .14, 'grav': 6},
         *[{'bones': list(c), 'stiff': .24, 'grav': 1, 'wind': .25} for c in CH.values()]],
         'tip': {'staff': [-.595, 1.8, .38], 'hand.L': [.69, .6, .17]}, 'mouth': [0, 1.77, .19], 'cast': [-.595, 1.81, .46, 'phead']})

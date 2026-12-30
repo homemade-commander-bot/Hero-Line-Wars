@@ -19,7 +19,7 @@ class Node(ctypes.Structure):
 class PartRef(ctypes.Structure):
     _fields_ = [('first', I), ('count', I), ('lo', F * 3), ('hi', F * 3), ('noAO', I)]
 assert _lib.nodeSize() == ctypes.sizeof(Node) and _lib.partSize() == ctypes.sizeof(PartRef)
-T = dict(sphere=0, ellipsoid=1, box=2, capsule=3, cyl=4, cone=5, torus=6, extrude=7, revolve=8, tube=9, plane=10, skirt=11, gbegin=12, gend=13, wedge=14)
+T = dict(sphere=0, ellipsoid=1, box=2, capsule=3, cyl=4, cone=5, torus=6, extrude=7, revolve=8, tube=9, plane=10, skirt=11, gbegin=12, gend=13, wedge=14, vol=15)
 OPS = dict(add=0, sadd=1, sub=2, ssub=3, clip=4, sclip=5)
 DISP = dict(lump=1, ridge=2, plates=3, dents=4, strands=5, rings=6, chisel=7)
 
@@ -117,6 +117,10 @@ class Part:
         keep everything above y=1 -> plane((0,-1,0), (0,1,0), op='clip')"""
         v = np.asarray(normal, float); v /= np.linalg.norm(v); at = (0, at, 0) if np.isscalar(at) else at; return s._add('plane', [*v, float(v @ np.asarray(at, float))], **o)
     def wedge(s, at, centre, half, **o): return s._add('wedge', [np.radians(centre), np.radians(half)], at, **o)
+    def vol(s, field, off=0., **o):
+        """a body (Body.field) as a shape, grown by `off`. shell=t makes a plate of it whose outer face lies `off` above the flesh"""
+        if 'at_pool' not in field: field['at_pool'] = len(s.m.pool); s.m.pool.extend(field['data'].ravel().tolist())
+        n = s._add('vol', [*field['n'], *field['lo'], field['cell'], off, field.get('whole', 0)], **o); n.poly, n.npoly = field['at_pool'], 0; return n
     def group(s, op='add', k=0, rnd=0, shell=0): return _Group(s, op, k, rnd, shell)
     # ---- helpers
     def ring(s, at, R, count, fn, start=0, ez=1, arc=360):
@@ -154,8 +158,9 @@ class _Group:
     def __exit__(g, *e): op, k, rnd, shell = g.a; g.p._add('gend', [], op='add', k=0, bone=None, rnd=rnd, shell=shell, disp=None)
 
 class Model:
-    def __init__(s, name, bones, height, bounds=None, ao=0.42, info=None):
-        s.name, s.height, s.info, s.ao = name, height, info or {}, ao
+    def __init__(s, name, bones, height, bounds=None, ao=0.42, info=None, fine=1., twist=None):
+        """fine = how much closer the points lie than every part's h says. twist = arms with a bone more above and below the elbow, so that a turned hand turns the forearm with it (champions)"""
+        s.name, s.height, s.info, s.ao, s.fine, s.twist = name, height, info or {}, ao, fine, fine > 1 if twist is None else twist
         s.bn, s.bi, s.pool, s.parts, s.meshes = [], {}, [], [], []
         s.bounds = bounds or ((-1.7, -0.3, -1.6), (1.7, height + 0.9, 1.6))
         for k, (par, pos) in bones.items():
@@ -194,11 +199,23 @@ class Model:
                 t = ((q - a) @ d) / (d @ d); r = np.linalg.norm(q - a - np.clip(t, 0, 1)[:, None] * d, axis=1)
                 for f in (.12, .5, .86): w = np.abs(t - f) < .3; R = min(float(np.percentile(r[w], 62)), .088 * s.height) if w.sum() > 12 else 0; out += [[l + sd, *[round(float(x), 3) for x in (*(a + d * f), R, R, R)]]] if R > .02 else []
         return out
+    def arms(s, v, A, rep):
+        """two bones more in every arm. twU follows the upper arm but never rolls (what is near the shoulder hangs on it), twL rolls with the hand (what is near the wrist does): a turned hand no longer wrings the wrist"""
+        at = {n: np.array(q) for n, _, q in s.bn}; ss = lambda x, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((x - a) / (b - a), 0, 1)); b0, b1, w = A[:, 9], A[:, 10], A[:, 11]
+        for sd in ('.L', '.R'):
+            if any(n + sd not in s.bi for n in ('armU', 'armL', 'hand')): continue
+            for up, dn, tw, par, r in (('armU', 'armL', 'twU', s.bn[s.bi['armU' + sd]][1], (.12, .80)), ('armL', 'hand', 'twL', s.bi['armL' + sd], (.10, .82))):
+                p0, p1 = at[up + sd], at[dn + sd]; ax = p1 - p0; t = ((v - p0) @ ax) / (ax @ ax); own = s.bi[up + sd]; s._mk(tw + sd, s.bn[par][0], p0); me = s.bi[tw + sd]; near, far = (me, own) if up == 'armU' else (own, me); k = ss(t, *r); i = 0
+                for _, n, rigid in rep:
+                    q = slice(i, i + n); i += n
+                    if rigid: m = (b0[q] == own); z = m & (A[q, 12] > 0); b = near if m.any() and np.median(t[q][z if z.any() else m]) < .48 else far; B0, B1 = b0[q], b1[q]; B1[B1 == own] = b; B0[m] = b; continue
+                    a, b, c, kk = b0[q].copy(), b1[q].copy(), w[q].copy(), k[q]; h0, h1 = a == own, b == own; alone = (h0 & ((c < .07) | h1)) | (h1 & ~h0 & (c > .43) & (c < 0)); mix = h0 & alone; sw = kk > .5
+                    b0[q] = np.where(mix, np.where(sw, far, near), np.where(h0, np.where(sw, far, near), a)); b1[q] = np.where(mix, np.where(sw, near, far), np.where(h1, np.where(sw, far, near), b)); w[q] = np.where(mix, np.where(sw, 1 - kk, kk), c)   # (the 64 bones of sculpt.c are counted before this)
     def stand_in(s, name='ghost', **defaults):
         """shapes that nobody sees: they stand for a finished surface wherever the sculpted parts ask what is near them (shading, buried triangles)"""
         p = s.part(name, h=.03, **{'bone': 'head', **defaults}); p.ghost = True; return p
     def build(s, out, quality=1.0, aoDirs=26, verbose=True):
-        t0 = time.time(); nodes = [n for p in s.parts for n in p.nodes]
+        t0 = time.time(); whole = s.fine > 1; quality *= s.fine; nodes = [n for p in s.parts for n in p.nodes]
         N = (Node * len(nodes))(*nodes); P = (PartRef * len(s.parts))(); f = 0
         pool = np.asarray(s.pool or [0], np.float32); pp = pool.ctypes.data_as(ctypes.POINTER(F))
         lo, hi = map(np.asarray, s.bounds)
@@ -231,10 +248,10 @@ class Model:
             if p.paint:  # paint(v) edits v.col (linear), v.em, v.ao, v.mat in place
                 q = type('V', (), dict(pos=v, x=v[:, 0], y=v[:, 1], z=v[:, 2], nrm=A[:, 0:3], col=A[:, 3:6], ao=A[:, 7], cur=A[:, 8], mat=A[:, 6], em=em)); p.paint(q); em = q.em
             # drop triangles buried deep inside other parts
-            bur = A[:, 12] > (1e9 if p.hidden else max(0.03, h * 1.2)); keep = ~(bur[t].all(1)); t = t[keep]
+            bur = A[:, 12] > (1e9 if p.hidden else max(0.03, h * 1.2)); keep = ~(bur[t].all(1)); show = np.zeros(nv, bool); show[t[keep].ravel()] = True; A[:, 12] = show; t = t if whole else t[keep]    # a champion keeps it all for now: see.py looks at every pose first
             used = np.zeros(nv, bool); used[t.ravel()] = True; mp = np.cumsum(used) - 1
             v, A, em, t = v[used], A[used], em[used], mp[t]
-            VV.append(v); AA.append(np.column_stack([A, em])); TT.append(t + base); base += len(v); rep.append((p.name, len(v)))
+            VV.append(v); AA.append(np.column_stack([A, em])); TT.append(t + base); base += len(v); rep.append((p.name, len(v), bool(p.d.get('rigid'))))
         if s.meshes:
             soup = np.concatenate([v[t - o] for v, t, o in zip(VV, TT, np.cumsum([0] + [len(v) for v in VV]))] + [q.V[q.T] for q in s.meshes])
             for q in s.meshes:
@@ -244,14 +261,16 @@ class Model:
                 sw = q.w > .5; A[:, 9], A[:, 10], A[:, 11] = np.where(sw, q.b1, q.b0), np.where(sw, q.b0, q.b1), np.where(sw, 1 - q.w, q.w)
                 if q.em is not None: em[:] = q.em
                 if q.paint: d = dict(pos=v, x=v[:, 0], y=v[:, 1], z=v[:, 2], nrm=A[:, 0:3], col=A[:, 3:6], ao=A[:, 7], cur=A[:, 8], mat=A[:, 6], em=em, **q.extra); w = type('V', (), d); q.paint(w); em = w.em
+                A[:, 12] = 1
                 if q.cull is not None:
                     deep = np.zeros(len(v), bool)
                     for i, p in enumerate(s.parts):
                         if not p.ghost: d = np.empty(len(v), np.float32); _lib.evalMany(ctypes.byref(N, P[i].first * ctypes.sizeof(Node)), P[i].count, pp, np.ascontiguousarray(v).ctypes.data_as(ctypes.POINTER(F)), len(v), d.ctypes.data_as(ctypes.POINTER(F))); deep |= d < -q.cull
-                    t = t[~deep[t].all(1)]
-                used = np.zeros(len(v), bool); used[t.ravel()] = True; mp = np.cumsum(used) - 1; VV.append(v[used]); AA.append(np.column_stack([A[used], em[used]])); TT.append(mp[t] + base); base += int(used.sum()); rep.append((q.name, int(used.sum())))
+                    k = ~deep[t].all(1); A[:, 12] = 0; A[t[k].ravel(), 12] = 1; t = t if whole else t[k]
+                used = np.zeros(len(v), bool); used[t.ravel()] = True; mp = np.cumsum(used) - 1; VV.append(v[used]); AA.append(np.column_stack([A[used], em[used]])); TT.append(mp[t] + base); base += int(used.sum()); rep.append((q.name, int(used.sum()), bool((q.w == 0).all() and len(np.unique(q.b0)) == 1)))
         v, A, t = np.vstack(VV), np.vstack(AA), np.vstack(TT)
-        if 'palm' in s.info and 'solid' not in s.info: s.info['solid'] = s.body(v, A[:, 9].astype(int))
+        if 'palm' in s.info and 'solid' not in s.info: q = A[:, 12] > 0; s.info['solid'] = s.body(v[q], A[q, 9].astype(int))
+        if s.twist: s.arms(v, A, rep)
         os.makedirs(out, exist_ok=True); fn = os.path.join(out, s.name + '.raw')
         a, b = v.min(0), v.max(0); ext = float((b - a).max())
         rec = np.zeros(len(v), dtype=[('p', '<u2', 3), ('mat', 'u1'), ('w1', 'u1'), ('n', 'i1', 3), ('ao', 'u1'), ('c', 'u1', 3), ('cu', 'u1'), ('b0', 'u1'), ('b1', 'u1'), ('em', 'u1'), ('x', 'u1')])
@@ -263,5 +282,5 @@ class Model:
         with open(fn, 'wb') as fh:
             j = json.dumps(hd).encode(); j += b' ' * (-len(j) % 4); fh.write(len(j).to_bytes(4, 'little')); fh.write(j); fh.write(rec.tobytes()); fh.write(t.astype('<u4').tobytes())
         if verbose:
-            print(f"{s.name}: {len(v)} verts {len(t)} tris {len(s.bn)} bones in {time.time() - t0:.1f}s | " + ' '.join(f'{n}:{c}' for n, c in rep))
+            print(f"{s.name}: {len(v)} verts {len(t)} tris {len(s.bn)} bones in {time.time() - t0:.1f}s | " + ' '.join(f'{n}:{c}' for n, c, _ in rep))
         return fn

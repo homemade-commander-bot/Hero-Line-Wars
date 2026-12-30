@@ -65,6 +65,7 @@ export function soundsFor(e: GameEvent, c: Ctx): Cue[] {
     case 'recall': return e.phase === 'start' ? [at('recall.start', e.pos, own(e.player))] : [{ ...at(e.phase === 'done' ? 'recall.done' : 'recall.cancel', e.pos, own(e.player)), stops: 'recall.start' }];
     case 'multikill': return e.player !== me ? NONE : e.count >= 12 && e.count % 6 === 0 ? [ui('multi.3')] : e.count === 7 ? [ui('multi.2')] : e.count === 4 ? [ui('multi.1')] : NONE;
     case 'income': return e.player === me ? [ui('ui.income', 1, 0.5)] : NONE; case 'gold': return e.player === me && e.pos ? [ui('ui.gold', Math.min(1.6, 0.7 + e.amount / 90))] : NONE;
+    case 'tome': return e.player === me ? [ui('ui.council', 0.9), ui('ui.level', 0.55, 1.12)] : NONE;
     case 'boonOffer': return e.player === me ? [ui('ui.council', 0.9, 0.45)] : NONE; case 'boon': return e.player === me ? [ui('ui.masterwork', 0.9)] : NONE;
     case 'levelup': return e.player === me ? [ui('ui.level')] : NONE; case 'skillup': return e.player === me ? [at('ui.skill', e.pos, 0.5, 0.06)] : NONE;
     case 'forge': { const top = ITEM_BY_ID[e.itemId]?.tier === 'masterwork', n = top ? 'ui.masterwork' : ITEM_BY_ID[e.itemId]?.tier === 'basic' ? 'ui.buy' : 'ui.forge'; return e.player === me ? [ui(n)] : top && e.team !== my ? [ui('ui.forge', 0.3)] : NONE; }

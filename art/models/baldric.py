@@ -1,7 +1,8 @@
 """Ser Baldric the Unbroken - last knight of a fallen order: battered steel, old gold, tired eyes and one enormous shield.
 The shield hangs off `root`, not the hand: clips move the shield and p.hold() makes the left arm follow it (see src/anim/heroes/baldric.ts)."""
 from sculpt import *
-from human import Head, Hand, blade, gauntlet
+from human import Head, Hand, blade
+from armour import mitten
 import ctypes
 import sculpt as _kit
 
@@ -83,7 +84,7 @@ def make():
     }
     for c, a in (('A', 226), ('B', 176)):
         for i, y in enumerate((1.70, 1.38, 1.04, .70)): B[f'cape{c}{i + 1}'] = (f'cape{c}{i}' if i else 'chest', cape(a, y))
-    m = Model('baldric', B, 2.4, bounds=((-1.35, -.1, -1.0), (1.75, 2.8, 1.8)), info={'springs': [
+    m = Model('baldric', B, 2.4, fine=1.8, bounds=((-1.35, -.1, -1.0), (1.75, 2.8, 1.8)), info={'springs': [
         {'bones': [f'capeA{i}' for i in (1, 2, 3, 4)], 'stiff': .14, 'grav': 6, 'wind': .8}, {'bones': [f'capeB{i}' for i in (1, 2, 3, 4)], 'stiff': .16, 'grav': 6, 'wind': .6},
         {'bones': ['plume1', 'plume2', 'plume3'], 'stiff': .22, 'grav': 4, 'wind': .5, 'max': 30}, {'bones': ['tab1', 'tab2'], 'stiff': .14, 'grav': 6}, {'bones': ['beard1', 'beard2'], 'stiff': .3, 'grav': 3, 'wind': .2}, {'bones': ['seal1', 'seal2'], 'hang': .7, 'stiff': .1, 'grav': 5}],
         'tip': {'sword': [-.872, 1.025, 1.45], 'shield': [.9, 1.79, .3]}, 'mouth': [0, 1.97, .25], 'cast': [.98, 1.22, .34, 'shield']})
@@ -134,7 +135,7 @@ def make():
             if i == n - 1 or s < 0: rope(pd, rim(c, r, N, lo - N * .006, rt, N=26), .0185, bone=bn, **AU)
     c = np.array([.455, 1.755, -.02])                                          # one strip of a different steel holds the left one together
     with pa.group(): pa.ellipsoid(c, np.array([.245, .19, .262]) * .95 + .018, rot=(0, 0, -30), bone='pauld.L'); pa.box((.455, 1.9, .055), (.4, .4, .06), rot=(0, 18, 0), op='clip', bone=None); pa.plane((.42, -1, 0), (.455, 1.765, 0), op='clip', bone=None)   # own part: colours go by nearest shape, clipped or not
-    for x, z in ((.33, .02), (.33, .10), (.60, -.07), (.60, .01)): pa.sphere(hug(pa, [(x, 2.2, z)], (0, -1, 0))[0], .021, bone='pauld.L', mat='gold', col='#8d7a5a')
+    for x, z in ((.375, .02), (.375, .10), (.585, -.045), (.60, .01)): pa.sphere(hug(pa, [(x, 2.2, z)], (0, -1, 0))[0], .021, bone='pauld.L', mat='gold', col='#8d7a5a')
 
     # ================================================================ arms
     d_ = rotm((-14, 0, 32)); ar = m.part('armPlate', h=.0315, mat='steel', col=STEEL, mirror=True, rigid=True, paint=plate)
@@ -143,8 +144,8 @@ def make():
     # gloved hands: the right one is closed round the sword, the left one round the bar behind the shield; plates lie over the bones
     GL = dict(size=1.52, morph={'fingers-diameter-incr': .5}, skin='#3a2a22', mat='leather', fat=.0015)
     hr = Hand(m, 'R', (-.83, 1.10, .07), haft=((-.872, 1.022, .092), (0, 0, 1), .029), **GL); hl_ = Hand(m, 'L', (.83, 1.10, .07), haft=(SH, SR @ (-1., 0, 0), .036), **GL)
-    for q in (hr, hl_): gauntlet(m, q, '#6c788d', paint=steel, k=1.04)
-    ga = m.part('cuffs', h=.0225, mat='steel', col='#6c788d', mirror=True, rigid=True, bone='hand*', paint=plate); sleeve(ga, (.752, 1.232, .025), (.822, 1.112, .064), .116, .078, k=0); hoop(ga, (.752, 1.232, .025), .112, .0175, rotm((-14, 0, 32)), **AU)
+    for q, hf_ in ((hr, ((-.872, 1.022, .092), (0, 0, 1))), (hl_, (SH, SR @ (-1., 0, 0)))): mitten(m, q, hf_, 'steel', '#6c788d', tcol='#c9983f', paint=steel)
+    ga = m.part('cuffs', h=.0225, mat='steel', col='#6c788d', mirror=True, rigid=True, bone='armL*', paint=plate); sleeve(ga, (.752, 1.232, .025), (.822, 1.112, .064), .116, .078, k=0); hoop(ga, (.752, 1.232, .025), .112, .0175, rotm((-14, 0, 32)), **AU)
 
     # ================================================================ legs
     lg = m.part('legPlate', h=.0375, mat='steel', col=STEEL, mirror=True, rigid=True, paint=plate)

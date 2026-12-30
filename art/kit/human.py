@@ -175,6 +175,7 @@ class Hand:
             for i, fg in enumerate(p['f']): s.bend(i + 2, *(np.array(fg) * (1 if curl is None else curl)), spread=(p['spread'] if spread is None else spread) * (i - 1.4) * -1)
             s.thumb(*(thumb or p['thumb'])); x = unit(along); n = np.asarray(palm, float); n = unit(n - (n @ x) * x); R = about(x, roll) @ np.column_stack([x, sg * np.cross(n, x), n]); o = np.asarray(wrist, float)
         s.R, s.o = R, o; X = s.pose(); s.X = X
+        m.info.setdefault('thumb', {})[bone or f'hand.{side}'] = [round(float(q), 3) for q in R @ np.array([0, -1., 0])]  # which way the thumb's side of the hand looks at rest (tools/wrists.mjs)
         if haft is not None: m.info.setdefault('grip', {})[bone or f'hand.{side}'] = [round(float(q), 4) for q in (*haft[0], *unit(haft[1]))]
         if fat: X = X + smooth_normals(X.astype(np.float32), T) * fat / size
         s.wrist = s.w([0, 0, 0]); s.gap = float(np.linalg.norm(s.wrist - np.asarray(wrist, float))); B = m.bi; hb, ab = bone or f'hand.{side}', arm or f'armL.{side}'

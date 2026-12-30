@@ -59,7 +59,7 @@ def make():
         'stick': ('hips', (.1, 1.12, -.33)), 'tass1': ('stick', (.62, .9, -.4)), 'tass2': ('tass1', (.64, .74, -.4)), 'dice1': ('hips', (-.33, 1.04, .22)), 'dice2': ('dice1', (-.37, .88, .27)),
         'arc*': ('hand*', (1.08, .72, .12)), 'coin': ('chest', (.42, 1.62, .78)), 'rock': ('hand.R', (-1.02, .3, .3)), 'puff': ('hand.R', (-1.2, .3, .24)), 'plug': ('chest', (0, 2.75, 1.05)),
     }
-    m = Model('joruun', B, 2.75, bounds=((-1.7, -.25, -1.1), (1.7, 3.1, 1.4)), info={'springs': [
+    m = Model('joruun', B, 2.75, fine=1.8, bounds=((-1.7, -.25, -1.1), (1.7, 3.1, 1.4)), info={'springs': [
         {'bones': ['beard2', 'beard3', 'beard4'], 'stiff': .16, 'grav': 2.5, 'wind': .5}, {'bones': ['hair2', 'hair3', 'hair4'], 'stiff': .11, 'grav': 2, 'wind': .9},
         {'bones': ['kiltF', 'kiltF2'], 'stiff': .16, 'grav': 6}, {'bones': ['kiltB', 'kiltB2'], 'stiff': .16, 'grav': 6}, {'bones': ['dice1', 'dice2'], 'stiff': .07, 'grav': 6, 'wind': .3, 'hang': .85}, {'bones': ['tass1', 'tass2'], 'stiff': .07, 'grav': 6, 'wind': .8, 'hang': .8}],
         'tip': {'hand.L': [1.1, .47, .17], 'hand.R': [-1.1, .47, .17]}, 'mouth': [0, 2.2, .4, 'jaw'], 'cast': [-1.09, .55, .15, 'hand.R']})

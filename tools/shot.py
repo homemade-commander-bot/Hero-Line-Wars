@@ -8,13 +8,13 @@ from card import card
 import argparse, base64, fcntl, os, subprocess, sys
 from playwright.sync_api import sync_playwright
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--views'); ap.add_argument('--clip'); ap.add_argument('--n', type=int, default=8); ap.add_argument('--t'); ap.add_argument('--cell', default=None); ap.add_argument('--cols', type=int); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--cy', type=float); ap.add_argument('--scale', type=float); ap.add_argument('--lod', type=int, default=0); ap.add_argument('--out')
+ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('--views'); ap.add_argument('--clip'); ap.add_argument('--n', type=int, default=8); ap.add_argument('--t'); ap.add_argument('--cell', default=None); ap.add_argument('--cols', type=int); ap.add_argument('--zoom', type=float, default=1); ap.add_argument('--cy', type=float); ap.add_argument('--scale', type=float); ap.add_argument('--lod', type=int, default=0); ap.add_argument('--out'); ap.add_argument('--dir', default=os.path.join(R, 'art/out'))
 a = ap.parse_args()
 subprocess.check_call(['node', 'tools/gen.mjs'], cwd=R)
 bun = os.path.join(R, 'tools', f'viewer.{os.getpid()}.js')
 subprocess.check_call(['npx', 'esbuild', 'src/viewer.ts', '--bundle', '--format=iife', '--log-level=error', '--loader:.json=json', f'--outfile={bun}'], cwd=R)
 html = os.path.join(R, 'tools', f'viewer.{os.getpid()}.html'); open(html, 'w').write(open(os.path.join(R, 'tools/viewer.html')).read().replace('viewer.bundle.js', os.path.basename(bun)))
-o = {'model': a.model, 'data': base64.b64encode(open(os.path.join(R, 'art/out', a.model + '.hlm'), 'rb').read()).decode(), 'zoom': a.zoom}
+o = {'model': a.model, 'data': base64.b64encode(open(os.path.join(a.dir, a.model + '.hlm'), 'rb').read()).decode(), 'zoom': a.zoom}
 if a.views: o['views'] = a.views.split(',')
 if a.clip:
     o['clip'] = a.clip; o.setdefault('views', ['q']); o['times'] = [float(x) for x in a.t.split(',')] if a.t else [i / a.n for i in range(a.n)] if a.n > 1 else [0]

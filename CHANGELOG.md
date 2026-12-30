@@ -1,5 +1,29 @@
 # Changelog
 
+## [1.6.0] - 2026-12-30
+
+**Flesh and iron**: Gorvana is a new champion to look at, no hand is on backwards any more, and whoever owns everything can go on growing with tomes.
+
+### Champions
+- **Gorvana, from scratch.** Two and a half metres of her: great swept horns, black iron over scars and scales, a wyrm skull on the shoulder, a wolf mantle, torn wings that open when she roars, burnt claws with embers in the cracks, and two bearded axes with molten edges. Every one of her moves is new as well.
+- **Thrainn holds his hammer like a smith.** It stands on the road beside him, his gauntlet closed round the haft, his other thumb in his belt. His free hand used to be turned the wrong way in several moves. The gauntlet is forged plate by plate over a real hand, and his arms are bare, broad and tattooed.
+- **All eleven are sculpted almost twice as finely**, and forearms turn with the hand, so a turned wrist no longer looks wrung out.
+- **No more holes.** Whatever was hidden while a champion stood still used to be cut away, and it was missing once an arm went up or a leg came forward. Now every pose of every move is checked, and what shows in one of them stays.
+- **Armour looks like metal, not like tin.** Dents and scratches run every way, and only edges are worn bright.
+
+### Tomes
+- **Own six masterworks and the shelf opens** at the end of the Forge's road. A Tome of Strength, Agility or Intelligence adds 6 points for good. The first costs 400 gold, every further one 40 more, and there is no last one.
+- The button beside your gold buys the tome of your own attribute once your road is finished. The scoreboard counts what everybody has read, and the computer's champions read too.
+- **Long war**, a switch in the main menu: both keeps stand twice as strong and the Twilight falls at 28:00 instead of 14:00. In a normal war one match in five gets as far as the first tome; in a long one four in five do, with ten tomes read on average.
+
+### Duels over the net: the first stone
+- Nothing to play yet, but proven: copies of the game that share nothing but the players' orders stay the same to the last hit point, over a bad line, in duels and in 3 against 3.
+
+### For those who build it
+- `art/kit/body.py` and `art/kit/armour.py`: real bodies fitted to a champion's bones, and clothes and plates as shells of them. `art/kit/see.py` looks at every pose from 30 sides and drops what nobody ever sees.
+- `src/anim/act.ts`: poses told as "the fist is here, the haft points there, the edge looks that way". `npm run wrists` finds hands no arm could hold like that.
+- `src/net/orders.ts`: every order a player can give, as a small message. `npm run duel` plays whole matches with separate copies over a pretended bad line.
+
 ## [1.5.0] - 2026-12-29
 
 **No two wars alike**: your champion grows in a new direction every match, the Vale lies under four different skies, and the road is seldom empty.

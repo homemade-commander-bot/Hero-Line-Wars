@@ -4,7 +4,9 @@ Every character is code: `art/models/<name>.py` (shape + rig) and `src/anim/{her
 **Read `art/models/gorvana.py` and `src/anim/heroes/gorvana.ts` first.** They are the quality bar and show every feature in use.
 
 ```
-python3 art/build.py <name>                       # sculpt + pack  (~1-10 s)
+python3 art/build.py <name>                       # sculpt + pack  (monsters 1-10 s, champions 2-4 minutes: they are looked at in every pose)
+python3 art/kit/see.py <name> && node tools/pack.mjs <name>   # a champion whose clips changed: look at the poses again, without sculpting anew
+npm run wrists <name>                             # is any hand on backwards, is any wrist wrung?
 python3 tools/shot.py <name>                      # turnaround sheet -> shots/<name>.jpg   (then Read the image)
 python3 tools/shot.py <name> --views face,faceq --cell 480x480
 python3 tools/shot.py <name> --clip run --n 8 --cell 250x330          # 8 frames of a clip
@@ -38,11 +40,21 @@ Champions with a face or fingers do not build them from spheres. The kit cuts he
 `Hand(...)` closes its fingers round a shaft of the thickness you name, bare, `fingerless`, or in a `gauntlet(...)`. `forged(...)` and `blade(...)` make blades with a real edge.
 A hand that holds something says so: `info['palm']` (where the haft lies in the hand) and `info['haft']` (where on the weapon the hand grips). In the game `src/view/rig.ts` then keeps the weapon where the clip wants it and brings the hand to it: the wrist gives first, then the hand rolls round the haft, and when the clip throws the weapon the hand lets go.
 `p.twirl('axe.R', w)` marks a move that spins a weapon in the hand; `p.bend('fing.L', deg)` opens or closes jointed fingers.
+**Which way round is a hand?** `kn` in `Reach` (`src/anim/act.ts`) is the way the BACK of the hand looks, `f` the way its thumb side points. For a left hand the fingers then point along kn x f. Leave `kn` out and the wrist stays straight, which is right for almost every grip.
+The upper arm and the forearm each have a second bone (`twU`, `twL`, made by `Model.arms()`): the shoulder never rolls with the arm, and the forearm rolls with the hand. When a clip asks for a hand no arm could give, `Rig.elbows()` swings the elbow round to where the arm is at ease. `npm run wrists` measures the rest.
 Monsters are sculpted finely and then thinned to the triangles that carry the form: the small workshop for that (`clay`, `thin`, `fire`, `ball`, `sheet`, `planks`) stands at the top of `art/models/goblin.py`.
 Springs know `hang` (0..1: hangs straight down whatever the arm does, for sleeves and pendants) and `max` (degrees they may swing, so that a cloak never turns inside out).
 
+## Bodies and armour (`art/kit/body.py`, `art/kit/armour.py`)
+A champion's body is not built from ellipsoids either. `Body(m, morph, thick={...}, trunk=[...])` fits the MakeHuman base body (CC0, `body_prep.py` made `body.npz`) to the champion's own bones, muscles where the recipe wants them. `bd.skin(...)` is bare flesh with paint and scales; `bd.field(blur)` is the same body as a distance field.
+Clothes and armour are **shells of that field**: `part.vol(field, off, shell=...)` lies `off` metres above the flesh everywhere, so a cuirass sits on the chest that is under it and nothing floats. `plate(p, field, off, t, cut)` cuts one plate out of such a shell with a `Cut` (`vee`, `outline`, `lame`), `rim(...)` runs a border along the same cut. `mitten(...)` forges a gauntlet over the real hand.
+`Model(..., fine=1.8)` sets every point 1.8 times closer than the recipe says. That is for champions: the packer then keeps the 68,000 triangles that carry the form.
+
+## What nobody sees (`art/kit/see.py`)
+A champion is sculpted whole, also where one thing covers another. Then every pose of every clip is drawn from 30 sides, and only what shows up in one of the pictures stays. A sleeve under a shoulder plate is there when the arm goes up, and it gets the light of the poses in which it can be seen, so it is not pitch black. After a big change to the clips run `see.py` again.
+
 ## Budgets (verts, printed by build)
-champions <= 42k sculpted (packed 20-27k; in battle the game shows 7-8k triangles of it, on weak PCs under 2k) · monsters after packing: tier 1 <= 9k triangles and 75 KB, tier 2 <= 13k and 110 KB, tier 3 <= 18k and 150 KB (that is what cards show; `CLOSE` in `tools/pack.mjs` says how many are left in battle) · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
+champions 100-210k sculpted (packed 34-37k points and 68k triangles for the choice of champions; in battle the game shows 20k, 7.6k or 1.9k triangles, as before) · monsters after packing: tier 1 <= 9k triangles and 75 KB, tier 2 <= 13k and 110 KB, tier 3 <= 18k and 150 KB (that is what cards show; `CLOSE` in `tools/pack.mjs` says how many are left in battle) · Korghul <= 24k · wildlife <= 1.8k · summons <= 3k · towers/props as briefed. Spend density on faces, hands, weapons; big plates can be h=.03+. Raise h first if you are over.
 
 ## Style: stylised heroic fantasy, chunky and readable
 Big hands, feet, shoulders and weapons; head a touch large; clear taper; 2-3 dominant colours + 1 glow accent per champion; asymmetry; story details (trophies, repairs, keepsakes). Light tops, dark undersides. Dark/mid base colours: lighting is strong, so albedo above ~#c0 blows out and saturated reds go neon. Original designs only: nothing that resembles a known game's character.

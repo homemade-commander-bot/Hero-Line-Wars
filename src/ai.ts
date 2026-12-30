@@ -5,13 +5,14 @@
 // it reacts, how well it aims and dodges, and (Squire) how much it overpays.
 // ---------------------------------------------------------------------------
 
-import type { AbilityDef, GameState, HeroState, PlayerState, TeamId, UnitState, Vec } from './types';
+import type { AbilityDef, Attr, GameState, HeroState, PlayerState, TeamId, UnitState, Vec } from './types';
 import { C, clampToArena, fountainPos, laneCenterX, laneOf, type CouncilKey } from './data/constants';
 import { HERO_BY_ID } from './data/heroes';
 import { UNITS, UNIT_BY_ID, type UnitSpec } from './data/units';
 import { ITEM_BY_ID, RECIPES } from './data/items';
 import { BOON_BY_ID } from './data/boons';
 import {
+  shelfOpen, tomeCost, tryTome,
   abilityDamage, abilityOf, abilityReach, allocSkill, canAlloc, clashActive, councilCost, inTelegraph, itemPriceFor, keepCost, repairCost, sendInfo,
   takeBoon, tryBuyItem, tryCouncil, tryRepair, trySend, tryUpgradeKeep,
 } from './engine';
@@ -484,7 +485,7 @@ function macro(g: GameState, pl: PlayerState) {
   if (S.council < councilShare * (S.item + S.council + rest)) { const c = train(g, pl, rest); if (c > 0) { S.council += c; rest -= c; return; } }
   const spent = buy(g, pl, rest);
   if (spent > 0) S.item += spent;
-  else if (spent < 0) { const c = train(g, pl, rest); if (c > 0) S.council += c; } // bags full of masterworks
+  else if (spent < 0) { const c = read(g, pl, rest); if (c > 0) S.item += c; else if (c < 0) { const d = train(g, pl, rest); if (d > 0) S.council += d; } } // bags full of masterworks
 }
 
 /** Fill the muster queue against what the enemy fields. Returns gold spent. */
@@ -557,6 +558,14 @@ function buy(g: GameState, pl: PlayerState, budget: number): number {
   }
   if (h.items.includes(null) && !own(part) && can(part)) return get(part);
   return 0;
+}
+
+/** The shelf of tomes, once there is nothing left to forge. Returns gold spent, 0 = saving up for the next one, -1 = lessons at the council are still the better bargain. */
+function read(g: GameState, pl: PlayerState, budget: number): number {
+  const ai = pl.ai!, h = pl.hero, def = HERO_BY_ID[h.defId], cost = tomeCost(pl) * ai.priceMult; if (!shelfOpen(h) || councilCost(pl, 'might') * ai.priceMult / C.MIGHT_GAIN < cost / C.TOME_GAIN) return -1;
+  if (cost > budget) return 0; const w: Record<Attr, number> = { str: (ai.deaths ?? 0) * 120 > g.t * 0.6 + 90 ? 0.8 : 0.35, agi: def.attr === 'int' ? 0.1 : 0.3, int: def.role === 'mage' || def.role === 'support' ? 0.4 : 0.08 }; w[def.attr] += 1.2;
+  let pick: Attr = def.attr, bw = 0; for (const a of ['str', 'agi', 'int'] as const) { const v = w[a] * (0.3 + g.rng()); if (v > bw) { bw = v; pick = a; } }
+  if (!tryTome(g, pl, pick, ai.priceMult)) return 0; ai.lastBuyAt = g.t; return cost;
 }
 
 /** War Council: the champion's own tracks, and the horde's once there is a horde. */

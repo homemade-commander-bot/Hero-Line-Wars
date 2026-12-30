@@ -52,7 +52,7 @@ def make():
     for n, S in (('scA', SA), ('scB', SB)):
         for i in range(6): B[f'{n}{i + 1}'] = ('chest' if i == 0 else f'{n}{i}', S[i])
     far = lambda u, w: [round(float(c), 3) for c in GRIP + RB @ np.array([u, w, 0])]
-    tl = far(-.34, .2); m = Model('vyrel', B, 2.3, bounds=((-1.5, -.1, -2.3), (1.5, 2.8, 1.0)), info={'springs': [
+    tl = far(-.34, .2); m = Model('vyrel', B, 2.3, fine=1.8, bounds=((-1.5, -.1, -2.3), (1.5, 2.8, 1.0)), info={'springs': [
         {'bones': [f'scA{i}' for i in range(1, 7)], 'stiff': .10, 'grav': .5, 'wind': 1.0}, {'bones': [f'scB{i}' for i in range(1, 7)], 'stiff': .09, 'grav': .8, 'wind': 1.0},
         {'bones': ['crest1', 'crest2', 'crest3'], 'stiff': .34, 'grav': 1.2, 'wind': .35, 'max': 34}, {'bones': ['slv1', 'slv2', 'slv3'], 'stiff': .16, 'grav': 3, 'wind': .5},
         {'bones': ['coL1', 'coL2'], 'stiff': .16, 'grav': 3, 'wind': .4}, {'bones': ['coB1', 'coB2', 'coB3'], 'stiff': .14, 'grav': 3, 'wind': .5}, {'bones': ['rope1', 'rope2'], 'stiff': .12, 'grav': 6, 'wind': .2}],

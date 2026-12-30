@@ -1,7 +1,7 @@
 // Thin layer over the engine's own helpers: what the interface asks about prices, previews and counts.
 import type { AbilityDef, GameState, HeroState, PlayerState, TeamId } from '../types';
 import { C, type CouncilKey } from '../data/constants';
-import { ITEM_BY_ID, type ItemDef } from '../data/items';
+import { ITEM_BY_ID, RECIPES, type ItemDef } from '../data/items';
 import { ABILITY_BY_ID, HERO_BY_ID } from '../data/heroes';
 import { UNIT_BY_ID, type UnitSpec } from '../data/units';
 import * as E from '../engine';
@@ -28,7 +28,8 @@ export function nextBuy(p: PlayerState, id: string): { id: string; price: number
 /** the cheapest step toward an item, affordable or not */
 export function nextStep(p: PlayerState, id: string): { id: string; price: number } { const t = plan(p, id), c = steps(t).filter(n => n.price > 0).sort((a, b) => a.price - b.price)[0]; return c && c.price < t.price ? { id: c.id, price: c.price } : { id, price: t.price }; }
 /** the champion's recommended masterworks, in order; the first one not yet owned is the goal */
-export const goal = (p: PlayerState): string | null => (HERO_BY_ID[p.hero.defId].path ?? []).find(i => !owns(p, i)) ?? null;
+export const goal = (p: PlayerState): string | null => (HERO_BY_ID[p.hero.defId].path ?? []).find(i => !owns(p, i)) ?? (E.shelfOpen(p.hero) ? null : RECIPES.find(r => r.rank === 3 && r.builds.includes(HERO_BY_ID[p.hero.defId].role) && !owns(p, r.id))?.id ?? null);
+export const shelfOpen = E.shelfOpen, tomePrice = E.tomeCost, tomesRead = E.tomesRead, masterworks = (p: PlayerState) => p.hero.items.filter(i => i && ITEM_BY_ID[i.defId].rank === 3).length;
 
 // ------------------------------------------------------------------ warbands
 export const levy = (g: GameState, p: PlayerState): number => { const l = E.levyOf(g, p); return l.skeleton + l.goblin; };

@@ -30,7 +30,7 @@ def make():
         'train1': ('hips', (0, .95, -.16)), 'train2': ('train1', (0, .36, -.42)), 'stole1': ('hips', (0, 1.2, .19)), 'stole2': ('stole1', (0, .82, .37)),
         'bell': ('hips', (.17, 1.19, .13)), 'book': ('hips', (-.2, 1.19, .04)), 'slv1*': ('armL*', (.40, 1.42, -.03)), 'slv2*': ('slv1*', (.445, 1.12, -.07)), 'bellows': ('chest', (0, 1.44, -.17)),
     }
-    m = Model('seraphine', B, 2.5, bounds=((-1.15, -.2, -1.15), (1.15, 2.9, .75)), info={'springs': [
+    m = Model('seraphine', B, 2.5, fine=1.8, bounds=((-1.15, -.2, -1.15), (1.15, 2.9, .75)), info={'springs': [
         {'bones': ['ch1', 'ch2', 'ch3', 'ch4', 'ch5', 'censer'], 'stiff': .3, 'damp': .82, 'grav': 3, 'wind': 0}, {'bones': ['train1', 'train2'], 'stiff': .12, 'grav': 3, 'wind': .3}, {'bones': ['stole1', 'stole2'], 'stiff': .2, 'grav': 4, 'wind': .5},
         *[{'bones': [f'braid{i}.{s}' for i in (1, 2, 3)], 'stiff': .2, 'grav': 5, 'wind': .3} for s in 'LR'], *[{'bones': [f'slv1.{s}', f'slv2.{s}'], 'stiff': .07, 'grav': 6, 'wind': .4, 'hang': .86} for s in 'LR'],
         {'bones': ['bell'], 'hang': .8, 'stiff': .07, 'grav': 8, 'damp': .93, 'wind': .2}, {'bones': ['book'], 'hang': .7, 'stiff': .12, 'grav': 7, 'damp': .9, 'wind': .1}],

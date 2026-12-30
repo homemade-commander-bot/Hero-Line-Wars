@@ -23,7 +23,7 @@ def make():
         'ratS': ('chest', (.365, 1.43, -.03)), 'ratSh': ('ratS', (.375, 1.60, -.01)), 'ratSt': ('ratS', (.355, 1.46, -.1)), 'ratP': ('capeS1.R', (-.53, .76, -.25)), 'ratPh': ('ratP', (-.545, .92, -.24)),
         'watch': ('hips', (-.065, .79, .075)), 'keys': ('hips', (.085, .79, .08)), 'shoe': ('hips', (-.185, .79, -.01)),
     }
-    m = Model('korrigan', B, 1.8, bounds=((-1.0, -.06, -1.95), (1.0, 2.1, 1.35)), info={'springs': [
+    m = Model('korrigan', B, 1.8, fine=1.8, bounds=((-1.0, -.06, -1.95), (1.0, 2.1, 1.35)), info={'springs': [
         {'bones': ['cape1', 'cape2', 'cape3'], 'max': 26, 'stiff': .1, 'grav': 5, 'wind': .5}, {'bones': ['capeS1.L', 'capeS2.L', 'capeS3.L'], 'max': 22, 'stiff': .12, 'grav': 5, 'wind': .5}, {'bones': ['capeS2.R', 'capeS3.R'], 'max': 22, 'stiff': .12, 'grav': 5, 'wind': .5},
         {'bones': ['tail3', 'tail4', 'tail5', 'tail6', 'tail7'], 'stiff': .15, 'grav': 1.2, 'wind': .15}, {'bones': ['ear.L', 'earB.L'], 'stiff': .32, 'grav': 1, 'wind': .1}, {'bones': ['ear.R', 'earB.R'], 'stiff': .28, 'grav': 1, 'wind': .1},
         {'bones': ['watch'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['keys'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}, {'bones': ['shoe'], 'hang': .85, 'stiff': .1, 'grav': 4, 'wind': .1}],

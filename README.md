@@ -44,8 +44,9 @@ The **Tutorial** in the main menu is a short real battle with a guide: fifteen t
 - **Hold your lane** with your champion. Kills pay gold and experience, and big blows are drawn on the ground before they land.
 - **Forge items.** 12 basics grow into 9 forged pieces and 12 masterworks. The whole tree is visible: click any item to see what it is made of and what it can become.
 - **Take boons.** At levels 4, 8 and 12 you choose one of three cards: two change your own abilities, the third is a gift of the Vale. There are 168 of them, and they last the whole match.
+- **Read tomes.** Six masterworks open the shelf: a Tome of Strength, Agility or Intelligence adds 6 points for good, and there is no last one.
 - **Council and Keep.** Train yourself or your warbands, and raise the Keep to II and III to unlock bigger monsters.
-- **Raze the enemy keep.** Typical matches last 11 to 16 minutes.
+- **Raze the enemy keep.** Typical matches last 11 to 16 minutes. In a **long war** (a switch in the main menu) both keeps are twice as strong and the Twilight waits until 28:00.
 
 **On the clock**
 
@@ -54,7 +55,7 @@ The **Tutorial** in the main menu is a short real battle with a guide: fifteen t
 | 2:00, then every 4:00 | **Gilded Grub**: ten seconds of greed in your own lane |
 | 3:20, then every 3:20 | **The Clash**: lanes freeze, all champions fight in the arena, the winner hits harder for 45 s |
 | 5:00, then every 3:20 | **The Siege**: Korghul marches on whichever keep is ahead |
-| 14:00 | **Twilight**: every minute the hordes grow and the walls weaken, until somebody falls |
+| 14:00 (long war: 28:00) | **Twilight**: every minute the hordes grow and the walls weaken, until somebody falls |
 
 **Under four skies.** A golden evening, a moonlit night, a thunderstorm or the first snow: another one every battle, or the one you pick in the main menu. They change what you see and hear, never a number of the rules.
 
@@ -111,6 +112,7 @@ Both layouts: `1` to `0`, `T` `Y` `U` `I` send monsters (hold the key to send mo
 | `src/lesson.ts`, `src/ui/guide.ts` | the tutorial: what happens when, and the line that says what to do |
 | `src/data/` | every number: champions, monsters, items, boons, constants, written lines |
 | `src/view/`, `src/view/world/` | Three.js renderer, skinned hordes, the Vale; its four skies are in `mood.ts` (light) and `air.ts` (weather) |
+| `src/net/` | every order a player can give, as a message: the ground that duels over the net will stand on |
 | `src/anim/`, `src/vfx/` | animation clips and ability effects, one file per champion |
 | `src/ui/`, `src/audio/` | interface (the battle HUD's styles are in `hudcss.ts`), mixer and adaptive score |
 | `src/shell.ts`, `desktop/` | the window around the game: a browser tab, or the Windows program |
@@ -132,6 +134,7 @@ npm run sim -- 0 rounds=4                # every champion against every other, b
 npm run sim -- 40 knight C.XP_GROW=50    # try a number without editing anything
 npm run sim -- 160 knight planA=horde    # side A never buys an item (also horde:4 = not before 4:00, forge:6 = items first until 6:00)
 npm run sim -- 0 rounds=4 whim=1 boons=1 # boons taken at random, and how often each of them won
+npm run sim -- 40 knight long=1 max=70   # long wars
 ```
 
 Thousands of matches at once: write them into `tools/sim-jobs.json` and push a branch called `sim-<anything>`. GitHub plays every entry four times on a machine of its own (`.github/workflows/sim.yml`) and prints one `RESULT` line per run.
@@ -141,6 +144,8 @@ In 3 against 3, `C.TEAM_HP` makes everything that marches tougher, because three
 ## Checks
 
 `npm run check` takes half a minute and needs no browser: lint, types, and the frame limiter and Auto picture on imaginary computers. GitHub runs it before every release.
+
+`npm run duel` lets separate copies of the game play whole matches, joined by nothing but the players' orders over a slow line that loses packets, and compares them to the last bit. `npm run wrists` measures every arm in every move and names those a living arm could not do.
 
 **Lint** (`npm run lint`) has no opinion on style. It catches what costs this game speed, or code: six rules of our own in `tools/lint/`, listed with their exceptions in `eslint.config.js`.
 
