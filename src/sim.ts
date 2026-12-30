@@ -50,7 +50,7 @@ const incAt: Record<number, number[]> = { 5: [], 10: [], 15: [] }, lvlAt: Record
 const sentBy: Record<string, { n: number; w: number; dmg: number }> = {}, killsOf: Record<string, number> = {}, crafted: Record<string, { n: number; w: number }> = {}, first: number[] = [];
 for (const u of UNITS) sentBy[u.id] = { n: 0, w: 0, dmg: 0 };
 for (const m of MASTERWORKS) crafted[m.id] = { n: 0, w: 0 };
-const boss = { spawn: 0, slain: 0, breach: 0 }, clash = { n: 0, draw: 0, ko: 0, winnerWon: 0 }, grub = { n: 0, killed: 0, coins: 0 }, comeback = { games: 0, castle: 0, castleN: 0, worth: 0, worthN: 0 };
+const boss = { spawn: 0, slain: 0, breach: 0 }, clash = { n: 0, draw: 0, ko: 0, winnerWon: 0 }, grub = { n: 0, killed: 0, coins: 0 }, tome = { n: 0, games: 0, first: [] as number[], most: 0 }, comeback = { games: 0, castle: 0, castleN: 0, worth: 0, worthN: 0 };
 const keepT: Record<number, number[]> = { 2: [], 3: [] };
 const boon: Record<string, { n: number; w: number; x: number }> = {}, nth = [{ n: 0, w: 0 }, { n: 0, w: 0 }, { n: 0, w: 0 }]; for (const b of BOONS) boon[b.id] = { n: 0, w: 0, x: 0 }; // x = wins to be expected from when it was taken
 let timeouts = 0, steps = 0, ms = 0, peakBodies = 0, bodySum = 0, castleKills = 0, kills = 0, heroDmgTaken: Record<string, number> = {}, deathsTotal = 0;
@@ -63,7 +63,7 @@ function play(su: Setup, no: number) {
   for (const p of ps) if (p.ai) p.ai.greed = parseFloat((p.team === 0 ? opt.greedA : opt.greedB) ?? '1');
   for (const p of ps) if (p.ai && opt.whim) p.ai.whim = true;
   for (const p of ps) if (p.ai) p.ai.plan = p.id === 0 && opt.plan0 ? opt.plan0 : p.team === 0 ? opt.planA : opt.planB;
-  let behind: { castle: number; worth: number } | null = null, mark = 5, got1 = false;
+  let behind: { castle: number; worth: number } | null = null, mark = 5, got1 = false, read = false;
   const t0 = performance.now();
   for (let i = 0; i < max && !g.over; i++) {
     for (const p of ps) aiThink(g, p);
@@ -74,6 +74,7 @@ function play(su: Setup, no: number) {
       case 'forge': if (ITEM_BY_ID[e.itemId].rank === 3) { made[e.team].push(e.itemId); if (!got1) { got1 = true; first.push(g.t / 60); } } break;
       case 'bossSpawn': boss.spawn++; break; case 'bossSlain': boss.slain++; break; case 'bossBreach': boss.breach++; break;
       case 'clashEnd': clash.n++; if (e.winner < 0) clash.draw++; else clashes.push(e.winner); break; case 'clashKO': clash.ko++; break;
+      case 'tome': tome.n++; if (e.count > tome.most) tome.most = e.count; if (!read) { read = true; tome.games++; tome.first.push(g.t / 60); } break;
       case 'grub': grub.n++; break; case 'grubCoins': grub.coins += e.amount; break;
       case 'upgrade': keepT[e.level]?.push(g.t / 60); break;
       case 'heroDeath': deathsTotal++; break;
@@ -119,6 +120,7 @@ console.log(`comeback behind on castle at 6:00 won ${pct(comeback.castle, comeba
 console.log(`events   siege ${boss.spawn}: slain ${pct(boss.slain, boss.spawn)}% breach ${pct(boss.breach, boss.spawn)}% | clash ${clash.n}: KOs ${(clash.ko / Math.max(1, clash.n)).toFixed(2)} draws ${pct(clash.draw, clash.n)}% winner takes match ${pct(clash.winnerWon, clash.n - clash.draw)}% | grub ${grub.n}: killed ${pct(grub.killed, grub.n)}% avg ${(grub.coins / Math.max(1, grub.n)).toFixed(0)}g`);
 console.log('champions ' + HEROES.map(h => `${h.id} ${pct(hero[h.id].w, hero[h.id].n)}%(${hero[h.id].n}, d${(hero[h.id].deaths / Math.max(1, hero[h.id].n)).toFixed(1)})`).join('  '));
 if (dA !== dB || opt.planA || opt.planB) console.log('as side A  ' + HEROES.map(h => `${h.id} ${pct(hero[h.id].w0, hero[h.id].n0)}%(${hero[h.id].n0})`).join('  '));
+console.log(`tomes     read in ${pct(tome.games, setups.length)}% of matches, ${(tome.n / Math.max(1, tome.games)).toFixed(1)} in each of those, the first at ${med(tome.first).toFixed(1)}m, most by one champion ${tome.most}`);
 const totalSent = Object.values(sentBy).reduce((s, x) => s + x.n, 0), goldSent = UNITS.reduce((s, u) => s + sentBy[u.id].n * u.cost, 0);
 console.log('monsters  ' + UNITS.map(u => `${u.id} ${pct(sentBy[u.id].n, totalSent)}%/${pct(sentBy[u.id].n * u.cost, goldSent)}%g`).join('  '));
 const made = Object.values(crafted).reduce((s, x) => s + x.n, 0);

@@ -57,7 +57,7 @@ function patchFrag(src: string, thrift: boolean) {
       float dis=vFx.z; if(dis>.001){ float n=vn(vBind*9.)*.65+vn(vBind*23.)*.35; if(n<dis*1.05-.02) discard; }
       detail(); float cur=(vCol.a*255.-128.)/127.; float ao=vAE.x; vec3 base=vCol.rgb*vCol.rgb; if(vTeam.x>.5) base=mix(vec3(.05,.16,.52),vec3(.5,.035,.05),vTeam.y)*(.35+1.3*dot(base,vec3(.4,.5,.1))); float metal=vMA.y; float dk=vMB.y;
       base*=mix(1.,.62+gDet.r*.76,dk); // painted grain
-      float hi=smoothstep(.12,.62,cur+(gDet.a-.5)*.6*smoothstep(.04,.24,cur))*vMB.z, lo=smoothstep(.02,.6,-cur);
+      float hi=smoothstep(.12+.3*metal,.62+.3*metal,cur+(gDet.a-.5)*(.6-.42*metal)*smoothstep(.04,.24,cur))*vMB.z, lo=smoothstep(.02,.6,-cur); /* metal is worn at its edges only: a wide curve that counts as an edge turns a whole breastplate into tin */
       base=mix(base,mix(base*1.75+.05,vec3(.86,.84,.8),metal*.7),hi*.62); base*=1.-lo*.42; base*=mix(vec3(.72,.74,.86),vec3(1.),smoothstep(.15,.85,ao)); // edges catch light, creases go cool and dark
       if(vTint.a>0.) base=mix(base,vTint.rgb*(dot(base,vec3(.35,.5,.15))*1.6+.06),vTint.a);
       if(vFx.y>0.){ float f=smoothstep(.2,.8,vn(vBind*6.)+vFx.y*.9-.45); base=mix(base,vec3(.55,.8,1.),f*.8*vFx.y); }
@@ -81,7 +81,7 @@ ${VERT_HEAD}#define TEAM_ID ${TEAM_ID}
 ${TABLES}
 uniform float uTime,uHero; uniform vec3 uRim; uniform vec4 uLava; out vec3 vL; out float vD;
 void main(){ ${POS} vec3 w=transformed,N=normalize(IR*mat3(SK)*normalize(aNrm.xyz)); int mi=int(aPos.w*65535.+.5); vec4 A=uMatA[mi],B=uMatB[mi]; float cur=(aCol.a*255.-128.)/127.,ao=aNrm.w,metal=A.y; vec3 raw=aCol.rgb*aCol.rgb,base=raw;
-  if(mi==TEAM_ID) base=mix(vec3(.05,.16,.52),vec3(.5,.035,.05),iAnim.w)*(.35+1.3*dot(raw,vec3(.4,.5,.1))); float hi=smoothstep(.12,.62,cur)*B.z,lo=smoothstep(.02,.6,-cur); base=mix(base,mix(base*1.75+.05,vec3(.86,.84,.8),metal*.7),hi*.62); base*=1.-lo*.42; base*=mix(vec3(.72,.74,.86),vec3(1.),smoothstep(.15,.85,ao));
+  if(mi==TEAM_ID) base=mix(vec3(.05,.16,.52),vec3(.5,.035,.05),iAnim.w)*(.35+1.3*dot(raw,vec3(.4,.5,.1))); float hi=smoothstep(.12+.3*metal,.62+.3*metal,cur)*B.z,lo=smoothstep(.02,.6,-cur); base=mix(base,mix(base*1.75+.05,vec3(.86,.84,.8),metal*.7),hi*.62); base*=1.-lo*.42; base*=mix(vec3(.72,.74,.86),vec3(1.),smoothstep(.15,.85,ao));
   if(iTint.a>0.) base=mix(base,iTint.rgb*(dot(base,vec3(.35,.5,.15))*1.6+.06),iTint.a); if(iFx.y>0.) base=mix(base,vec3(.55,.8,1.),iFx.y*.6);
   vec3 V=normalize(cameraPosition-w); float fr=1.-clamp(dot(N,V),0.,1.),up=.35+.65*clamp(N.y*.5+.5,0.,1.); vec3 RV=reflect(-V,N); vec3 c=base*mix(dayAt(N,ao,1.),mix(uGndE,uSkyE*.82,smoothstep(-.3-A.x*.5,.35+A.x*.5,RV.y))*mix(.5,1.,ao)+dayAt(N,ao,1.)*.16,metal)+uSunC*mix(vec3(.04),base,metal)*pow(max(dot(N,normalize(V+uSunD)),0.),mix(48.,7.,A.x))*mix(3.,.3,A.x)*ao;
   c+=base*lampAt(w,N)*(.4+.6*ao); c+=uRim*pow(fr,3.2)*up*B.w*ao*(base*.8+.22)*(1.+uHero*1.2)+uHero*ao*(base*.42+.012)*(.35+.65*up); c+=base*vec3(1.,.36,.1)*uLava.z*exp(-max(abs(w.x-uLava.x)-uLava.y,0.)*.22)*ao*.6;

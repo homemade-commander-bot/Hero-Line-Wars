@@ -4,7 +4,7 @@
 // are looked at twenty times a second, slow facts eight times, and no animation runs forever.
 import type { Buff, GameEvent, GameState, HeroState, PlayerState, TeamId } from '../types';
 import { C } from '../data/constants';
-import { HERO_BY_ID } from '../data/heroes';
+import { ATTR_LABEL, HERO_BY_ID } from '../data/heroes';
 import { ITEM_BY_ID } from '../data/items';
 import { UNITS, UNIT_BY_ID, UNIT_HOTKEY } from '../data/units';
 import { boonNames, carried, Choice } from './boons';
@@ -12,7 +12,8 @@ import type { Ctx } from './ctx';
 import { abilityTip, buffInfo, foeRole, itemTip, monsterTip, ROLE_NAME } from './describe';
 import { bar, cls, coin, el, gold, html, ic, key, mmss, num, pic, q, roman, sty, txt, type Html } from './dom';
 import { Minimap } from './minimap';
-import { abilityAt, bodies, canRank, crowdBuff, everyone, goal, income, itemPrice, keepPrice, ledBuff, levy, maxRank, muster, nextBuy, nextOmen, nextStep, player, sellPrice, sentNow, wards } from './rules';
+import { abilityAt, bodies, canRank, crowdBuff, everyone, goal, income, itemPrice, keepPrice, ledBuff, levy, maxRank, muster, nextBuy, nextOmen, nextStep, player, sellPrice, sentNow, shelfOpen, tomePrice, wards } from './rules';
+import { tomeGain } from './scaling';
 
 type Tick = (g: GameState, p: PlayerState | null, dt: number) => void;
 const TEAM = ['Dawnhold', 'Duskreach'];
@@ -130,9 +131,9 @@ export class Hud {
   // ------------------------------------------------------------------ the war chest: purse, purchases, warbands, the horde
   private spend() {
     const c = this.c, box = el('spend'), sh = el('shops'), qbn = el('qb', '<i class="pic"></i><i class="shade"></i><span class="p"></span>', 'button'), im = sty(q(qbn, '.pic'), 'background-image'), shade = q(qbn, '.shade'), pr = txt(q(qbn, '.p')), can = cls(qbn, 'can'), off = cls(qbn, 'off'); let step: { id: string; price: number } | null = null, f0 = -1; box.append(qbn, sh); this.chest.append(box);
-    this.slow.push((_G, w) => { const gl = goal(w!); off(!gl); if (!gl) { step = null; return; } const b = nextBuy(w!, gl); step = b ?? nextStep(w!, gl); im(pic(c.host, 'icon', step.id)); pr(step.price); can(!!b); const f = b ? 0 : Math.round((1 - w!.gold / step.price) * 40) / 40; if (f !== f0) { f0 = f; shade.style.transform = `scaleY(${f})`; } });
-    qbn.addEventListener('click', () => { if (!step) return; if (c.host.buyItem(step.id)) { c.sfx('buy'); this.st = 9; } }); qbn.addEventListener('contextmenu', e => { e.preventDefault(); c.panel('forge'); });
-    c.tips.on(qbn, () => { const w = c.who()!, gl = goal(w); return gl && step ? itemTip(step.id, w, `<p class="hint">${step.id === gl ? 'The next piece on your path.' : `A part of ${ITEM_BY_ID[gl].name}, the next piece on your path.`} Click to buy: ${gold(step.price)}</p>`) : ''; }, 'up');
+    this.slow.push((_G, w) => { const gl = goal(w!), book = !gl && shelfOpen(w!.hero); off(!gl && !book); if (!gl && !book) { step = null; return; } const b = gl ? nextBuy(w!, gl) : w!.gold >= tomePrice(w!); step = !gl ? { id: 'tome' + HERO_BY_ID[w!.hero.defId].attr, price: tomePrice(w!) } : (b as ReturnType<typeof nextBuy>) ?? nextStep(w!, gl); im(pic(c.host, 'icon', step.id)); pr(step.price); can(!!b); const f = b ? 0 : Math.round((1 - w!.gold / step.price) * 40) / 40; if (f !== f0) { f0 = f; shade.style.transform = `scaleY(${f})`; } });
+    qbn.addEventListener('click', () => { if (!step) return; const a = HERO_BY_ID[c.who()!.hero.defId].attr; if (step.id === 'tome' + a) { if (c.host.buyTome(a)) this.st = 9; } else if (c.host.buyItem(step.id)) { c.sfx('buy'); this.st = 9; } }); qbn.addEventListener('contextmenu', e => { e.preventDefault(); c.panel('forge'); });
+    c.tips.on(qbn, () => { const w = c.who()!, gl = goal(w); if (!gl && step) { const a = HERO_BY_ID[w.hero.defId].attr; return `<h3>+${C.TOME_GAIN} ${ATTR_LABEL[a]}</h3><p class="sub">A tome from the shelf in the Forge</p><p>${tomeGain(w, a).plain}</p><p class="hint">Click to read one: ${gold(step.price)}. Right-click for the other tomes.</p>`; } return gl && step ? itemTip(step.id, w, `<p class="hint">${step.id === gl ? 'The next piece on your path.' : `A part of ${ITEM_BY_ID[gl].name}, the next piece on your path.`} Click to buy: ${gold(step.price)}</p>`) : ''; }, 'up');
     for (const [id, k, name, tip] of [['muster', '', 'Horde', 'Send monsters. Each one raises your income for good.'], ['forge', 'G', 'Forge', 'Weapons, armour and grimoires, and what they can grow into.'], ['council', 'H', 'Council', 'Train your champion and your horde, raise the Keep, mend the walls.']] as const) {
       const b = el(`shopb ${id === 'muster' ? 'ph' : ''}`, `<i class="pic" style="background-image:${id === 'muster' ? pic(c.host, 'bust', 'goblin') : pic(c.host, 'icon', id)}"></i>${k ? `<kbd>${k}</kbd>` : ''}<span>${name}</span>`, 'button'); b.dataset.p = id; b.addEventListener('click', () => c.panel(id)); c.tips.on(b, () => `<h3>${{ Forge: 'The Forge', Council: 'War Council', Horde: 'The Horde' }[name]}${k ? `<kbd>${k}</kbd>` : ''}</h3><p>${tip}</p>`, 'up');
       const on = cls(b, 'on'), can1 = cls(b, 'can'); this.slow.push((_G, p) => { on(c.openPanel() === id); if (id === 'forge') { const gl = goal(p!); can1(!!gl && p!.gold >= itemPrice(p!, gl)); } }); sh.append(b);
@@ -210,6 +211,7 @@ export class Hud {
       case 'bossBreach': this.announce(`Korghul breaches ${TEAM[e.team]}`, `${num(e.amount)} damage to the wall`, e.team === my ? 'bad' : 'good', 5, 2.8); break;
       case 'underdog': if (e.on) this.announce(`Underdog's Favour`, `${side(e.team)} ${me >= 0 && e.team === my ? 'earn more and hit harder' : 'earn more and hit harder'} until the walls are even`, e.team === my ? 'good' : 'bad', 2); break;
       case 'twilight': this.announce(e.level > 1 ? `Twilight deepens ${roman(Math.min(5, e.level))}` : 'Twilight', 'walls grow brittle, hordes grow bold', 'fire', 4, 2.8); break;
+      case 'tome': if (e.player === me && e.count === 1) this.announce('The Shelf of Tomes', 'from here on, gold buys strength itself', 'good', 3); break;
       case 'forge': { const p = e.player !== undefined ? player(g, e.player) : null, d = ITEM_BY_ID[e.itemId]; if (!p || !d) break; if (p.id === me && d.tier === 'masterwork') this.announce(d.name, 'a masterwork is yours', 'good', 3); else if (p.id !== me && d.tier !== 'basic') this.feed(`${nm(p)} forged <b>${d.name}</b>`, `<i class="pic" style="background-image:${pic(H, 'icon', d.id)}"></i>`); break; }
       case 'forgeMastery': if (e.complete) this.announce("The Forgemaster's Favour", `${TEAM[e.team]} has forged every recipe it needed`, e.team === my ? 'good' : 'bad', 3); break;
       case 'clashKO': { const by = player(g, e.player), v = player(g, e.victim); if (v) this.feed(by ? `${nm(by)} felled ${nm(v)}` : `${nm(v)} has fallen`, face((by ?? v).hero.defId)); break; }

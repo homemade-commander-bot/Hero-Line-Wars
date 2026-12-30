@@ -1,5 +1,5 @@
 // The contract between the interface (src/ui) and the game shell (src/main.ts).
-import type { GameEvent, GameState } from '../types';
+import type { Attr, GameEvent, GameState } from '../types';
 import type { Difficulty } from '../data/constants';
 import type { SkyId } from '../data/skies';
 import type { Task } from '../lesson';
@@ -19,7 +19,7 @@ export interface Host {
   start(o: MatchOpts): void; quitToMenu(): void; concede(): void; rematch(): void; sky(): void;   // sky = the choice of sky has changed: show it
   pause(on: boolean): void; isPaused(): boolean; canPause(): boolean; lesson(): Task | null; skip(): void;   // canPause = this match is yours alone, see PAUSABLE
   // orders for the human player (all return true on success; denials arrive as 'deny' events)
-  send(defId: string, n: number): void; buyItem(id: string): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
+  send(defId: string, n: number): void; buyItem(id: string): boolean; buyTome(attr: Attr): boolean; sellItem(slot: number): boolean; useItem(slot: number): void;
   council(track: string): boolean; upgradeKeep(): boolean; repair(): boolean; rankUp(slot: number): boolean; takeBoon(i: number): boolean; cast(slot: number): void; recall(): void;
   peek(on: boolean): void;                                   // look at the enemy lane
   watch(player: number): void;                               // spectator: follow a commander, -1 = free camera

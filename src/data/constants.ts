@@ -229,6 +229,11 @@ export const C = {
   RUNE_BOUNTY: 50, // gold for a bounty relic (+ RUNE_BOUNTY_PER_MIN)
   RUNE_BOUNTY_PER_MIN: 7,
 
+  // the shelf of tomes: what gold is for once every place in the bag holds a masterwork. No limit; every tome read makes the next one dearer
+  TOME_GAIN: 6, // points of the attribute
+  TOME_COST: 400,
+  TOME_STEP: 40,
+
   // Forge-Mastery: a team bonus for every distinct T2/T3 recipe
   FORGE_INCOME_PER: 0.01,
   FORGE_FULL: [0, 9, 0, 15], // distinct recipes that complete the set, by team size

@@ -61,7 +61,7 @@ export class Pose {
 }
 
 /** What a hand is made to hold: from the wrist to the middle of the grip, the line the haft takes (thumb side), and which way the wrist lies from the haft. All in the rest pose */
-interface Fist { i: number; c: P3; a: P3; u: P3; b: P3; m: P3; r: number; /** the way the hand points, from the wrist to the knuckles */ d: P3 }
+interface Fist { i: number; c: P3; a: P3; u: P3; b: P3; m: P3; r: number; /** the way the hand points, from the wrist to the knuckles */ d: P3; /** the thumb's side */ t: P3 | null }
 /** a part of the body no hand can pass through: an ellipsoid riding on a bone, in rest-pose coordinates */
 interface Solid { i: number; c: P3; r: P3; side: number }
 const HELD = /^(sword|axe|hammer|tool|bow|blade|knife|staff)/;
@@ -70,15 +70,16 @@ const X = p3(), Y = p3(), W = p3(), H = p3(), P0 = p3(), T9 = new Float64Array(9
 export class Rig {
   G: Float32Array; private kids: number[][] = [];
   /** hands that are closed round something, weapons in them, hafts a second hand can take, and the solid parts of the body */
-  private fists: Record<string, Fist> = {}; private held: [number, string][] = []; private hafts: Record<string, number[]> = {}; private solid: Solid[] = [];
+  private fists: Record<string, Fist> = {}; private held: [number, string][] = []; private hafts: Record<string, number[]> = {}; private solid: Solid[] = []; /** bones that share the roll of an arm: [bone, joint it sits on, parent, whose turn is measured against the parent, line it rolls round, upper arm?] */ private rolls: { i: number; at: number; base: number; of: number; a: P3; up: boolean }[] = [];
   /** off = leave the hands where the clip puts them (for measuring) */ static loose = false;
   constructor(public m: ModelData) {
     this.G = new Float32Array(m.bones.length * 12); m.bones.forEach((b, i) => { this.kids[i] = []; if (b.parent >= 0) this.kids[b.parent].push(i); });
     const info = m.info ?? {}, palm: Record<string, number[]> = info.palm ?? {};
     for (const h of ['hand.L', 'hand.R']) {
-      const i = m.bi[h], g: number[] | undefined = info.grip?.[h], pm = palm[h]; if (i === undefined || (!g && !pm)) continue; const w = m.bones[i].pos, q = g ?? [...pm.slice(0, 3), 0, 0, 1], f: Fist = { i, c: [q[0] - w[0], q[1] - w[1], q[2] - w[2]], a: [q[3], q[4], q[5]], u: p3(), b: p3(), m: pm ? [pm[0] - w[0], pm[1] - w[1], pm[2] - w[2]] : [q[0] - w[0], q[1] - w[1], q[2] - w[2]], r: pm?.[3] ?? 0.06, d: pm && pm.length > 6 ? [pm[4], pm[5], pm[6]] : [0, -1, 0] };
+      const i = m.bi[h], g: number[] | undefined = info.grip?.[h], pm = palm[h]; if (i === undefined || (!g && !pm)) continue; const w = m.bones[i].pos, q = g ?? [...pm.slice(0, 3), 0, 0, 1], f: Fist = { i, c: [q[0] - w[0], q[1] - w[1], q[2] - w[2]], a: [q[3], q[4], q[5]], u: p3(), b: p3(), m: pm ? [pm[0] - w[0], pm[1] - w[1], pm[2] - w[2]] : [q[0] - w[0], q[1] - w[1], q[2] - w[2]], r: pm?.[3] ?? 0.06, d: pm && pm.length > 6 ? [pm[4], pm[5], pm[6]] : [0, -1, 0], t: info.thumb?.[h] ?? null };
       const k = dot(f.c, f.a); put(f.u, f.a[0] * k - f.c[0], f.a[1] * k - f.c[1], f.a[2] * k - f.c[2]); norm(f.u); cross(f.b, f.a, f.u); this.fists[h] = f; if (g) for (const j of this.kids[i]) if (HELD.test(m.bones[j].name)) { this.held.push([j, h]); this.hafts[m.bones[j].name] = g; }
     }
+    for (const s of ['.L', '.R']) for (const [tw, a, b, up] of [['twU', 'armU', 'armL', true], ['twL', 'armL', 'hand', false]] as const) { const i = m.bi[tw + s], u = m.bi[a + s], d = m.bi[b + s]; if (i === undefined) continue; const p = m.bones[u].pos, q = m.bones[d].pos, ax: P3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]]; norm(ax); this.rolls.push(up ? { i, at: u, base: m.bones[u].parent, of: u, a: ax, up } : { i, at: u, base: u, of: d, a: ax, up }); }
     Object.assign(this.hafts, info.haft ?? {}); for (const [b, c0, c1, c2, r0, r1, r2] of (info.solid ?? []) as [string, number, number, number, number, number, number][]) if (b in m.bi) this.solid.push({ i: m.bi[b], c: [c0, c1, c2], r: [r0, r1, r2], side: b.endsWith('.L') ? 1 : b.endsWith('.R') ? -1 : 0 });
   }
   private bone(p: Pose, i: number) {
@@ -173,6 +174,34 @@ export class Rig {
       if (!hit) return; put(goal, G[o + 3] + W[0], G[o + 7] + W[1], G[o + 11] + W[2]); for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) T9[r * 3 + c] = G[o + r * 4 + c]; const s = Math.hypot(T9[0], T9[3], T9[6]) || 1; for (let i = 0; i < 9; i++) T9[i] /= s; this.elbow(f.i, pole); pole[0] += 0.25 * sd; this.limb(p, name, goal, 1, pole); this.face(p, f.i, 1); if (Math.hypot(W[0], W[1], W[2]) < 0.004) return;
     }
   }
+  /** Hands are told where to be and how to lie; whether an arm can do that is another matter. When the thumb ends up far from where the elbow has it, or the wrist is bent too sharply, the elbow gives way,
+   *  as it does in life: it swings round the line from shoulder to wrist to where the whole arm is most at ease. The hand itself stays where it is. A blend of seven places instead of the best one, so it never jumps */
+  private elbows(p: Pose, name: string, f: Fist) {
+    if (!f.t) return; const G = this.G, h = f.i * 12, e = this.m.bones[f.i].parent, a = this.m.bones[e].parent, eo = e * 12, ao = a * 12, sd = name.endsWith('.L') ? 1 : -1; put(from, G[eo + 3] - G[ao + 3], G[eo + 7] - G[ao + 7], G[eo + 11] - G[ao + 11]); put(to, G[h + 3] - G[eo + 3], G[h + 7] - G[eo + 7], G[h + 11] - G[eo + 11]); const l1 = norm(from), l2 = norm(to), bent = Math.min(1, (0.9 - dot(from, to)) / 0.3); if (bent <= 0 || l1 < 1e-4 || l2 < 1e-4) return;
+    const go = (v: P3, q: P3) => { put(v, G[h] * q[0] + G[h + 1] * q[1] + G[h + 2] * q[2], G[h + 4] * q[0] + G[h + 5] * q[1] + G[h + 6] * q[2], G[h + 8] * q[0] + G[h + 9] * q[1] + G[h + 10] * q[2]); norm(v); }; go(Y, f.t); go(d, f.d); // thumb's side and the way the hand points
+    put(H, G[h + 3] - G[ao + 3], G[h + 7] - G[ao + 7], G[h + 11] - G[ao + 11]); const L = norm(H), r = dot(from, H), side = Math.sqrt(Math.max(0, 1 - r * r)); if (side < 0.05) return; put(P0, from[0] - H[0] * r, from[1] - H[1] * r, from[2] - H[2] * r); norm(P0);
+    const at = (b: number) => { const c = Math.cos(b), s = Math.sin(b); put(pole, P0[0] * c + (H[1] * P0[2] - H[2] * P0[1]) * s, P0[1] * c + (H[2] * P0[0] - H[0] * P0[2]) * s, P0[2] * c + (H[0] * P0[1] - H[1] * P0[0]) * s); };
+    let sum = 0, best = 0, none = 0; for (let i = -3; i <= 3; i++) {
+      const b = i * 24 * D; at(b); put(from, H[0] * r + pole[0] * side, H[1] * r + pole[1] * side, H[2] * r + pole[2] * side); put(to, H[0] * L - from[0] * l1, H[1] * L - from[1] * l1, H[2] * L - from[2] * l1); norm(to); const k = -dot(from, to); put(X, -from[0] - to[0] * k, -from[1] - to[1] * k, -from[2] - to[2] * k); if (norm(X) < 0.05) continue; const q = dot(Y, to); put(W, Y[0] - to[0] * q, Y[1] - to[1] * q, Y[2] - to[2] * q); const clear = norm(W);
+      const wr = (Math.acos(Math.max(-1, Math.min(1, dot(X, W)))) / D - 55) / 55, fl = (Math.acos(Math.max(-1, Math.min(1, dot(to, d)))) / D - 45) / 35, rib = Math.max(0, -0.15 - pole[0] * sd) * 3, cost = (wr > 0 ? wr * wr * Math.min(1, clear * 2) : 0) + (fl > 0 ? fl * fl : 0) + rib * rib + i * i * 0.055; if (i === 0) none = cost; const w = Math.exp(-cost * 2.6); sum += w; best += w * b;
+    }
+    const by = best / (sum || 1) * bent * Math.min(1, Math.max(0, none - 0.1) * 2.5); if (Math.abs(by) < 0.02) return; at(by);
+    const s = 1 / (Math.hypot(G[h], G[h + 4], G[h + 8]) || 1); for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) T9[i * 3 + j] = G[h + i * 4 + j] * s; put(goal, G[h + 3], G[h + 7], G[h + 11]); this.limb(p, name, goal, 1, pole); this.face(p, f.i, 1);
+  }
+  /** The turn of a bone against the one before it, taken apart into swing and roll. The top of the upper arm swings and does not roll; the lower half of the forearm rolls with the hand */
+  private share() {
+    const G = this.G;
+    for (const k of this.rolls) {
+      const b = k.base * 12, o = k.of * 12, h = k.i * 12, j = k.at * 12, sb = 1 / (Math.hypot(G[b], G[b + 4], G[b + 8]) || 1), so = 1 / (Math.hypot(G[o], G[o + 4], G[o + 8]) || 1), s = Math.hypot(G[j], G[j + 4], G[j + 8]), M = (r: number, c: number) => (G[b + r] * G[o + c] + G[b + 4 + r] * G[o + 4 + c] + G[b + 8 + r] * G[o + 8 + c]) * sb * so;
+      const m0 = M(0, 0), m4 = M(1, 1), m8 = M(2, 2), t = m0 + m4 + m8; let x: number, y: number, z: number, w: number;
+      if (t > 0) { const q = 0.5 / Math.sqrt(t + 1); w = 0.25 / q; x = (M(2, 1) - M(1, 2)) * q; y = (M(0, 2) - M(2, 0)) * q; z = (M(1, 0) - M(0, 1)) * q; } else if (m0 > m4 && m0 > m8) { const q = 2 * Math.sqrt(1 + m0 - m4 - m8); w = (M(2, 1) - M(1, 2)) / q; x = 0.25 * q; y = (M(0, 1) + M(1, 0)) / q; z = (M(0, 2) + M(2, 0)) / q; } else if (m4 > m8) { const q = 2 * Math.sqrt(1 + m4 - m0 - m8); w = (M(0, 2) - M(2, 0)) / q; x = (M(0, 1) + M(1, 0)) / q; y = 0.25 * q; z = (M(1, 2) + M(2, 1)) / q; } else { const q = 2 * Math.sqrt(1 + m8 - m0 - m4); w = (M(1, 0) - M(0, 1)) / q; x = (M(0, 2) + M(2, 0)) / q; y = (M(1, 2) + M(2, 1)) / q; z = 0.25 * q; }
+      const [ax, ay, az] = k.a; let d = x * ax + y * ay + z * az; const n = Math.hypot(d, w); let qx: number, qy: number, qz: number, qw: number;
+      if (k.up) { let c = 1, e = 0; if (n > 1e-4) { c = w / n; e = -d / n; } const tx = ax * e, ty = ay * e, tz = az * e; qx = w * tx + x * c + y * tz - z * ty; qy = w * ty - x * tz + y * c + z * tx; qz = w * tz + x * ty - y * tx + z * c; qw = w * c - x * tx - y * ty - z * tz; }
+      else { if (w < 0) { w = -w; d = -d; } const a = Math.max(-1.05, Math.min(1.05, Math.atan2(d, w) * 0.62)), e = Math.sin(a); qx = ax * e; qy = ay * e; qz = az * e; qw = Math.cos(a); }
+      const r0 = 1 - 2 * (qy * qy + qz * qz), r1 = 2 * (qx * qy - qz * qw), r2 = 2 * (qx * qz + qy * qw), r3 = 2 * (qx * qy + qz * qw), r4 = 1 - 2 * (qx * qx + qz * qz), r5 = 2 * (qy * qz - qx * qw), r6 = 2 * (qx * qz - qy * qw), r7 = 2 * (qy * qz + qx * qw), r8 = 1 - 2 * (qx * qx + qy * qy), f = sb * s;
+      for (let r = 0; r < 12; r += 4) { const u = G[b + r] * f, v = G[b + r + 1] * f, q = G[b + r + 2] * f; G[h + r] = u * r0 + v * r3 + q * r6; G[h + r + 1] = u * r1 + v * r4 + q * r7; G[h + r + 2] = u * r2 + v * r5 + q * r8; G[h + r + 3] = G[j + r + 3]; }
+    }
+  }
   /** pose -> matrices (writes 12 floats per bone into out at offset) */
   solve(p: Pose, out: Float32Array, off = 0) {
     const bs = this.m.bones; for (let i = 0; i < bs.length; i++) this.bone(p, i);
@@ -184,7 +213,7 @@ export class Rig {
     const tight = !Rig.loose, held = p.grip; if (tight) { this.follow(p); if (this.solid.length) for (const h in this.fists) { let w = 0; for (const g of held) if (g.hand === h) w += g.w; if (w < 0.5) this.clear(p, h); } }
     if (tight) for (const h in this.fists) { let busy = false; for (const q of this.held) if (q[1] === h) busy = true; for (const g of held) if (g.hand === h && g.w > 0.5) busy = true; if (!busy) this.wrist(p, this.fists[h]); }
     for (const g of held) { if (g.w <= 0.001) continue; const j = this.m.bi[g.bone]; if (j === undefined) continue; const f = this.fists[g.hand], line = this.hafts[g.bone]; if (tight && f && line) { this.grasp(p, f, g.hand, j, g, line); continue; } const sd = g.hand.endsWith('.L') ? 1 : -1; this.limb(p, g.hand, this.point(j, g.x, g.y, g.z, goal), g.w, put(pole, 0.6 * sd, -0.8, -0.3)); }
-    this.skin(out, off);
+    if (tight && this.rolls.length) for (const h in this.fists) this.elbows(p, h, this.fists[h]); if (this.rolls.length) this.share(); this.skin(out, off);
   }
   skin(out: Float32Array, off = 0) { const G = this.G, bs = this.m.bones; for (let i = 0; i < bs.length; i++) { const o = i * 12, b = bs[i].pos; for (let r = 0; r < 3; r++) { const h = o + r * 4, k = off + h; out[k] = G[h]; out[k + 1] = G[h + 1]; out[k + 2] = G[h + 2]; out[k + 3] = G[h + 3] - G[h] * b[0] - G[h + 1] * b[1] - G[h + 2] * b[2]; } } }
 }

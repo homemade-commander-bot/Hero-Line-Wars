@@ -10,20 +10,23 @@ function mkNoise(seed: number) {
 }
 const { fbm, cell } = mkNoise(7);
 const sat = (v: number) => Math.max(0, Math.min(1, v));
+/** forged metal is dented and scratched in every direction; lines that all run the same way look like a tin can */
+const CUTS = Array.from({ length: 44 }, (_, i) => { const q = (k: number) => { const x = Math.sin((i + 1) * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }, a = q(3) * Math.PI; return [q(1), q(2), Math.cos(a), Math.sin(a), 0.03 + q(4) * q(4) * 0.2, 0.35 + q(5) * 0.65]; });
+const scratch = (u: number, v: number) => { let m = 0; for (const [x, y, c, s, l, d] of CUTS) { let p = u - x, q = v - y; p -= Math.round(p); q -= Math.round(q); const t = Math.max(-l, Math.min(l, p * c + q * s)), e = Math.hypot(p - c * t, q - s * t) * N; if (e < 1.6) m = Math.max(m, d * (1 - e / 1.6) * (1 - Math.abs(t) / l * 0.6)); } return m; };
 const L: ((u: number, v: number) => number)[] = [
   (u, v) => 0.5 + (fbm(u, v, 6, 6, 5) - 0.5) * 0.9 - sat(0.25 - cell(u, v, 40)[0]) * 0.5,
   (u, v) => { const row = Math.floor(v * 14), x = u * 10 + (row & 1) * 0.5, fx = x - Math.floor(x) - 0.5, fy = v * 14 - row, r = Math.hypot(fx * 1.05, fy * 0.62 - 0.12); return sat(1.05 - r * 1.5) * 0.8 + (fbm(u, v, 10, 10, 3) - 0.5) * 0.35 + 0.05; },
   (u, v) => { const w = (fbm(u, v, 5, 3, 3) - 0.5) * 0.12; return sat(0.5 + (fbm(u + w, v, 34, 3, 3) - 0.5) * 1.9 + (fbm(u + w, v, 9, 2, 2) - 0.5) * 0.7); },
   (u, v) => { const a = Math.sin(u * Math.PI * 2 * 32), b = Math.sin(v * Math.PI * 2 * 32); return 0.5 + (a * b > 0 ? 0.16 : -0.16) * (0.6 + 0.4 * Math.abs(a)) + (fbm(u, v, 5, 5, 5) - 0.5) * 0.7; },
   (u, v) => { const c = cell(u, v, 18), d = cell(u, v, 7); return sat(0.25 + (c[1] - c[0]) * 0.75 + (d[1] - d[0]) * 0.35) * 0.8 + (fbm(u, v, 8, 8, 3) - 0.5) * 0.4; },
-  (u, v) => { const s = fbm(u, v, 3, 48, 3), s2 = fbm(u + 0.13, v, 40, 4, 3), n = fbm(u, v, 7, 7, 4); return sat(0.55 + (s - 0.5) * 0.5 + (s2 - 0.5) * 0.35 + (n - 0.5) * 0.5 - (s2 > 0.72 ? 0.25 : 0)); },
+  (u, v) => { const c = cell(u, v, 9), n = fbm(u, v, 5, 5, 4), f = fbm(u, v, 22, 22, 3); return sat(0.56 + (n - 0.5) * 0.7 + (f - 0.5) * 0.22 - sat(0.42 - c[0]) * 0.3 - scratch(u, v) * 0.34); },
   (u, v) => { const w = fbm(u, v, 4, 2, 3) * 0.5; const g = Math.sin((u * 9 + w * 3) * Math.PI * 2); return sat(0.55 + g * 0.16 + (fbm(u, v, 48, 4, 3) - 0.5) * 0.9 - (Math.abs(g) < 0.08 ? 0.18 : 0)); },
   (u, v) => { const c = cell(u, v, 5), r = 1 - Math.abs(fbm(u, v, 5, 5, 5) - 0.5) * 6; return sat(0.6 + (fbm(u, v, 8, 8, 5) - 0.5) * 1.1 - sat(r) * 0.45 - sat(0.09 - (c[1] - c[0])) * 3.5 + (c[2] - 0.5) * 0.2); },
 ];
 let tex: THREE.DataArrayTexture | null = null;
 export function detailTexture(): THREE.DataArrayTexture {
   if (tex) return tex;
-  const S = [1.0, 2.6, 2.2, 1.2, 2.0, 1.1, 1.8, 2.6], data = new Uint8Array(N * N * 4 * L.length), H = new Float32Array(N * N);
+  const S = [1.0, 2.6, 2.2, 1.2, 2.0, 0.85, 1.8, 2.6], data = new Uint8Array(N * N * 4 * L.length), H = new Float32Array(N * N);
   L.forEach((f, l) => {
     let m = 0; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) m += H[y * N + x] = f(x / N, y / N); m /= N * N;
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {

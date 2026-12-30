@@ -1,5 +1,5 @@
 // What makes an ability stronger: where its number comes from right now, and what an item or a lesson would change.
-import type { AbilityDef, HeroDef, HeroState, PlayerState } from '../types';
+import type { AbilityDef, Attr, HeroDef, HeroState, PlayerState } from '../types';
 import { C } from '../data/constants';
 import { ABILITY_BY_ID, ATTR_LABEL, HERO_BY_ID } from '../data/heroes';
 import { ITEM_BY_ID } from '../data/items';
@@ -51,6 +51,13 @@ export function changes(p: PlayerState, id: string): Change[] {
   const out: Change[] = [], put = (i: string, slot: number, name: string, x: number, y: number, unit = '') => { if (Math.abs(y - x) >= 0.5) out.push({ id: i, slot, name, from: x, to: y, unit }); }, dps = (x: HeroState) => (x.d.dmg / x.d.atkInterval) * (1 + x.d.crit * (C.CRIT_MULT - 1)); put('weapon', -1, 'Blows', dps(a), dps(b), ' a second');
   for (let s = 0; s < 4; s++) { const ab = abilityAt(h, s), m = mainOf(ab); if (m) put(ab.id, s, ab.name, m.at(a, h.ranks[s]), m.at(b, h.ranks[s]), m.unit); }
   return out;
+}
+/** the same for a tome: the plain numbers it adds, and every blow and ability that hits harder for it */
+export function tomeGain(p: PlayerState, attr: Attr): { plain: string; hits: Change[] } {
+  const h = p.hero, a = ghost(h, { buffs: [] }), b = ghost(h, { buffs: [], bonus: { ...h.bonus, [attr]: h.bonus[attr] + C.TOME_GAIN } }), out: string[] = [], put = (n: number, t: string, d = 0) => { if (n >= (d ? 0.05 : 0.5)) out.push(`+${d ? +n.toFixed(d) : Math.round(n)}${t}`); };
+  put(b.d.dmg - a.d.dmg, ' damage'); put(b.d.maxHp - a.d.maxHp, ' health'); put((a.d.atkInterval / b.d.atkInterval - 1) * 100, '% attack speed', 1); put(b.d.armor - a.d.armor, ' armour', 1); put((b.d.crit - a.d.crit) * 100, '% critical', 1); put(b.d.maxMana - a.d.maxMana, ' mana'); put(b.d.sp - a.d.sp, ' spell power'); if (out.length < 3) put(b.d.manaRegen - a.d.manaRegen, ' mana a second', 1); if (out.length < 3) put(b.d.hpRegen - a.d.hpRegen, ' health a second', 1);
+  const hits: Change[] = [], add = (id: string, slot: number, name: string, x: number, y: number, unit = '') => { if (y - x >= 0.5) hits.push({ id, slot, name, from: x, to: y, unit }); }, dps = (x: HeroState) => (x.d.dmg / x.d.atkInterval) * (1 + x.d.crit * (C.CRIT_MULT - 1)); add('weapon', -1, 'Blows', dps(a), dps(b), ' a second');
+  for (let s = 0; s < 4; s++) { const ab = abilityAt(h, s), m = mainOf(ab); if (m) add(ab.id, s, ab.name, m.at(a, h.ranks[s]), m.at(b, h.ranks[s]), m.unit); } return { plain: out.join(', '), hits };
 }
 export function changesHtml(p: PlayerState, id: string, icon: (id: string) => string, keys: string[]): string {
   const L = changes(p, id), n = HERO_BY_ID[p.hero.defId].name, have = p.hero.items.some(x => x?.defId === id) && ITEM_BY_ID[id].rank > 1; if (!L.length) return `<p class="fxn">No blow and no ability of ${n} hits harder with it.</p>`;
