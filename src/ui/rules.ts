@@ -28,7 +28,7 @@ export function nextBuy(p: PlayerState, id: string): { id: string; price: number
 /** the cheapest step toward an item, affordable or not */
 export function nextStep(p: PlayerState, id: string): { id: string; price: number } { const t = plan(p, id), c = steps(t).filter(n => n.price > 0).sort((a, b) => a.price - b.price)[0]; return c && c.price < t.price ? { id: c.id, price: c.price } : { id, price: t.price }; }
 /** the champion's recommended masterworks, in order; the first one not yet owned is the goal */
-export const goal = (p: PlayerState): string | null => (HERO_BY_ID[p.hero.defId].path ?? []).find(i => !owns(p, i)) ?? (E.shelfOpen(p.hero) ? null : RECIPES.find(r => r.rank === 3 && r.builds.includes(HERO_BY_ID[p.hero.defId].role) && !owns(p, r.id))?.id ?? null);
+export const goal = (p: PlayerState): string | null => p.hero.items.every(i => i && ITEM_BY_ID[i.defId].rank === 3) ? null : (HERO_BY_ID[p.hero.defId].path ?? []).find(i => !owns(p, i)) ?? (E.shelfOpen(p.hero) ? null : ([HERO_BY_ID[p.hero.defId].role, 'tank'] as const).map(b => RECIPES.find(r => r.rank === 3 && r.builds.includes(b) && !owns(p, r.id))).find(Boolean)?.id ?? null);
 export const shelfOpen = E.shelfOpen, tomePrice = E.tomeCost, tomesRead = E.tomesRead, masterworks = (p: PlayerState) => p.hero.items.filter(i => i && ITEM_BY_ID[i.defId].rank === 3).length;
 
 // ------------------------------------------------------------------ warbands

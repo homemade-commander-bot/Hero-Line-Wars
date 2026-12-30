@@ -215,7 +215,7 @@ class Model:
         """shapes that nobody sees: they stand for a finished surface wherever the sculpted parts ask what is near them (shading, buried triangles)"""
         p = s.part(name, h=.03, **{'bone': 'head', **defaults}); p.ghost = True; return p
     def build(s, out, quality=1.0, aoDirs=26, verbose=True):
-        t0 = time.time(); whole = s.fine > 1; quality *= s.fine; nodes = [n for p in s.parts for n in p.nodes]
+        t0 = time.time(); whole = bool(s.twist); quality *= s.fine; nodes = [n for p in s.parts for n in p.nodes]
         N = (Node * len(nodes))(*nodes); P = (PartRef * len(s.parts))(); f = 0
         pool = np.asarray(s.pool or [0], np.float32); pp = pool.ctypes.data_as(ctypes.POINTER(F))
         lo, hi = map(np.asarray, s.bounds)

@@ -12,7 +12,7 @@
 - **Armour looks like metal, not like tin.** Dents and scratches run every way, and only edges are worn bright.
 
 ### Tomes
-- **Own six masterworks and the shelf opens** at the end of the Forge's road. A Tome of Strength, Agility or Intelligence adds 6 points for good. The first costs 400 gold, every further one 40 more, and there is no last one.
+- **Own six masterworks and the shelf opens** at the end of the Forge's road. A tome adds 9 Strength, 9 Intelligence or 4 Agility for good. The first costs 400 gold, every further one 40 more, and there is no last one.
 - The button beside your gold buys the tome of your own attribute once your road is finished. The scoreboard counts what everybody has read, and the computer's champions read too.
 - **Long war**, a switch in the main menu: both keeps stand twice as strong and the Twilight falls at 28:00 instead of 14:00. In a normal war one match in five gets as far as the first tome; in a long one four in five do, with ten tomes read on average.
 

@@ -44,7 +44,7 @@ The **Tutorial** in the main menu is a short real battle with a guide: fifteen t
 - **Hold your lane** with your champion. Kills pay gold and experience, and big blows are drawn on the ground before they land.
 - **Forge items.** 12 basics grow into 9 forged pieces and 12 masterworks. The whole tree is visible: click any item to see what it is made of and what it can become.
 - **Take boons.** At levels 4, 8 and 12 you choose one of three cards: two change your own abilities, the third is a gift of the Vale. There are 168 of them, and they last the whole match.
-- **Read tomes.** Six masterworks open the shelf: a Tome of Strength, Agility or Intelligence adds 6 points for good, and there is no last one.
+- **Read tomes.** Six masterworks open the shelf: a tome adds 9 Strength, 9 Intelligence or 4 Agility for good, and there is no last one.
 - **Council and Keep.** Train yourself or your warbands, and raise the Keep to II and III to unlock bigger monsters.
 - **Raze the enemy keep.** Typical matches last 11 to 16 minutes. In a **long war** (a switch in the main menu) both keeps are twice as strong and the Twilight waits until 28:00.
 

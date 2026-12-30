@@ -76,7 +76,7 @@ Tempest's Fury (stormfang+longblade: chain every 3rd hit, 5 targets, micro-stun)
 Forge-Mastery (team bonus per distinct T2/T3 crafted) stays, smaller.
 Each item has `builds: string[]` (hero archetypes: bruiser, tank, marksman, duelist, mage, support, builder) so the shop can recommend a path per champion (`HeroDef.path: string[]` = 4-6 item ids in order).
 
-**Tomes.** When all six slots hold masterworks the shelf opens and stays open. A tome adds `TOME_GAIN` (6) points of one attribute for good; it costs `TOME_COST` (400) plus `TOME_STEP` (40) for every tome already read, whatever its kind. Straight price growth on purpose: income grows faster than that late in a match, so there is always another tome, but never two for one. The computer reads its own attribute once the council's Might is no better bargain.
+**Tomes.** When all six slots hold masterworks the shelf opens and stays open. A tome adds `TOME_GAIN` points of one attribute for good (9 Strength, 9 Intelligence, 4 Agility: agility multiplies with itself, and measured in long wars equal tomes made every agility champion win); it costs `TOME_COST` (400) plus `TOME_STEP` (40) for every tome already read, whatever its kind. Straight price growth on purpose: income grows faster than that late in a match, so there is always another tome, but never two for one. The computer reads its own attribute once the council's Might is no better bargain.
 
 ## War Council
 Might (primary attribute), Arms (damage), Guard (armour + health), Horde Plating (your sends +6% health), Horde Fury (your sends +6% damage); 8-10 ranks each with rising cost. Castle repair as today.
