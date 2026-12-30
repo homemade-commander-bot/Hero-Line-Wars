@@ -2408,7 +2408,8 @@ const TOWER_AB: Record<string, string> = Object.fromEntries(Object.entries(TOWER
 function shot(ab: AbilityDef, base: number, rate: number, aura: boolean, owner: HeroState, rank: number): number {
   const big = ab.id === 'citadel' ? 2.2 : aura ? 0.5 : rate < 0.6 ? 0.42 : 1; let itemDmg = 0;
   for (const it of owner.items) if (it) itemDmg += ITEM_BY_ID[it.defId].stats.dmg ?? 0;
-  return base * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, rank)) + (owner.d.sp * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
+  const read = owner.tomes, learnt = read ? read[HERO_BY_ID[owner.defId].attr] * C.TOME_GAIN[HERO_BY_ID[owner.defId].attr] * C.SP_PER_ATTR * (1 - C.TOME_TOWER) : 0;
+  return base * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, rank)) + ((owner.d.sp - learnt) * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
 }
 export function towerDamage(tw: TowerState, owner: HeroState): number { const ab = known(owner, TOWER_AB[tw.kind]); return shot(ab, tw.baseDmg, tw.fireRate, tw.aura, owner, owner.ranks[ab.slot]); }
 /** the same for a tower that does not stand yet */
