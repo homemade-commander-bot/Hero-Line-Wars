@@ -232,7 +232,7 @@ export const C = {
   RUNE_BOUNTY_PER_MIN: 7,
 
   // the shelf of tomes: what gold is for once every place in the bag holds a masterwork. No limit; every tome read makes the next one dearer
-  TOME_GAIN: { str: 9, agi: 4, int: 9 } as Record<'str' | 'agi' | 'int', number>, // points of the attribute. Agility multiplies with itself (damage, pace, critical hits), so its tomes are thinner
+  TOME_GAIN: { str: 10, agi: 5, int: 20 } as Record<'str' | 'agi' | 'int', number>, // points of the attribute, each worth about 3% of a full bag's strength: agility multiplies with itself (damage, pace, critical hits), a mage's power comes mostly from the bag
   TOME_TOWER: 0.5, // a tower takes this much of what a tome teaches its builder: there are many of them, and each would take all of it
   TOME_COST: 400,
   TOME_STEP: 40,

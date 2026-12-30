@@ -6,7 +6,7 @@
 // ---------------------------------------------------------------------------
 
 import type { AbilityDef, Attr, GameState, HeroState, PlayerState, TeamId, UnitState, Vec } from './types';
-import { C, clampToArena, fountainPos, laneCenterX, laneOf, type CouncilKey } from './data/constants';
+import { C, COUNCIL_KEYS, clampToArena, fountainPos, laneCenterX, laneOf, type CouncilKey } from './data/constants';
 import { HERO_BY_ID } from './data/heroes';
 import { UNITS, UNIT_BY_ID, type UnitSpec } from './data/units';
 import { ITEM_BY_ID, RECIPES } from './data/items';
@@ -562,7 +562,7 @@ function buy(g: GameState, pl: PlayerState, budget: number): number {
 
 /** The shelf of tomes, once there is nothing left to forge. Returns gold spent, 0 = saving up for the next one, -1 = a lesson at the council, for the champion or for the horde, is still the better bargain. */
 function read(g: GameState, pl: PlayerState, budget: number): number {
-  const ai = pl.ai!, h = pl.hero, def = HERO_BY_ID[h.defId], cost = tomeCost(pl) * ai.priceMult; if (!shelfOpen(h) || (pl.ai as any).unread) return -1; for (const k of ['might', 'plating', 'fury'] as const) if (pl.council[k] < C.COUNCIL_CAP[k] && councilCost(pl, k) < tomeCost(pl)) return -1;
+  const ai = pl.ai!, h = pl.hero, def = HERO_BY_ID[h.defId], cost = tomeCost(pl) * ai.priceMult; if (!shelfOpen(h) || (pl.ai as any).unread) return -1; for (const k of COUNCIL_KEYS) if (pl.council[k] < C.COUNCIL_CAP[k] && councilCost(pl, k) < tomeCost(pl)) return -1;
   if (cost > budget) return 0; const w: Record<Attr, number> = { str: (ai.deaths ?? 0) * 120 > g.t * 0.6 + 90 ? 0.8 : 0.35, agi: def.attr === 'int' ? 0.1 : 0.3, int: def.role === 'mage' || def.role === 'support' ? 0.4 : 0.08 }; w[def.attr] += 1.2;
   let pick: Attr = def.attr, bw = 0; for (const a of ['str', 'agi', 'int'] as const) { const v = w[a] * (0.3 + g.rng()); if (v > bw) { bw = v; pick = a; } }
   if (!tryTome(g, pl, pick, ai.priceMult)) return 0; ai.lastBuyAt = g.t; return cost;
