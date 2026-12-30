@@ -159,6 +159,7 @@ export interface NewGameOpts {
   humanPlayer: number; // global player index, or -1 for all-AI spectate
   difficulty: Difficulty | [Difficulty, Difficulty];
   seed?: number;
+  /** a long war: late Twilight, strong keeps */ long?: boolean;
 }
 
 export function randomLoadout(heroId: string, rng: () => number): string[] {
@@ -226,7 +227,7 @@ function newPlayer(id: number, team: TeamId, slot: number, heroId: string, loado
 
 export function newGame(opts: NewGameOpts): GameState {
   const rng = mulberry32(opts.seed ?? ((Math.random() * 2 ** 31) | 0)), n = opts.teamSize;
-  const castleHp = round(C.CASTLE_HP * (1 + C.CASTLE_HP_PER_ALLY * (n - 1)));
+  const castleHp = round(C.CASTLE_HP * (1 + C.CASTLE_HP_PER_ALLY * (n - 1)) * (opts.long ? C.LONG_KEEP : 1));
   const team = (tid: TeamId): TeamState => ({
     id: tid, name: tid === 0 ? 'Dawnhold' : 'Duskreach', castleHp, castleMaxHp: castleHp, castleShotAt: 0, volleyAt: 0, maxKeep: 1,
     underdog: false, lastStand: false, forgeMastery: 0, forgeComplete: false, players: [],
@@ -242,7 +243,7 @@ export function newGame(opts: NewGameOpts): GameState {
     drumAt: C.DRUM_FIRST, drumNum: 0, levyAt: C.DRUM_FIRST + C.DRUM_PERIOD / 2, nextGrubAt: C.GRUB_FIRST, towerVersion: [0, 0], nextWildAt: [22, 24], nextRuneAt: C.RUNE_PERIOD,
     clashPhase: 'none', clashUntil: 0, nextClashAt: C.CLASH_FIRST, clashScore: [0, 0], clashNum: 0,
     bossPhase: 'none', bossUntil: 0, nextBossAt: C.BOSS_FIRST, bossNum: 0, bossLane: -1, bossId: -1,
-    twilightLevel: 0, nextTwilightAt: C.TWILIGHT_AT,
+    twilightLevel: 0, nextTwilightAt: opts.long ? C.LONG_TWILIGHT : C.TWILIGHT_AT,
     events: [], nextId: 1, tick: 0, rng, discovered: [[], []],
   };
 }

@@ -125,6 +125,8 @@ export const C = {
 
   // Twilight: a forced endgame that escalates each minute
   TWILIGHT_AT: 14 * 60,
+  LONG_TWILIGHT: 28 * 60, // a long war: the Twilight waits twice as long...
+  LONG_KEEP: 2, // ...and both keeps are this much stronger, so that a full bag and a shelf of tomes come into their own
   TWILIGHT_PERIOD: 60,
   TWILIGHT_INCOME: 1.12,
   TWILIGHT_INCOME_CAP: 6,

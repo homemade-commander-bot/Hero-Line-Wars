@@ -5,7 +5,7 @@
 //   npx tsx src/sim.ts 24 warlord squire        uneven opponents
 //   npx tsx src/sim.ts 20 knight knight 3       warbands (3v3)
 // Options: seed=1000  v=1 (one line per match)  hero=sylri (always on team 0)  rounds=1 (every pairing of champions, both sides)
-//          greedA=1.5 greedB=1 (scale a side's send budget)  json=1 (machine-readable totals)
+//          greedA=1.5 greedB=1 (scale a side's send budget)  json=1 (machine-readable totals)  long=1 (a long war: strong keeps, late Twilight)  max=32 (minutes before it is called off)
 // ---------------------------------------------------------------------------
 
 import { allPlayers, newGame, randomHeroes, randomLoadout, step } from './engine';
@@ -20,7 +20,7 @@ import type { GameState } from './types';
 const args = process.argv.slice(2), opt: Record<string, string> = {}, pos: string[] = [];
 for (const a of args) { const i = a.indexOf('='); if (i > 0) opt[a.slice(0, i)] = a.slice(i + 1); else pos.push(a); }
 const dA = (pos[1] ?? 'knight') as Difficulty, dB = (pos[2] ?? dA) as Difficulty, size = (pos[3] === '3' ? 3 : 1) as 1 | 3;
-const seed0 = parseInt(opt.seed ?? '1000', 10), MAX_MIN = 32, verbose = opt.v === '1';
+const seed0 = parseInt(opt.seed ?? '1000', 10), MAX_MIN = parseInt(opt.max ?? '32', 10), verbose = opt.v === '1';
 
 // tuning without editing: C.XP_GROW=50  U.ogre.hp=1200  Ux.income=0.7 (every monster, multiplier)  A.shieldbreaker.dmg=90 / B.shieldbreaker=1.1 (one ability, multiplier) / Ax.<hero>.dmg=1.1 (that champion's abilities, multiplier)  H.baldric.growth.str=3.1  I.stormfang.cost=700  Ix.cost=0.8
 const POWER = ['dmg', 'lvl', 'ad', 'dps', 'dpsLvl', 'explodeDmg', 'explodeLvl', 'igniteDps', 'fieldDps', 'auraDps', 'auraLvl', 'drainDps', 'drainLvl', 'strikeDot', 'burnDps', 'pulseDmg', 'popDmg', 'towerDmg', 'zoneDps', 'zoneLvl', 'zapDmg', 'zapLvl', 'burst', 'burstLvl', 'popLvl', 'dotLvl', 'strikeDotLvl'];
@@ -58,7 +58,7 @@ let timeouts = 0, steps = 0, ms = 0, peakBodies = 0, bodySum = 0, castleKills = 
 const worthOf = (g: GameState, t: 0 | 1) => g.teams[t].players.reduce((s, p) => s + p.income * 6 + p.gold + p.hero.items.reduce((q, it) => q + (it ? ITEM_BY_ID[it.defId].cost : 0), 0) + p.hero.level * 60, 0) / size;
 
 function play(su: Setup, no: number) {
-  const rng = mulberry32(su.seed ^ 0x5bd1), g = newGame({ teamSize: size, heroIds: su.ids, loadouts: su.ids.map(id => randomLoadout(id, rng)), humanPlayer: -1, difficulty: [dA, dB], seed: su.seed });
+  const rng = mulberry32(su.seed ^ 0x5bd1), g = newGame({ teamSize: size, heroIds: su.ids, loadouts: su.ids.map(id => randomLoadout(id, rng)), humanPlayer: -1, difficulty: [dA, dB], seed: su.seed, long: opt.long === '1' });
   const ps = allPlayers(g), max = Math.round((MAX_MIN * 60) / C.DT), sent: Record<string, number>[] = [{}, {}], made: string[][] = [[], []], clashes: number[] = [];
   for (const p of ps) if (p.ai) p.ai.greed = parseFloat((p.team === 0 ? opt.greedA : opt.greedB) ?? '1');
   for (const p of ps) if (p.ai && opt.whim) p.ai.whim = true;

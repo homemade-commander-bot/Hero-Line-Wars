@@ -39,4 +39,4 @@ jobs:
         run: |
           args=$(jq -r --arg k "$JOB" '.[$k]' tools/sim-jobs.json)
           for i in 1 2 3 4; do npx tsx src/sim.ts $args seed=$(( (RANDOM * 32768 + RANDOM) % 900000000 )) json=1 > out$i.txt & done; wait
-          for i in 1 2 3 4; do echo "RESULT $JOB $(grep '^JSON ' out$i.txt | cut -c6-)"; grep -h '^sides\|^length' out$i.txt | sed "s/^/INFO $JOB /"; done
+          for i in 1 2 3 4; do echo "RESULT $JOB $(grep '^JSON ' out$i.txt | cut -c6-)"; grep -h '^sides\|^length\|^tomes' out$i.txt | sed "s/^/INFO $JOB /"; done

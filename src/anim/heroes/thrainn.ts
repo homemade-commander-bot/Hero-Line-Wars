@@ -54,8 +54,8 @@ class Act {
   }
   /** pins the hammer to its root-space place, whatever the right hand is doing */
   wield() { const [r, o] = this.at('hand.R'), f = app(this.HR, [0, 0, 1]), t = app(tr(r), add(add(this.H, f, -.8), o, -1)), d = add(rest('hammer'), rest('hand.R'), -1); this.put('hammer', mul(tr(r), this.HR)); return this.pos('hammer', t[0] - d[0], t[1] - d[1], t[2] - d[2]); }
-  /** knuckles on the hip, thumb up, the back of the hand to the front */
-  belt(): Hand { return { g: this.pt('hips', [.405, .70, .135]), f: [.12, 1, -.12], kn: [.18, .1, 1], pole: [1, .05, -.5] }; }
+  /** the thumb hooked behind the belt, the back of the hand to the front, the fingers hanging: a smith who has time */
+  belt(): Hand { return { g: this.pt('hips', [.37, .635, .30]), f: [-.86, .32, .42], kn: [.45, .05, .9], pole: [1, .05, -.55], open: .35 }; }
   feet(l: number[], r: number[], lp = 0, rp = 0) { this.ik('foot.L', l[0], l[1], l[2]).ik('foot.R', r[0], r[1], r[2]); return this.rot('foot.L', lp, 8, 0).rot('foot.R', rp, -8, 0); }
 }
 /** keyframed vectors: kv(t, [0, A], [.3, B, 'out'], ...) */
@@ -178,7 +178,7 @@ export const clips: Clips = {
   victory: clip(2.4, (p, t) => {
     const A = new Act(p), b = Math.abs(sin(t * 2)), s = sin(t * 2) > 0 ? 1 : -1, turnY = 14 * sin(t), beat = Math.abs(sin(t * 2, .25)); p.rot('root', 0, turnY, 0); A.body([.03 * s * b, -.05 + .11 * b, 0, -6 + 6 * beat, 8 * sin(t * 2), -7 * sin(t * 2)]);
     A.feet([.05 + (s > 0 ? .13 * b : 0), .1 * b + (s > 0 ? .13 * b : 0), .03 + (s > 0 ? .2 * b : 0)], [-.05 - (s < 0 ? .13 * b : 0), .1 * b + (s < 0 ? .13 * b : 0), .03 + (s < 0 ? .2 * b : 0)], s > 0 ? -26 * b : 14 * b, s < 0 ? -26 * b : 14 * b);
-    A.hammer([-.58, 1.06 + .3 * b, .16, 84 + 9 * sin(t * 2), 15 + 24 * sin(t), 0, .42], 0, 0, { g: [.62 + .04 * sin(t * 4), .98 + .22 * b, .28], f: [-.2, .5, .8], pole: [.6, -.7, -.3] }); A.look(FWD, .6, -8 - 6 * b, 0, 9 * sin(t * 2)); A.face(.35 + .5 * beat, -1, 12 + 16 * b);
+    A.hammer([-.58, 1.06 + .3 * b, .16, 84 + 9 * sin(t * 2), 15 + 24 * sin(t), 0, .42], 0, 0, A.belt()); A.look(FWD, .6, -8 - 6 * b, 0, 9 * sin(t * 2)); A.face(.35 + .5 * beat, -1, 12 + 16 * b);
   }, { loop: true }),
   // plants the hammer, sits on it, wrings himself a drink out of the beard
   taunt: clip(5.6, (p, t) => {

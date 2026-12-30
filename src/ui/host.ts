@@ -9,7 +9,7 @@ export type Mode = 'play' | 'spectate' | 'lesson';
 /** Which of them one person may bring to a halt. Alone against the computer, always. A mode for several players gets false here, and with that it has no pause button, no pause key, no pace of its own, and its menu opens while the battle goes on.
  *  There is no default on purpose: whoever adds a mode has to answer the question, or the program does not build */
 export const PAUSABLE: Record<Mode, boolean> = { play: true, spectate: true, lesson: true };
-export interface MatchOpts { mode: Mode; teamSize: 1 | 3; difficulty: Difficulty; heroId: string; loadout: string[]; }  // heroId '' = random
+export interface MatchOpts { mode: Mode; teamSize: 1 | 3; difficulty: Difficulty; heroId: string; loadout: string[]; /** a long war: strong keeps, late Twilight */ long?: boolean; }  // heroId '' = random
 export interface Settings { quality: 'auto' | 'low' | 'medium' | 'high'; controls: 'moba' | 'wasd'; master: number; music: number; sfx: number; shake: number; numbers: boolean; speed: number; barks: boolean; sky: SkyId | 'any';
   camera: 'follow' | 'free' | 'lock'; pan: number; zoom: number; fps: number }          // follow = with the champion until you push the screen edge; free = only edges move it; lock = always on the champion. pan = edge speed 0..1, zoom = camera distance in metres (the wheel sets it), fps = pictures a second, 0 = as many as the screen shows, sky = 'any' lets every battle have another one
 
