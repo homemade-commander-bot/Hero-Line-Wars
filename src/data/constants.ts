@@ -171,7 +171,7 @@ export const C = {
   // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
   TRIO: { baldric: 0.88, gorvana: 0.9, thrainn: 0.64, joruun: 1, tarvek: 1.08, sylri: 1.32, vyrel: 1.52, korrigan: 1.34, maelis: 0.88, morrigan: 0.98, seraphine: 1.1 } as Record<string, number>,
   // a long duel rewards what grows without end (a wall, agility), so damage to monsters is trimmed or raised there as well
-  LONG: { gorvana: 1.06, thrainn: 1.06, joruun: 1.06, tarvek: 0.86, korrigan: 0.96, maelis: 0.96, seraphine: 1.08 } as Record<string, number>,
+  LONG: { gorvana: 1.06, thrainn: 1.06, joruun: 1.06, tarvek: 0.86, sylri: 1.05, vyrel: 0.94, korrigan: 0.95, morrigan: 1.04, maelis: 1.04, seraphine: 1.08 } as Record<string, number>,
   SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
   SWEEP_AGI: 0.35, // ...agility champions for this
   SWEEP_ARC: 2.5, // radians
