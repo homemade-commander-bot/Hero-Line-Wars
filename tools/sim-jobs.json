@@ -7,10 +7,14 @@
  "lw1_2": "0 warlord warlord 1 rounds=2 whim=1 long=1 max=70",
  "lk1_3": "0 knight knight 1 rounds=2 whim=1 long=1 max=70",
  "lw1_3": "0 warlord warlord 1 rounds=2 whim=1 long=1 max=70",
- "lk3_0": "60 knight knight 3 whim=1 long=1 max=70",
+ "lk1_4": "0 knight knight 1 rounds=2 whim=1 long=1 max=70",
+ "lw1_4": "0 warlord warlord 1 rounds=2 whim=1 long=1 max=70",
  "nk1_0": "0 knight knight 1 rounds=4 whim=1",
  "nw1_0": "0 warlord warlord 1 rounds=4 whim=1",
- "lk3_1": "60 knight knight 3 whim=1 long=1 max=70",
  "nk1_1": "0 knight knight 1 rounds=4 whim=1",
- "nw1_1": "0 warlord warlord 1 rounds=4 whim=1"
+ "nw1_1": "0 warlord warlord 1 rounds=4 whim=1",
+ "nk1_2": "0 knight knight 1 rounds=4 whim=1",
+ "nw1_2": "0 warlord warlord 1 rounds=4 whim=1",
+ "lk3_0": "60 knight knight 3 whim=1 long=1 max=70",
+ "lk3_1": "60 knight knight 3 whim=1 long=1 max=70"
 }
