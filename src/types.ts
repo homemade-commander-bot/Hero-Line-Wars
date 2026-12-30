@@ -648,6 +648,7 @@ export interface GameState {
   bossNum: number;
   bossLane: TeamId | -1; // the lane (team) currently besieged, -1 when idle
   bossId: number; // unit id of the active boss, -1 when none
+  long?: boolean; // a long war: strong keeps, a late Twilight
   twilightLevel: number;
   nextTwilightAt: number;
   events: GameEvent[];

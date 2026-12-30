@@ -238,7 +238,7 @@ export function newGame(opts: NewGameOpts): GameState {
     teams[tid].players.push(newPlayer(i, tid, s, opts.heroIds[i], opts.loadouts[i], i === opts.humanPlayer, Array.isArray(opts.difficulty) ? opts.difficulty[tid] : opts.difficulty, rng));
   }
   return {
-    t: 0, over: false, winner: -1, teams,
+    t: 0, over: false, winner: -1, long: !!opts.long, teams,
     units: [], projectiles: [], zones: [], summons: [], telegraphs: [], towers: [], runes: [], muster: [],
     drumAt: C.DRUM_FIRST, drumNum: 0, levyAt: C.DRUM_FIRST + C.DRUM_PERIOD / 2, nextGrubAt: C.GRUB_FIRST, towerVersion: [0, 0], nextWildAt: [22, 24], nextRuneAt: C.RUNE_PERIOD,
     clashPhase: 'none', clashUntil: 0, nextClashAt: C.CLASH_FIRST, clashScore: [0, 0], clashNum: 0,
@@ -347,7 +347,7 @@ export function dmgUnit(g: GameState, u: UnitState, raw: number, kind: 'phys' | 
   if (g.teams[team].underdog) amount *= C.UNDERDOG_DMG;
   if (u.markUntil! > t) amount *= 1 + u.markPct!;
   const h = player >= 0 ? playerById(g, player).hero : null, before = u.hp;
-  if (h) amount *= thick(g, h, team) * (g.teams[0].players.length > 1 ? (C.TRIO[h.defId] ?? 1) * (h.led ? 1 + C.LEAD : 1) : 1);
+  if (h) amount *= thick(g, h, team) * (g.teams[0].players.length > 1 ? (C.TRIO[h.defId] ?? 1) * (h.led ? 1 + C.LEAD : 1) : g.long ? C.LONG[h.defId] ?? 1 : 1);
   if (h && h.boons.length) amount *= gifted(g, u, h);
   u.hp -= amount;
   if (h && !h.dead && h.team === team) {
@@ -2408,8 +2408,7 @@ const TOWER_AB: Record<string, string> = Object.fromEntries(Object.entries(TOWER
 function shot(ab: AbilityDef, base: number, rate: number, aura: boolean, owner: HeroState, rank: number): number {
   const big = ab.id === 'citadel' ? 2.2 : aura ? 0.5 : rate < 0.6 ? 0.42 : 1; let itemDmg = 0;
   for (const it of owner.items) if (it) itemDmg += ITEM_BY_ID[it.defId].stats.dmg ?? 0;
-  const read = owner.tomes, learnt = read ? read[HERO_BY_ID[owner.defId].attr] * C.TOME_GAIN[HERO_BY_ID[owner.defId].attr] * C.SP_PER_ATTR * (1 - C.TOME_TOWER) : 0;
-  return base * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, rank)) + ((owner.d.sp - learnt) * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
+  return base * (1 + owner.level * C.TOWER_LEVEL_SCALE) * max(0.8, rankMult(ab.slot, rank)) + (owner.d.sp * C.TOWER_SP_SCALE + (owner.bonus.dmg + itemDmg) * C.TOWER_DMG_SCALE) * big;
 }
 export function towerDamage(tw: TowerState, owner: HeroState): number { const ab = known(owner, TOWER_AB[tw.kind]); return shot(ab, tw.baseDmg, tw.fireRate, tw.aura, owner, owner.ranks[ab.slot]); }
 /** the same for a tower that does not stand yet */
