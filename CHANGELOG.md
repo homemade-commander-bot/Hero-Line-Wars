@@ -6,15 +6,21 @@
 
 ### Champions
 - **Gorvana, from scratch.** Two and a half metres of her: great swept horns, black iron over scars and scales, a wyrm skull on the shoulder, a wolf mantle, torn wings that open when she roars, burnt claws with embers in the cracks, and two bearded axes with molten edges. Every one of her moves is new as well.
-- **Thrainn holds his hammer like a smith.** It stands on the road beside him, his gauntlet closed round the haft, his other thumb in his belt. His free hand used to be turned the wrong way in several moves. The gauntlet is forged plate by plate over a real hand, and his arms are bare, broad and tattooed.
+- **Thrainn holds his hammer like a smith.** It stands on the road beside him, his gauntlet closed round the haft finger by finger, his other thumb in his belt. His free hand used to be turned the wrong way in several moves. The gauntlet is forged plate by plate over a real hand, and his arms are bare, broad and tattooed.
 - **All eleven are sculpted almost twice as finely**, and forearms turn with the hand, so a turned wrist no longer looks wrung out.
 - **No more holes.** Whatever was hidden while a champion stood still used to be cut away, and it was missing once an arm went up or a leg came forward. Now every pose of every move is checked, and what shows in one of them stays.
 - **Armour looks like metal, not like tin.** Dents and scratches run every way, and only edges are worn bright.
 
 ### Tomes
-- **Own six masterworks and the shelf opens** at the end of the Forge's road. A tome adds 9 Strength, 9 Intelligence or 4 Agility for good. The first costs 400 gold, every further one 40 more, and there is no last one.
+- **Own six masterworks and the shelf opens** at the end of the Forge's road. A tome adds 12 Strength, 24 Intelligence or 6 Agility for good, each worth 3 or 4% of what you can do by then. The first costs 400 gold, every further one 40 more, and there is no last one.
 - The button beside your gold buys the tome of your own attribute once your road is finished. The scoreboard counts what everybody has read, and the computer's champions read too.
-- **Long war**, a switch in the main menu: both keeps stand twice as strong and the Twilight falls at 28:00 instead of 14:00. In a normal war one match in five gets as far as the first tome; in a long one four in five do, with ten tomes read on average.
+- **Long war**, a switch in the main menu: both keeps stand twice as strong and the Twilight falls at 28:00 instead of 14:00. Among the computer's champions a normal war is mostly over before anybody has everything; in a long one three in four read, ten tomes on average.
+
+### Balance
+- **All eleven champions are level again**, after 188,000 simulated matches: against an equal computer opponent each of them wins between 43 and 57% of the duels, between 42 and 56% in 3 against 3.
+- **The computer's champions now fill all six places of the bag.** Baldric, Thrainn, Tarvek and Sylri used to stop at five masterworks, and that hid how strong they are with six.
+- **Sylri draws her bow a tenth slower and hits a good deal weaker.** From a safe distance she struck as hard as those who have to stand in front of the monster, and her road at the Forge is the cheapest of all. She still owns six masterworks first.
+- Baldric and Thrainn hit 15% weaker; Gorvana, Joruun, Vyrel, Korrigan, Maelis and Morrigan 10 to 15% harder.
 
 ### Duels over the net: the first stone
 - Nothing to play yet, but proven: copies of the game that share nothing but the players' orders stay the same to the last hit point, over a bad line, in duels and in 3 against 3.

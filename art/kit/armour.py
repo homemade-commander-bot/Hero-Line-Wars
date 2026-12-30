@@ -104,8 +104,8 @@ def cracks(P, size, seed=3, warp=.25):
     """0 on the seams of a pattern like cooled lava, larger inside the slabs (in metres)"""
     from scipy.spatial import cKDTree
     P = np.asarray(P, float); Q = P + warp * size * np.stack([np.sin(P[:, 1] / size * 1.7 + P[:, 2] / size), np.sin(P[:, 2] / size * 1.9 + P[:, 0] / size), np.sin(P[:, 0] / size * 1.6 + P[:, 1] / size)], 1); lo, hi = Q.min(0) - size, Q.max(0) + size; g = [np.arange(lo[i], hi[i] + size, size) for i in range(3)]; S = np.stack(np.meshgrid(*g, indexing='ij'), -1).reshape(-1, 3); S = S + np.random.default_rng(seed).uniform(-.46, .46, S.shape) * size; d, _ = cKDTree(S).query(Q, 2); return (d[:, 1] - d[:, 0]) / 2
-def mitten(m, h, haft, mat='iron', col='#50545f', trim='gold', tcol='#a37c3a', paint=None, tpaint=None, t=.0065, off=.0025, step=.0036, guard=True):
-    """a gauntlet for a hand that holds something: broad bands that lie across all four fingers and slide over each other, a plate on the back of the hand, a guard over the knuckles, two plates on the thumb.
+def mitten(m, h, haft, mat='iron', col='#50545f', trim='gold', tcol='#a37c3a', paint=None, tpaint=None, t=.0065, off=.0025, step=.0036, guard=True, fingers=True):
+    """a gauntlet for a hand that holds something: three plates on every finger that slide over each other (fingers=False: broad bands across all four), a plate on the back of the hand, a guard over the knuckles, two plates on the thumb.
     Everything is cut out of shells round the real hand, so nothing sticks out and nothing sinks in. Lengths are for a hand of size 1"""
     from body import grid
     sd, S = h.side, h.size; P, A = np.asarray(haft[0], float), unit(haft[1]); V = h.part.V.astype(float); T = h.part.T; seg = h.seg; f4 = (seg != 1) & (h.V0[:, 0] > -.03); fT = T[f4[T].all(1)]; tT = T[(seg == 1)[T].all(1)]; F, Ft = grid(V, fT, .0032 * S, 3.0), grid(V, tT, .0028 * S, 1.8)
@@ -116,7 +116,16 @@ def mitten(m, h, haft, mat='iron', col='#50545f', trim='gold', tcol='#a37c3a', p
     def sheet(c, o, w=0.): plate(p, F, o * S, t * S, c, rnd=.0012 * S); w and rim(g, F, o * S, t * S, c, w=w * S, rise=.0014 * S, rnd=.0012 * S)
     wedge_ = lambda a, b: Cut().keep('wedge', P, (a + b) / 2, (b - a) / 2, R=R)
     fw = [(4, an[0] + 9, off + .0064), (an[0] - 3, an[1] + 9, off + .0032), (an[1] - 3, min(an[2] + 4, an[1] + 78), off)]
-    for i, (a, b, o) in enumerate(fw): c = wedge_(a, b); c.q += ends().q; sheet(c, o)
+    if fingers:  # each finger in its own armour, a dark gap between it and the next: that is what makes a fist out of a box
+        ax = {i: np.mean([(B[i, j][k] - P) @ A for j, k in ((1, 1), (2, 1), (3, 0))]) for i in (2, 3, 4, 5)}; f = m.part('fingers' + sd, h=step * S * .74, mat=mat, col=col, bone=hb, rigid=True, paint=paint)
+        for i in (2, 3, 4, 5):
+            tri_ = T[(seg == i)[T].all(1)]; Fi = grid(V, tri_, .0024 * S, 1.3, .03); an_ = [ang(B[i, 2][0]), ang(B[i, 3][0]), ang(B[i, 3][1])]; lim = Cut()
+            for q in (i - 1, i + 1):
+                if q in ax: s_ = np.sign(ax[q] - ax[i]); lim = lim.keep('plane', A * s_, P + A * ((ax[i] + ax[q]) / 2 - s_ * .0010 * S))
+            for a, b, o in ((4, an_[0] + 7, off + .0040), (an_[0] - 4, an_[1] + 7, off + .0019), (an_[1] - 4, min(an_[2] + 3, an_[1] + 78), off - .0003)): c = wedge_(a, b); c.q += lim.q; plate(f, Fi, o * S, t * .72 * S, c, rnd=.0010 * S)
+            for j in (2, 3): a, b, u, r_ = B[i, j]; k_ = 1. if j == 2 else .82; f.ellipsoid(a + u * r_ * (.62 + .1 * k_), (r_ * .80 * k_, r_ * .78 * k_, r_ * .80 * k_), k=.0016 * S)
+    else:
+        for i, (a, b, o) in enumerate(fw): c = wedge_(a, b); c.q += ends().q; sheet(c, o)
     back = Cut().keep('plane', -d, W + d * L * .02).keep('plane', d, mcp + d * r * .55).keep('plane', -up, W + (mcp - W) * .5 - up * r * .15); back.q += ends(r * .1).q; sheet(back, off + .0050, .0042)
     if guard: c = Cut().keep('plane', -d, mcp - d * r * 1.15).keep('plane', d, mcp + d * r * 1.15).keep('plane', -up, mcp - up * r * .1); c.q += ends(r * .12).q; sheet(c, off + .0118, .0044); [g.sphere(B[i, 1][0] + unit(B[i, 1][2] + d * .8) * (B[i, 1][3] + (off + .0150) * S), .0050 * S) for i in (2, 3, 4, 5)]
     for j, o in ((2, off + .0028), (3, off + .0006)): a, b, u, r_ = B[1, j]; dd = unit(b - a); c = Cut().keep('plane', -dd, a - dd * r_ * .35).keep('plane', dd, b + dd * r_ * (.25 if j == 2 else .9)).keep('plane', -u, a - u * r_ * .15); plate(p, Ft, o * S, t * S, c, rnd=.0012 * S, bone=own(f'thumb.{sd}'))

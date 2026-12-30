@@ -1,7 +1,7 @@
 {
   "name": "hero-line-wars",
   "private": true,
-  "version": "1.5.0",
+  "version": "1.6.0",
   "type": "module",
   "description": "Hero Line Wars: Sundered Vale. A 3D hero line war with a heartbeat economy, forged items and eleven champions.",
   "scripts": {

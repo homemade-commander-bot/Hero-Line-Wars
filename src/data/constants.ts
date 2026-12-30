@@ -169,7 +169,9 @@ export const C = {
   TEAM_HP_PER_MIN: 0.5, // ...what is added every minute...
   TEAM_HP_MAX: 5, // ...and where it stops
   // warbands (3v3): three times the bodies reward wide spells, so each champion's damage to monsters is trimmed or raised there
-  TRIO: { baldric: 0.74, gorvana: 0.94, thrainn: 0.58, joruun: 1.06, tarvek: 1.02, sylri: 1.14, vyrel: 1.56, korrigan: 1.46, maelis: 0.94, morrigan: 1.02, seraphine: 1.1 } as Record<string, number>,
+  TRIO: { baldric: 0.88, gorvana: 0.9, thrainn: 0.64, joruun: 1, tarvek: 1.08, sylri: 1.32, vyrel: 1.52, korrigan: 1.34, maelis: 0.88, morrigan: 0.98, seraphine: 1.1 } as Record<string, number>,
+  // a long duel rewards what grows without end (a wall, agility), so damage to monsters is trimmed or raised there as well
+  LONG: { gorvana: 1.06, thrainn: 1.06, joruun: 1.06, tarvek: 0.86, sylri: 1.05, vyrel: 0.94, korrigan: 0.95, morrigan: 1.04, maelis: 1.04, seraphine: 1.08 } as Record<string, number>,
   SWEEP_STR: 0.65, // melee swings strike everyone in front: strength champions for this share of the blow...
   SWEEP_AGI: 0.35, // ...agility champions for this
   SWEEP_ARC: 2.5, // radians
@@ -232,8 +234,7 @@ export const C = {
   RUNE_BOUNTY_PER_MIN: 7,
 
   // the shelf of tomes: what gold is for once every place in the bag holds a masterwork. No limit; every tome read makes the next one dearer
-  TOME_GAIN: { str: 9, agi: 4, int: 9 } as Record<'str' | 'agi' | 'int', number>, // points of the attribute. Agility multiplies with itself (damage, pace, critical hits), so its tomes are thinner
-  TOME_TOWER: 0.5, // a tower takes this much of what a tome teaches its builder: there are many of them, and each would take all of it
+  TOME_GAIN: { str: 12, agi: 6, int: 24 } as Record<'str' | 'agi' | 'int', number>, // points of the attribute, worth 3 or 4% of a full bag's strength each: agility multiplies with itself (damage, pace, critical hits), a mage's power comes mostly from the bag. Read or not read: even odds
   TOME_COST: 400,
   TOME_STEP: 40,
 

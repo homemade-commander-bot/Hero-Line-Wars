@@ -45,8 +45,8 @@ export const teamIncome = (g: GameState, t: TeamId) => g.teams[t].players.reduce
 // ------------------------------------------------------------------ what a role is good at, and how it is doing right now
 const pct = (x: number) => `${Math.round(x * 100)}%`, SW = (h: { attr: string; atkRange: number }) => (h.atkRange > 200 ? 0 : h.attr === 'str' ? C.SWEEP_STR : C.SWEEP_AGI);
 /** [glyph, name, rule]: the passive that comes with a champion's role */
-/** what a champion's blows on monsters are worth in 3 against 3, in words; empty when there is nothing to say */
-export function trioNote(id: string): string { const k = C.TRIO[id] ?? 1, l: string[] = []; if (Math.abs(k - 1) >= 0.03) l.push(`${k > 1 ? `${pct(k - 1)} more` : `${pct(1 - k)} less`} damage to monsters`); if (C.THICK[HERO_BY_ID[id].role]) l.push(`allies within ${Math.round(C.LEAD_R / 26)} m deal ${pct(C.LEAD)} more${l.length ? '' : ' damage to monsters'}`); return l.length ? ` In 3 against 3: ${l.join(', and ')}.` : ''; }
+/** what a champion's blows on monsters are worth in 3 against 3 or in a long duel, in words; empty when there is nothing to say */
+export function modeNote(id: string, trio: boolean, long: boolean): string { const k = (trio ? C.TRIO[id] : long ? C.LONG[id] : 1) ?? 1, l: string[] = []; if (Math.abs(k - 1) >= 0.03) l.push(`${k > 1 ? `${pct(k - 1)} more` : `${pct(1 - k)} less`} damage to monsters`); if (trio && C.THICK[HERO_BY_ID[id].role]) l.push(`allies within ${Math.round(C.LEAD_R / 26)} m deal ${pct(C.LEAD)} more${l.length ? '' : ' damage to monsters'}`); return l.length ? ` In ${trio ? '3 against 3' : 'a long war'}: ${l.join(', and ')}.` : ''; }
 export function traitOf(id: string): [string, string, string] {
   const h = HERO_BY_ID[id], t = C.THICK[h.role], sw = SW(h), sweep = sw ? `Every swing also catches whatever stands in front, for ${pct(sw)} of the blow.` : '';
   if (t) return ['shield', 'In the Thick of It', `Monsters turn on this champion from ${h.role === 'tank' ? 'much' : 'somewhat'} further away, and each one within ${Math.round(C.THICK_R / 26)} m adds ${pct(t[0])} damage, up to ${pct(t[1])}. Stand in the middle. ${sweep}`];
