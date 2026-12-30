@@ -1067,9 +1067,9 @@ export function tryTome(g: GameState, pl: PlayerState, attr: Attr, priceMult = 1
   if (pl.gold < cost) return deny(g, pl, 'Not enough gold');
   pl.gold -= cost;
   (h.tomes ??= { str: 0, agi: 0, int: 0 })[attr]++;
-  h.bonus[attr] += C.TOME_GAIN;
+  h.bonus[attr] += C.TOME_GAIN[attr];
   computeDerived(h);
-  emit(g, { t: 'tome', team: pl.team, player: pl.id, attr, gain: C.TOME_GAIN, count: tomesRead(h) });
+  emit(g, { t: 'tome', team: pl.team, player: pl.id, attr, gain: C.TOME_GAIN[attr], count: tomesRead(h) });
   return true;
 }
 const ATTRS: Record<Attr, true> = { str: true, agi: true, int: true };

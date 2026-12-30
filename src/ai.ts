@@ -562,7 +562,7 @@ function buy(g: GameState, pl: PlayerState, budget: number): number {
 
 /** The shelf of tomes, once there is nothing left to forge. Returns gold spent, 0 = saving up for the next one, -1 = lessons at the council are still the better bargain. */
 function read(g: GameState, pl: PlayerState, budget: number): number {
-  const ai = pl.ai!, h = pl.hero, def = HERO_BY_ID[h.defId], cost = tomeCost(pl) * ai.priceMult; if (!shelfOpen(h) || councilCost(pl, 'might') * ai.priceMult / C.MIGHT_GAIN < cost / C.TOME_GAIN) return -1;
+  const ai = pl.ai!, h = pl.hero, def = HERO_BY_ID[h.defId], cost = tomeCost(pl) * ai.priceMult; if (!shelfOpen(h) || councilCost(pl, 'might') * ai.priceMult / C.MIGHT_GAIN < cost / C.TOME_GAIN[def.attr]) return -1;
   if (cost > budget) return 0; const w: Record<Attr, number> = { str: (ai.deaths ?? 0) * 120 > g.t * 0.6 + 90 ? 0.8 : 0.35, agi: def.attr === 'int' ? 0.1 : 0.3, int: def.role === 'mage' || def.role === 'support' ? 0.4 : 0.08 }; w[def.attr] += 1.2;
   let pick: Attr = def.attr, bw = 0; for (const a of ['str', 'agi', 'int'] as const) { const v = w[a] * (0.3 + g.rng()); if (v > bw) { bw = v; pick = a; } }
   if (!tryTome(g, pl, pick, ai.priceMult)) return 0; ai.lastBuyAt = g.t; return cost;

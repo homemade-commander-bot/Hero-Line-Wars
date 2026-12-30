@@ -232,7 +232,7 @@ export const C = {
   RUNE_BOUNTY_PER_MIN: 7,
 
   // the shelf of tomes: what gold is for once every place in the bag holds a masterwork. No limit; every tome read makes the next one dearer
-  TOME_GAIN: 6, // points of the attribute
+  TOME_GAIN: { str: 8, agi: 5, int: 8 } as Record<'str' | 'agi' | 'int', number>, // points of the attribute. Agility multiplies with itself (damage, pace, critical hits), so its tomes are thinner
   TOME_COST: 400,
   TOME_STEP: 40,
 
